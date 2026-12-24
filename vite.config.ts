@@ -1,23 +1,60 @@
-import path from 'path';
-import { defineConfig, loadEnv } from 'vite';
-import react from '@vitejs/plugin-react';
+import { createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite';
 
-export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, '.', '');
-    return {
-      server: {
-        port: 3000,
-        host: '0.0.0.0',
+/**
+ * Each page is written in React (src/pages.tsx) and turned into plain HTML at build time.
+ * Visitors get finished pages: nothing to wait for, and search engines can read everything.
+ */
+const PAGES: Record<string, string> = {
+  '/index.html': 'home',
+  '/cv/index.html': 'cv',
+};
+
+const jsx = { jsx: 'automatic' } as const;
+
+function staticPages(): Plugin {
+  let dev: ViteDevServer | undefined;
+  let renderer: Promise<ViteDevServer> | undefined;
+
+  return {
+    name: 'static-pages',
+    configureServer(server) {
+      dev = server;
+    },
+    handleHotUpdate({ server, file }) {
+      if (/\/src\/.*\.tsx?$/.test(file)) server.ws.send({ type: 'full-reload' });
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      async handler(html, { path }) {
+        const page = PAGES[path];
+        if (!page) return html;
+        const server =
+          dev ??
+          (await (renderer ??= createServer({
+            configFile: false,
+            logLevel: 'error',
+            appType: 'custom',
+            esbuild: jsx,
+            optimizeDeps: { noDiscovery: true },
+            server: { middlewareMode: true, hmr: false, ws: false },
+          })));
+        const { render } = await server.ssrLoadModule('/src/pages.tsx');
+        const { head, body } = render(page);
+        return html.replace('<!--head-->', () => head).replace('<!--body-->', () => body);
       },
-      plugins: [react()],
-      define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
-      },
-      resolve: {
-        alias: {
-          '@': path.resolve(__dirname, '.'),
-        }
-      }
-    };
+    },
+    async closeBundle() {
+      await (await renderer)?.close();
+      renderer = undefined;
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [staticPages()],
+  esbuild: jsx,
+  build: {
+    target: 'es2020',
+    rollupOptions: { input: ['index.html', 'cv/index.html'] },
+  },
 });

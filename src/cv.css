@@ -1,0 +1,177 @@
+@import './fonts.css';
+
+@page {
+  size: A4;
+  margin: 11mm 14mm;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: #8fd5f7;
+  color: #0f2438;
+  font: 400 9.6pt/1.42 Archivo, 'Helvetica Neue', Arial, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 3px solid #0f2438;
+  outline-offset: 3px;
+}
+
+.bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(210mm, 100% - 2rem);
+  margin: 1.25rem auto;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sheet {
+  width: min(210mm, 100% - 2rem);
+  margin: 0 auto 2.5rem;
+  padding: 11mm 14mm;
+  background: #fff;
+}
+
+h1 {
+  font: 900 23pt/1.1 Anybody, 'Arial Black', sans-serif;
+}
+
+.role {
+  margin-top: 1mm;
+  font-size: 12pt;
+  font-weight: 700;
+}
+
+header ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4mm 5mm;
+  margin: 2mm 0 3.2mm;
+  list-style: none;
+}
+
+h2 {
+  margin: 4mm 0 1.8mm;
+  padding-bottom: 0.9mm;
+  border-bottom: 1.6pt solid #0f2438;
+  font: 800 12.5pt/1.2 Anybody, 'Arial Black', sans-serif;
+}
+
+article {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 5mm;
+  margin-top: 1.9mm;
+}
+
+h3 {
+  font-size: 10pt;
+  font-weight: 700;
+}
+
+.links {
+  font-weight: 400;
+}
+
+.links a {
+  margin-left: 0.6em;
+}
+
+.when {
+  text-align: right;
+  white-space: nowrap;
+}
+
+article ul,
+.game {
+  grid-column: 1 / -1;
+}
+
+article li {
+  margin-left: 3.6mm;
+  padding-left: 0.4mm;
+}
+
+dl div {
+  display: grid;
+  grid-template-columns: 34mm 1fr;
+  gap: 3mm;
+  margin-top: 0.8mm;
+}
+
+dt {
+  font-weight: 700;
+}
+
+@media print {
+  body {
+    background: none;
+  }
+
+  .bar {
+    display: none;
+  }
+
+  .sheet {
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  a[href^='mailto'] {
+    text-decoration: none;
+  }
+}
+
+@media screen and (max-width: 40rem) {
+  body {
+    font-size: 1rem;
+  }
+
+  .sheet {
+    padding: 1.25rem;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  h3 {
+    font-size: 1.0625rem;
+  }
+
+  article {
+    margin-top: 1rem;
+  }
+
+  article,
+  dl div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  dl div {
+    margin-top: 0.6rem;
+  }
+
+  .when {
+    text-align: left;
+  }
+}
