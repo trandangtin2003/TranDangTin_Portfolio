@@ -7,7 +7,7 @@ Live: https://tran-dang-tin-portfolio.vercel.app
 
 ## Change something
 
-- **Text:** `src/content.ts`. Every sentence on the site and in the CV is in this file.
+- **Text:** `src/content.ts`, for the site and the CV. Captions, buttons and picture descriptions are in `src/pages.tsx`.
 - **Email and profile links:** `src/contact.ts`.
 - **Pictures and gameplay loops:** `public/media/`. Keep the file name to replace one.
 - **Colors and layout:** `src/styles.css`.

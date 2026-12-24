@@ -59,8 +59,9 @@ for (const video of $$<HTMLVideoElement>('video[data-loop]')) {
     else start();
   });
   new IntersectionObserver(
-    ([entry]) => {
-      if (!entry.isIntersecting) video.pause();
+    (entries) => {
+      /* After a quick flick there can be several, and only the last one is true now. */
+      if (!entries[entries.length - 1].isIntersecting) video.pause();
       else if (!loop.hasAttribute('data-paused')) start();
     },
     { rootMargin: '80px', threshold: 0.12 },

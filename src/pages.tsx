@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { links } from './contact';
 import {
@@ -60,7 +60,8 @@ const Watch = ({ video, name, className = 'button button-plain' }: { video: Vide
   >
     <Play />
     <span>
-      Watch <span className="hidden">{name} </span>gameplay <span className="length">({video.length})</span>
+      Watch gameplay <span className="length">({video.length})</span>
+      <span className="hidden"> of {name}</span>
     </span>
   </a>
 );
@@ -85,7 +86,6 @@ const Loop = ({
   width,
   height,
   labels = [],
-  posterAt,
   credit,
 }: {
   name: string;
@@ -93,17 +93,16 @@ const Loop = ({
   width: number;
   height: number;
   labels?: Label[];
-  /** The second in the loop that the still picture comes from. The loop starts there, so nothing jumps. */
-  posterAt: number;
   credit?: string;
 }) => {
-  const off = ({ during }: Label) => (during && (posterAt < during[0] || posterAt > during[1]) ? '' : undefined);
+  /* The still picture is second 0 of the loop. Labels for later moments start hidden. */
+  const off = ({ during }: Label) => (during && !during.some(([from]) => from === 0) ? '' : undefined);
   return (
     <div className="loop">
       <div className="scene" style={{ aspectRatio: `${width} / ${height}` }}>
         <video muted loop playsInline preload="none" poster={`/media/${name}.webp`} width={width} height={height} aria-label={alt} data-loop>
-          <source src={`/media/${name}.av1.mp4#t=${posterAt}`} type='video/mp4; codecs="av01.0.05M.10"' />
-          <source src={`/media/${name}.mp4#t=${posterAt}`} type="video/mp4" />
+          <source src={`/media/${name}-loop.av1.mp4`} type='video/mp4; codecs="av01.0.05M.10"' />
+          <source src={`/media/${name}-loop.mp4`} type="video/mp4" />
         </video>
         {labels.length > 0 && (
           <>
@@ -127,7 +126,7 @@ const Loop = ({
                   style={{ '--x': `${l.at[0]}%`, '--y': `${l.at[1]}%` } as CSSProperties}
                   data-align={l.align}
                   data-lit={times(l.lit)}
-                  data-during={l.during && times([l.during])}
+                  data-during={times(l.during)}
                   data-wide={l.wide ? '' : undefined}
                   data-off={off(l)}
                 >
@@ -216,7 +215,6 @@ function Home() {
             width={588}
             height={984}
             labels={elementHop.labels}
-            posterAt={2.96}
             credit={elementHop.credit}
           />
         </section>
@@ -246,6 +244,14 @@ function Home() {
                 </li>
               ))}
             </ul>
+            <nav className="more" aria-label="More games">
+              <span>More games:</span>
+              {[levelDemon, trustMaze, mam, quiz].map((game) => (
+                <a key={game.id} href={`#${game.id}`}>
+                  {game.name}
+                </a>
+              ))}
+            </nav>
           </div>
         </section>
 
@@ -281,10 +287,9 @@ function Home() {
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <path d={STAR} />
               </svg>
-              <span>
-                {contract.legend} {contract.dates}
-              </span>
+              {contract.legend}
             </p>
+            <p className="map-note">{contract.note}</p>
             <figure className="review">
               <Stars />
               <blockquote>“{contract.quote}”</blockquote>
@@ -315,7 +320,9 @@ function Home() {
           <div className="wrap">
             <div className="game-head">
               <h2>{levelDemon.name}</h2>
-              <p className="lead">{levelDemon.line}</p>
+              <p className="lead">
+                {levelDemon.line} <span className="for-touch">{levelDemon.onPhone}</span>
+              </p>
             </div>
             <div className="demon-grid">
               <div>
@@ -354,7 +361,6 @@ function Home() {
             width={1280}
             height={698}
             labels={trustMaze.labels}
-            posterAt={6.4}
           />
           <div className="wrap trust-text">
             <div>
@@ -383,7 +389,6 @@ function Home() {
               width={960}
               height={436}
               labels={mam.labels}
-              posterAt={2.54}
             />
             <div className="mam-grid">
               <div>
@@ -417,8 +422,7 @@ function Home() {
                 <img src="/media/quiz-player-1.webp" alt="Player one picks Yuan, the right answer" width={630} height={326} loading="lazy" decoding="async" />
                 <img src="/media/quiz-player-2.webp" alt="Player two picks Yen, a wrong answer to the same question" width={630} height={326} loading="lazy" decoding="async" />
               </div>
-              <img src="/media/quiz-contract.webp" alt="The deployed betting contract with a balance of 2 ETH" width={330} height={80} loading="lazy" decoding="async" />
-              <figcaption>Two players in one match, and the contract holding both bets.</figcaption>
+              <figcaption>Two players in one match. The contract holds both bets: 2 ETH.</figcaption>
             </figure>
           </div>
         </section>
@@ -523,15 +527,32 @@ function Home() {
 
 const projects = { mam, trustMaze, levelDemon, quiz };
 
+/** Links after a name, in brackets: "MAM Mouse Maze, Android (video, code)". */
 const Links = ({ list }: { list: string[][] }) => (
   <span className="links">
-    {list.map(([text, href]) => (
-      <a key={href} href={href}>
-        {text}
-      </a>
+    {' ('}
+    {list.map(([text, href], i) => (
+      <Fragment key={href}>
+        {i > 0 && ', '}
+        <a href={href}>{text}</a>
+      </Fragment>
     ))}
+    )
   </span>
 );
+
+/** Turns [text](address) inside a sentence into a link. */
+const linked = (text: string) =>
+  text.split(/(\[[^\]]+\]\([^)]+\))/).map((part, i) => {
+    const link = part.match(/^\[(.+)\]\((.+)\)$/);
+    return link ? (
+      <a key={i} href={link[2]}>
+        {link[1]}
+      </a>
+    ) : (
+      part
+    );
+  });
 
 function Cv() {
   return (
@@ -569,12 +590,11 @@ function Cv() {
             <article key={job.place}>
               <h3>
                 {job.role}, {job.place}
-                {job.links && <Links list={job.links} />}
               </h3>
               <p className="when">{job.when}</p>
               <ul>
                 {job.did.map((line) => (
-                  <li key={line}>{line}</li>
+                  <li key={line}>{linked(line)}</li>
                 ))}
               </ul>
             </article>

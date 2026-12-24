@@ -1,5 +1,6 @@
 /**
- * All the text on the site lives here. Edit this file, push, and Vercel publishes the change.
+ * The text of the site and the CV. Edit this file, push, and Vercel publishes the change.
+ * Captions, buttons and picture descriptions are in pages.tsx.
  * Email address and personal links are in contact.ts.
  */
 
@@ -22,6 +23,7 @@ export const hero = {
 /**
  * Labels sit on top of the gameplay and say what I built.
  * Positions are percentages of the video frame, times are seconds in the loop.
+ * Second 0 of each loop is its still picture, so nothing jumps when it starts to play.
  */
 export type Label = {
   text: string;
@@ -32,8 +34,8 @@ export type Label = {
   align?: 'left' | 'right';
   /** The label lights up at these moments. */
   lit?: [from: number, to: number][];
-  /** The label is only there during this time. */
-  during?: [from: number, to: number];
+  /** The label is only there at these moments. */
+  during?: [from: number, to: number][];
   /** Too much for a phone screen. */
   wide?: boolean;
 };
@@ -47,13 +49,13 @@ export const elementHop = {
     ['Levels', 'Lava, water and grass tiles, a level map and star ratings.'],
     ['Everything around it', 'Tutorial, menus, sound settings, win and lose screens.'],
   ],
-  facts: 'Unity and C#. Mobile. Built in 2026 with DoubleD Studio, which made the art.',
+  facts: 'Unity and C#. Mobile. Built in 2026 for DoubleD Studio, which made the art and owns the game.',
   credit: 'Element Hop. Design, code and audio by me, art by DoubleD Studio',
   video: { id: 'K7jHdl69-60', length: '1:23, no sound', tall: true },
   labels: [
-    { text: 'Movement, jump, double jump', at: [4, 19], to: [47, 30], align: 'left', lit: [[0, 1.15], [6.7, 7.5]] },
-    { text: 'Pickups and level layout', at: [28, 12], to: [76, 20], align: 'left', lit: [[1.45, 2.7], [3.65, 4.1], [4.45, 4.9], [5.05, 5.5]] },
-    { text: 'Element switching', at: [10, 48], to: [47, 36], align: 'left', lit: [[3.1, 3.9], [5.8, 7.1]] },
+    { text: 'Movement, jump, double jump', at: [4, 19], to: [47, 30], align: 'left', lit: [[3.74, 5.73]] },
+    { text: 'Pickups and level layout', at: [28, 12], to: [76, 20], align: 'left', lit: [[0.69, 1.14], [1.49, 1.94], [2.09, 2.54], [6.03, 7.28]] },
+    { text: 'Element switching', at: [10, 48], to: [47, 36], align: 'left', lit: [[0.14, 0.94], [2.84, 4.14]] },
   ] as Label[],
 };
 
@@ -62,11 +64,11 @@ export const contract = {
   text: 'A client hired me to build a casual browser game from their design document. I built it alone, from the system plan to the last balance fixes, between May and September 2026.',
   deliveries:
     'Deliveries came with a playable browser build, a walkthrough video and a written report, so the client could check the work without opening Unity.',
-  facts: "Unity 6, C# and WebGL. The game and the client's name are private, so I only show how the project went.",
+  facts: "Unity 6, C# and WebGL. The game and the client's name are private, so I can only show how the project went.",
   quote: 'Fast and adaptable. Proficient with Generative AI use.',
   quoteBy: 'Client review on Upwork, rated 5.0',
   legend: 'Had a deadline. All nine were approved on time or early.',
-  dates: 'The dates show when the client approved each step.',
+  note: 'The dates show when the client approved each step. After the final build I stayed for three more milestones, until the last one was approved.',
   milestones: [
     { name: 'System plan', approved: 'Jun 6', due: true },
     { name: 'Overview and editor', approved: 'Jun 15', due: true },
@@ -89,12 +91,12 @@ export const process = {
   title: 'How a project runs',
   steps: [
     ['Scope in writing', 'I confirm in writing what you need, and send a short plan before I build anything.'],
-    ['A playable build early', 'You play a first version early, while changing direction is still easy.'],
+    ['An early playable build', 'You play a first version while changing direction is still easy.'],
     ['Tested deliveries', 'I test before every delivery and send clear notes with it. Between deliveries you get written updates, screenshots and videos.'],
   ],
   ai: {
     title: 'I use AI, and I check what it makes',
-    text: 'Programming is my main skill. I work with Claude Code connected to the Unity editor, and use AI tools for images, 3D models and audio. I review everything AI makes before it goes into your game.',
+    text: 'Programming is my main skill, and the source code of four projects on this page is public. I work with Claude Code connected to the Unity editor, and use AI tools for images, 3D models and audio. I review everything AI makes before it goes into your game.',
   },
 };
 
@@ -119,15 +121,16 @@ export type Game = {
   labels?: Label[];
 };
 
-export const levelDemon: Game & { itch: string; embed: string; controls: string } = {
+export const levelDemon: Game & { onPhone: string; itch: string; embed: string; controls: string } = {
   id: 'level-demon',
   name: 'Level Demon',
-  line: 'A penguin, a few jumps and a lot of spikes. On a computer you can play it right here.',
+  line: 'A penguin, a few jumps and a lot of spikes.',
+  onPhone: 'On a computer you can play it right here.',
   text: 'A 2D platformer inspired by Level Devil, where the level itself is out to get you. I built it alone.',
   built: [
-    ['Traps', 'Moving platforms and flying spikes. The spikes come from an object pool, so nothing new is created in the middle of a jump.'],
+    ['Traps', 'Moving platforms and flying spikes. The spikes come from an object pool, so the game reuses them instead of creating new ones.'],
     ['Two sets of controls', 'Keyboard or touch buttons, with a switch at the top of the game.'],
-    ['Updates', 'Unity Addressables check for new content when the game starts, and load the end scene.'],
+    ['Updates', 'The game checks for new content at startup and loads its win scene through Unity Addressables.'],
   ],
   facts: 'Unity 2021.3 and C#. Browser. Early 2025.',
   video: { id: 'JB5ebj1z_RQ', length: '2:40' },
@@ -143,7 +146,7 @@ export const trustMaze: Game = {
   line: 'One of you is the monster.',
   text: 'An online horror maze for up to five players, with voice chat. One player hunts while the others try to survive the round. I built it alone.',
   built: [
-    ['The monster', 'Hold E to turn into it, then wait ten seconds before the next time. Players it touches are out, and watch the rest from its point of view.'],
+    ['The monster', "The hunter holds E to become the monster, with a ten-second cooldown. Players it touches are out and watch the rest of the round from the monster's camera."],
     ['Rooms', 'Public rooms in a list, private rooms with a code. The host sets the round length and it syncs to every player.'],
     ['Teleport gates', 'Three gates. Press 1, 2 or 3 to choose where you come out.'],
     ['Voice', 'Live voice chat with a mute key.'],
@@ -152,8 +155,8 @@ export const trustMaze: Game = {
   video: { id: 'teqmqQYeYOQ', length: 'from 2:06', start: 126 },
   code: 'https://gitlab.com/trandangtin2003/trust-maze-1',
   labels: [
-    { text: 'Teleport gates: choose 1, 2 or 3', at: [27, 24], to: [44, 13], during: [1.6, 3.8] },
-    { text: 'Monster ability, 10-second cooldown', at: [72, 13], to: [52, 47], during: [4.9, 7.4] },
+    { text: 'Teleport gates: choose 1, 2 or 3', at: [27, 24], to: [44, 13], during: [[2.57, 4.77]] },
+    { text: 'Monster ability, 10-second cooldown', at: [72, 13], to: [52, 47], during: [[0, 0.95], [5.87, 7.4]] },
   ],
 };
 
@@ -161,18 +164,18 @@ export const mam: Game = {
   id: 'mam-mouse-maze',
   name: 'MAM Mouse Maze',
   line: 'Steal a power from a Rat God and it will hunt you down.',
-  text: 'A 3D horror maze for phones. There are three powers to steal: light the lamps, sprint, and see the Rat Gods on a radar. If the owner catches you, the power is gone. I built the game alone and released it on Google Play. The store page closed with my old developer account, so watch it here.',
+  text: 'A 3D horror maze for phones. There are three powers to steal: lighting the lamps, sprinting and seeing the Rat Gods on a radar. If the Rat God you stole from catches you, you lose the power. I built the game alone and released it on Google Play. The store page is gone because my developer account there no longer exists, so watch the game here.',
   built: [
     ['Chase AI', 'The three Rat Gods hunt you through the maze with NavMesh pathfinding. Each state has its own animation and sound.'],
     ['Leaderboard and ads', 'Firebase ranks the fastest runs. The radar costs one rewarded ad: skip it and the radar is taken away.'],
     ['Performance', 'LOD and occlusion culling cut what the phone has to draw.'],
   ],
-  facts: 'Unity 2022.3 and C#. Android. December 2024 to January 2025.',
+  facts: 'Unity 2022.3 and C#. Android. December 2024 to January 2025. The first-person controls are a ready-made asset.',
   video: { id: 'XH4LjBaM-zY', length: 'from 10:18', start: 618 },
   code: 'https://gitlab.com/trandangtin2003/mam-mouse-maze',
   labels: [
-    { text: 'Radar with one dot for each Rat God', at: [50, 41], to: [50, 61] },
-    { text: 'A Rat God, chasing with NavMesh', at: [20, 24], to: [48, 20], during: [0.3, 3], wide: true },
+    { text: 'Radar with one dot for each Rat God', at: [50, 41], to: [50, 64] },
+    { text: 'A Rat God, chasing with NavMesh', at: [20, 24], to: [52.5, 22], during: [[0, 0.46], [3.72, 6]], wide: true },
   ],
 };
 
@@ -212,7 +215,7 @@ export const experience: { title: string; jobs: Job[]; school: Job } = {
       place: 'HIFIVEPLUS Technology Solutions',
       role: 'Game developer',
       when: 'November 2025 to May 2026',
-      text: 'Built 2D educational mini-games in Cocos Creator for Beekids, a learning platform for children aged 4 to 10. Upgraded and optimized older games, and reviewed code.',
+      text: 'Built 2D educational mini-games in Cocos Creator for Bkids, a learning platform for children aged 4 to 10. Upgraded and optimized older games, and reviewed code.',
       link: { text: 'bkids.edu.vn', href: 'https://bkids.edu.vn/' },
     },
     {
@@ -267,7 +270,7 @@ export const cv = {
   role: 'Unity Game Developer',
   where: 'Da Nang, Vietnam (UTC+7)',
   summary:
-    'Unity developer, making games since 2023, who takes them from first idea to release build. Built and released a mobile game alone, completed a 14-milestone client contract with every deadline met (rated 5.0), and made educational mini-games for children at HIFIVEPLUS. Open to studio roles and freelance projects.',
+    "Unity developer making games since 2023, from first idea to release build. Built and released a mobile game alone, completed a 14-milestone client contract with every deadline met (rated 5.0), and made children's educational mini-games at HIFIVEPLUS. Open to studio roles and freelance projects.",
   jobs: [
     {
       role: 'Freelance Game Developer',
@@ -275,8 +278,8 @@ export const cv = {
       when: 'May 2026 to present',
       did: [
         "Built a casual browser game (Unity 6, C#, WebGL) alone from the client's design document: architecture, editor, missions, mini-campaign, player skills and balance.",
-        'Completed 14 milestones in four months, every deadline met. Client rating: 5.0, “Fast and adaptable.”',
-        'Sent playable builds, walkthrough videos and written reports with the deliveries.',
+        'Completed 14 milestones in four months and met all nine deadlines. Client rating: 5.0, “Fast and adaptable.”',
+        'Delivered playable builds with walkthrough videos and written reports.',
       ],
     },
     {
@@ -284,17 +287,16 @@ export const cv = {
       place: 'DoubleD Studio',
       when: 'Mar 2026 to Apr 2026',
       did: [
-        'Element Hop, a hybrid-casual 3D runner for mobile (Unity, C#): game design, all programming and all audio.',
+        'Element Hop ([video](https://youtu.be/K7jHdl69-60)), a hybrid-casual 3D runner for mobile (Unity, C#): game design, all programming and all audio.',
         'Player movement, character switching, tutorials, enemy AI, combat and in-game economy for hybrid-casual 3D games.',
       ],
-      links: [['Element Hop video', 'https://youtu.be/K7jHdl69-60']],
     },
     {
       role: 'Game Developer',
       place: 'HIFIVEPLUS Technology Solutions JSC',
       when: 'Nov 2025 to May 2026',
       did: [
-        'Built 2D educational mini-games in Cocos Creator for Beekids, a learning platform for children aged 4 to 10.',
+        'Built 2D educational mini-games in Cocos Creator for Bkids, a learning platform for children aged 4 to 10.',
         'Upgraded and optimized older games, reviewed code and gave technical support.',
       ],
     },
@@ -334,7 +336,7 @@ export const cv = {
       game: 'quiz',
       name: 'Web3 quiz, prototype',
       when: 'Mar 2025 to Apr 2025',
-      text: "Added MetaMask login, a Solidity betting contract and a Node.js payout server to Photon's Fusion quiz sample.",
+      text: "Added MetaMask wallets, a Solidity betting contract and a Node.js payout server to Photon's Fusion quiz sample.",
     },
   ],
   skills: [

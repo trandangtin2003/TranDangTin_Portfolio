@@ -103,7 +103,7 @@ h1 span,
   }
 }
 
-@media not (pointer: fine) {
+@media (pointer: coarse), (pointer: none) {
   .for-keys.for-keys {
     display: none;
   }
@@ -569,6 +569,7 @@ section {
 .quiz-text,
 .contact-text {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 1.35rem;
 }
@@ -589,6 +590,18 @@ section {
 .screens img {
   border: 0.3rem solid var(--ink);
   border-radius: 1.4rem;
+}
+
+.more {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.25rem;
+  font-weight: 600;
+}
+
+.more > * {
+  padding-block: 0.35rem;
 }
 
 /* ---------- client project ---------- */
@@ -675,7 +688,13 @@ section {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  max-width: none;
   margin-top: 2.25rem;
+}
+
+.map-note {
+  max-width: none;
+  margin-top: 0.4rem;
 }
 
 .map-legend svg {
@@ -867,6 +886,7 @@ section {
 
 .mam .loop {
   margin-top: 2.25rem;
+  border: 0.3rem solid var(--ink);
   border-radius: 1rem;
 }
 
@@ -1014,6 +1034,7 @@ section {
   padding-block: 0.7rem;
   border-bottom: 1px solid rgb(15 36 56 / 0.24);
   line-height: 1.4;
+  text-wrap: balance;
 }
 
 .tools dt {
@@ -1022,6 +1043,13 @@ section {
 
 .tools > p {
   margin-block: 1.25rem 1.75rem;
+}
+
+@media (min-width: 75rem) {
+  .tools dl div {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
 }
 
 /* ---------- contact ---------- */
@@ -1043,7 +1071,7 @@ section {
 }
 
 .contact h2 {
-  font-size: clamp(2.75rem, 1.4rem + 5vw, 5.5rem);
+  font-size: clamp(2.75rem, 6.9vw, 5.25rem);
   font-weight: 900;
 }
 
@@ -1053,6 +1081,7 @@ section {
   align-items: center;
   gap: 0.7rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .button-line {
@@ -1077,13 +1106,14 @@ section {
 .profiles {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem 1.6rem;
+  gap: 0 1.6rem;
+  margin-block: -0.6rem;
   font-weight: 700;
 }
 
-.platform {
-  font-size: 1.25rem;
-  font-weight: 700;
+.profiles a {
+  display: inline-block;
+  padding-block: 0.6rem;
 }
 
 .person {
@@ -1149,12 +1179,15 @@ html:has(.lightbox[open]) {
   background: #000;
 }
 
-.lightbox[data-tall] {
-  width: min(100vw - 2rem, (100svh - 7rem) * 9 / 19.5);
-}
+/* a video filmed upright; on a phone held sideways it stays in the wide window */
+@media (min-height: 30rem) {
+  .lightbox[data-tall] {
+    width: min(100vw - 2rem, (100svh - 7rem) * 9 / 19.5);
+  }
 
-.lightbox[data-tall] .lightbox-frame {
-  aspect-ratio: 9 / 19.5;
+  .lightbox[data-tall] .lightbox-frame {
+    aspect-ratio: 9 / 19.5;
+  }
 }
 
 .lightbox-frame iframe {
@@ -1168,11 +1201,7 @@ html:has(.lightbox[open]) {
 
 @media (max-width: 60rem) {
   h1 {
-    font-size: min(9.2vw, 5.5rem);
-  }
-
-  h1 span {
-    white-space: nowrap;
+    font-size: min(9.1vw, 5.5rem);
   }
 
   .top nav {
@@ -1206,13 +1235,22 @@ html:has(.lightbox[open]) {
     order: 1;
     align-self: end;
     width: min(100%, 36rem);
-    height: min(33rem, 107vw);
+    height: min(36rem, 107vw);
   }
 
+  .hero .loop::before,
   .hero .loop::after {
     content: '';
     position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 3.5rem;
+    background: linear-gradient(var(--sky), transparent);
+  }
+
+  .hero .loop::after {
     inset: auto 0 0;
+    z-index: auto;
     height: 4rem;
     background: linear-gradient(to top, var(--sky), transparent);
   }
@@ -1313,6 +1351,10 @@ html:has(.lightbox[open]) {
     grid-column: auto;
   }
 
+  .tools {
+    margin-top: 1.75rem;
+  }
+
   .goal {
     margin-top: -4rem;
   }
@@ -1321,6 +1363,10 @@ html:has(.lightbox[open]) {
 @media (max-width: 40rem) {
   .labels li {
     font-size: 0.8125rem;
+  }
+
+  .contact h2 {
+    font-size: min(10.8vw, 2.75rem);
   }
 
   .hero-review {
@@ -1352,9 +1398,14 @@ html:has(.lightbox[open]) {
     width: max(100%, 40rem);
   }
 
+  .trust .loop-bar {
+    bottom: 5.1rem;
+  }
+
   /* the wide recording runs from edge to edge */
   .mam .loop {
     margin-inline: calc(var(--side) * -1);
+    border: 0;
     border-radius: 0;
   }
 
@@ -1364,8 +1415,12 @@ html:has(.lightbox[open]) {
     translate: -50% 0;
   }
 
+  .match > div,
   .tools dl div {
     grid-template-columns: 1fr;
+  }
+
+  .tools dl div {
     gap: 0;
   }
 }
