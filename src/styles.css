@@ -1050,8 +1050,8 @@ html:not([data-view='row']) .river svg:not(.mark) {
     width: min(880px, 57vw);
   }
   html[data-view='row'] .river::before {
-    inset: -70px -14vw 0 -12vw;
-    background: radial-gradient(56% 100% at 52% 100%, rgb(20 20 62 / 0.88), rgb(20 20 62 / 0.78) 62%, transparent);
+    inset: -70px -14vw 0 -17vw;
+    background: radial-gradient(50% 100% at 52% 100%, rgb(20 20 62 / 0.88), rgb(20 20 62 / 0.8) 66%, transparent);
   }
 }
 
