@@ -256,7 +256,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       const d = boat.s - s.s;
       if (d > -Math.max(4.6, boat.speed * 0.9) && d < 2.6) stop = i;
       const slab = slabs[i];
-      const near = S(17, 3, Math.abs(d + 1));
+      const near = S(36, 14, Math.abs(d + 1)); /* the whirlpool shows from far away where the next stone will be */
       whirls[i].z += ((slab.state.up > 0.9 ? 0.5 : near) - whirls[i].z) * Math.min(1, dt * 2.4);
       whirls[i].w = slab.state.up;
       const r = slab.step(dt, stop === i, hot === i || focus === i, clock);
@@ -309,6 +309,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   let running = false;
   const times: number[] = [];
   let cap = 1;
+  let able = false; /* this machine paints the bay in time */
   const best = () => Math.min(devicePixelRatio || 1, 2, Math.sqrt((matchMedia('(pointer: coarse)').matches ? 0.95e6 : 1.35e6) / (host.clientWidth * host.clientHeight)));
   const loop = (now: number) => {
     if (!running) return;
@@ -325,8 +326,12 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     if (raw > 0 && raw < 0.25) times.push(raw);
     if (times.length >= 45) {
       const late = times.filter((t) => t > 0.025).length;
+      const sorted = times.sort((a, b) => a - b);
+      const [low, mid, high] = [sorted[4], sorted[22], sorted[40]];
       times.length = 0;
-      if (late >= 7 && cap > 0.56) {
+      /* an even 30 a second on a machine that can do more is a power saver; fewer pixels would not help */
+      const saver = able && high - low < 0.004 && mid < 0.036;
+      if (late >= 7 && !saver && cap > 0.56) {
         cap *= 0.86;
         if (cap < 0.8) size.mirror = 0.3;
         resize(best() * cap);
@@ -368,17 +373,18 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       const one = new Uint8Array(4);
       const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
       sync();
-      const t: number[] = [];
-      for (let i = 0; i < 5; i++) {
+      /* the quickest of a few counts, because a resting chip has to wake up first */
+      let cost = 999;
+      for (let i = 0; i < 8 && (i < 4 || cost < 60); i++) {
         const from = performance.now();
         draw();
         sync();
-        t.push(performance.now() - from);
+        cost = Math.min(cost, performance.now() - from);
       }
-      const cost = t.sort((a, b) => a - b)[2];
       /* without a graphics chip it would be a slide show: the page then opens in quick view */
       if (cost * 0.36 > 50) throw new Error(`too slow for the bay: ${Math.round(cost)} ms`);
-      cap = Math.max(0.6, Math.min(1, Math.sqrt(12.5 / cost)));
+      cap = Math.max(0.6, Math.min(1, Math.sqrt(13.5 / cost)));
+      able = cost < 20;
       if (cap < 0.97) { resize(best() * cap); place(true, 0); draw(); }
     },
     carve(carvings: Carving[]) { slabs.forEach((s, i) => s.write(carvings[i])); },

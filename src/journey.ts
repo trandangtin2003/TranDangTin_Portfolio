@@ -104,17 +104,9 @@ export async function createJourney(o: JourneyOptions) {
   /* nobody should sail past a stone: the first time, the boat waits until it has stood for a moment */
   const seen = STOPS.map(() => false);
   let stood = 0;
-  let push = -9999; /* the last turn of the wheel or move of a finger */
-  for (const type of ['wheel', 'touchmove']) addEventListener(type, () => (push = performance.now()), { passive: true });
   const step = () => {
     if (root.clientWidth !== widthThen) return; /* the screen was turned: the place is put right in a moment */
     let goal = clamp(goalAt(scrollY), 0, REACH);
-    if (goal - bay.boat.s > 45 && performance.now() - push > 1500) {
-      /* the scrollbar or the End key: that is a jump, not a row */
-      const i = STOPS.reduce((near, p, k) => (Math.abs(p.s - goal) < Math.abs(STOPS[near].s - goal) ? k : near), 0);
-      go(i);
-      return;
-    }
     const wait = STOPS.findIndex((p, i) => !seen[i] && goal > p.s);
     if (wait >= 0) goal = STOPS[wait].s;
     bay.state.goal = goal;
@@ -272,7 +264,15 @@ export async function createJourney(o: JourneyOptions) {
     bay.touch(e.clientX, e.clientY);
   });
 
-  addEventListener('keydown', (e) => { if (running && shown < 0 && e.key === 'Enter' && stop >= 0 && (e.target === document.body || e.target === root)) { e.preventDefault(); open(stop); } });
+  addEventListener('keydown', (e) => {
+    if (!running || shown >= 0 || e.altKey || e.ctrlKey || e.metaKey) return;
+    const free = e.target === document.body || e.target === root;
+    if (e.key === 'Enter' && stop >= 0 && free) open(stop);
+    else if (e.key === 'Home') go(-1);
+    else if (e.key === 'End') go(ids.length - 1);
+    else return;
+    e.preventDefault();
+  });
   document.addEventListener('visibilitychange', () => { if (!running) return; if (document.hidden) bay.stop(); else if (shown < 0) bay.start(); });
 
   /* ---------- start and stop ---------- */

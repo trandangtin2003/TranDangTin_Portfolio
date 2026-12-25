@@ -198,12 +198,16 @@ let ready: Journey | null = null;
 let eager = false;
 const viewButton = $<HTMLButtonElement>('[data-view].tool');
 const label = () => viewButton && ($('[data-label]', viewButton)!.textContent = (root.dataset.view === 'row' ? viewButton.dataset.read : viewButton.dataset.row)!);
-const read = () => {
+/** quick view opens at the part where the visitor is */
+const read = (part = '') => {
+  const here = part || location.hash.slice(1) || (root.classList.contains('is-painted') ? $('[data-stop][aria-current]')?.dataset.stop : '');
   root.dataset.view = 'read';
   label();
   sound(false);
-  trip?.then((t) => t?.stop());
-  scrollTo(0, 0);
+  const show = () => (here ? document.getElementById(here)?.scrollIntoView({ behavior: 'instant' }) : scrollTo({ top: 0, behavior: 'instant' }));
+  show();
+  /* an open stone is put back into the page, then the place is right again */
+  if (ready) ready.stop().then(show);
   mark();
 };
 const give = () => {
@@ -242,8 +246,7 @@ for (const a of links) {
   a.addEventListener('click', (e) => {
     if (root.dataset.view !== 'row' || root.classList.contains('is-painted')) return;
     e.preventDefault();
-    read();
-    document.getElementById(a.dataset.stop!)!.scrollIntoView();
+    read(a.dataset.stop);
   });
 }
 viewButton?.addEventListener('click', () => {

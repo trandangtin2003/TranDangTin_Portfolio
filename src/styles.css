@@ -176,7 +176,7 @@ html:not(.js) .needs-js,
 }
 html[data-view='row']:not(.is-off) .brand {
   opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
 }
 .tools {
   display: flex;
@@ -943,6 +943,17 @@ html[data-view='row'] .leaves {
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
+/* one scroll bar at a time: on the trip the river shows how far the boat is */
+html[data-view='row'] {
+  scrollbar-width: none;
+}
+html[data-view='row']::-webkit-scrollbar {
+  display: none;
+}
+.stone {
+  scrollbar-color: #8f8cc4 transparent;
+  scrollbar-width: thin;
+}
 .stone::backdrop {
   background: rgb(17 18 56 / 0.62);
 }
@@ -1033,6 +1044,13 @@ html:not([data-view='row']) .river svg:not(.mark) {
   html[data-view='row'] .river::before {
     inset: -70px -4vw 0 -12vw;
     background: radial-gradient(50% 100% at 54% 100%, rgb(20 20 62 / 0.68), rgb(20 20 62 / 0.55) 58%, transparent);
+  }
+}
+
+/* no room for the river on a phone held sideways */
+@media (max-height: 480px) {
+  html[data-view='row'] .river {
+    display: none;
   }
 }
 

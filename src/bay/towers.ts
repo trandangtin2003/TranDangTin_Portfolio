@@ -48,13 +48,13 @@ uniform sampler2D uPicture, uLeaves; uniform float uKind; in vec3 vP; in vec2 vU
 void main() {
   if (uFlip < 0. && vP.y < -.02) discard;
   float t = clamp(vU.y, .008, .992), far = distance(vP, uEye); vec2 m = texture(uPicture, vec2(vU.x, 1. - (uKind * 2. + 1. + t) / ${KINDS * 2}.)).rg; vec2 cl = texture(uLeaves, vec2(vU.x * vK, (vP.y - .85 * distance(vP.xz, vO)) / 5.)).rg; float fine = smoothstep(190., 70., far);
-  ${shell ? 'float a = m.x + (cl.g - .52) * .45 - (1. - smoothstep(.5, .6, normalize(vM * (texture(uPicture, vec2(vU.x, 1. - (uKind * 2. + t) / 10.)).rgb * 2. - 1.)).y * .5 + .5)) * .5; float cover = smoothstep(.5, .5 + clamp(fwidth(a), .02, .3), a); if (cover < .05) discard;' : ''}
+  ${shell ? 'float a = m.x + (cl.g - .52) * .45 - (1. - smoothstep(.5, .6, normalize(vM * (texture(uPicture, vec2(vU.x, 1. - (uKind * 2. + t) / 10.)).rgb * 2. - 1.)).y * .5 + .5)) * .8; float cover = smoothstep(.5, .5 + clamp(fwidth(a), .02, .3), a); if (cover < .05) discard;' : ''}
   vec3 n = normalize(vM * (texture(uPicture, vec2(vU.x, 1. - (uKind * 2. + t) / ${KINDS * 2}.)).rgb * 2. - 1.));
   /* the light stands ahead over the water, the sky fills from above */
   vec3 key = normalize(uEye + uKey - vP); float l = dot(n, key), up = n.y * .5 + .5;
   /* a second, finer brush: near the eye the big strokes break up into small ones */
   vec2 f = abs(n.x) > abs(n.z) ? vP.zy : vP.xy; vec2 b = texture(uStroke, f * vec2(.034, .021)).xy - .5; vec3 small = texture(uStroke, f * vec2(.16, .1)).rgb - .5; float close = smoothstep(95., 25., far);
-  float leaf = .2 + uDirect * .5 * max(l, -.3) + .22 * up * up + (m.y - .62) * .5 + b.x * .1 + (cl.r - .42) * .78 * fine${shell ? ' + .05' : ' - .07 * fine'}; float rock = .27 - .075 * smoothstep(.7, 1., uStars) + uDirect * .56 * max(l, -.35) + .14 * up + (m.y - .6) * .8 + b.y * .26 + small.y * .28 * close;
+  float leaf = .2 + uDirect * .5 * max(l, -.3) + .22 * up * up + (m.y - .62) * .5 + b.x * .1 + (cl.r - .42) * .78 * fine${shell ? ' + .05' : ' - .07 * fine'}; float rock = .27 - .075 * smoothstep(.7, 1., uStars) + uDirect * .56 * max(l, -.35) + .14 * up + (m.y - .6) * .8 + b.y * .13 + small.y * .14 * close;
   vec3 g = tones(leaf, leafDark, leafMid, leafLit, leafHi)${shell ? '; vec3 c = g;' : `, r = tones(rock, rockDark, rockMid, rockLit, mix(rockLit, sunCol, .16 + .34 * uDirect));
   vec3 c = mix(r, g, smoothstep(.42, .5, m.x + (cl.g - .5) * .5 * fine));`}
   /* the dark line the tide leaves, and light thrown back by the water */

@@ -106,10 +106,10 @@ void main() {
   if (uFlip < 0. && vP.y < 0.) discard;
   vec3 n = normalize(vN); vec2 f = abs(vF.z) > .7 ? vL.xy : abs(vF.x) > abs(vF.y) ? vL.zy : vL.xz; f += uSeed;
   vec3 b = texture(uStroke, f * vec2(.11, .075)).rgb - .5, s = texture(uStroke, f * vec2(.42, .3)).rgb - .5; vec3 key = normalize(uEye + uKey * vec3(1., .8, .4) - vP); float l = dot(n, key), up = n.y * .5 + .5, face = smoothstep(.75, .95, vF.z);
-  float v = .33 + .1 * face + uDirect * .42 * max(l, -.3) + .2 * up * up + b.x * .42 + b.y * .2 + s.y * .24 + (vL.y - 1.6) * .05 * face - (vL.x + 1.) * .022 * face; v -= smoothstep(.7, -.2, vP.y) * .3;
+  float v = .5 + .1 * face + uDirect * .42 * max(l, -.3) + .2 * up * up + b.x * .42 + b.y * .2 + s.y * .24 + (vL.y - 1.6) * .05 * face - (vL.x + 1.) * .022 * face; v -= smoothstep(.7, -.2, vP.y) * .3;
   vec3 c = tones(v, mix(rockDark, rockMid, .35), mix(rockMid, rockLit, .22), mix(rockLit, rockMid, .25), mix(rockLit, sunCol, .4)); vec3 body = c;
   /* a carved frame, and a flat, darker field for the words */
-  { vec2 q = abs(vL.xy - vec2(0., 1.82)) - vec2(3.02, 1.4); float e = max(q.x, q.y) + (b.z + s.x * .5) * .05; c = mix(c, mix(rockDark, rockMid, .62) * mix(1., 1.06, step(0., b.x)), face * smoothstep(.02, -.02, e) * .78); c = mix(c, rockDark * .8, face * smoothstep(.05, .02, abs(e)) * .7); }
+  { vec2 q = abs(vL.xy - vec2(0., 1.82)) - vec2(3.02, 1.4); float e = max(q.x, q.y) + (b.z + s.x * .5) * .05; c = mix(c, mix(rockDark, rockMid, .62) * mix(1., 1.06, step(0., b.x)), face * smoothstep(.02, -.02, e)); c = mix(c, rockDark * .8, face * smoothstep(.05, .02, abs(e)) * .7); }
   /* moss on the upper edge */
   float moss = smoothstep(.3, .46, n.y * .75 + b.y * .9 + s.x * .5) * (1. - face) + face * smoothstep(3.05, 3.5, vL.y + b.x * 1.3 + s.z * .5); vec3 g = tones(v + .1 + s.x * .5, leafDark, leafMid, leafLit, leafHi); c = mix(c, g, smoothstep(.4, .55, moss));
   /* the carving: a groove with a dark and a light lip; the letters fill with lamplight from the top down */

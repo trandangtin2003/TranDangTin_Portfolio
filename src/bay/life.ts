@@ -188,7 +188,7 @@ export const createLife = (whirls: Vector4[], ring: (x: number, z: number, power
   const PETALS = 110;
   const leaf = new PlaneGeometry(0.16, 0.22, 2, 3);
   { const p = leaf.attributes.position; for (let i = 0; i < p.count; i++) { const [x, y] = [p.getX(i), p.getY(i)]; p.setXYZ(i, x * (1 - 0.55 * Math.abs(y / 0.11) ** 1.5), y, 0.05 * Math.cos(x * 16) - 0.9 * y * y); } leaf.computeVertexNormals(); leaf.setAttribute('color', new BufferAttribute(new Float32Array(p.count * 4).fill(1), 4)); }
-  const petals = Array.from({ length: PETALS }, () => ({ p: new Vector3(rnd(-20, 20), rnd(0, 9), rnd(-20, 20)), v: new Vector3(), q: new Quaternion(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), spin: new Vector3(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2)), rest: 0, size: rnd(0.75, 1.35) }));
+  const petals = Array.from({ length: PETALS }, () => ({ p: new Vector3(rnd(-20, 20), rnd(0, 9), rnd(-20, 20)), v: new Vector3(), q: new Quaternion(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), spin: new Vector3(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2)), rest: 0, size: rnd(0.55, 1) }));
   const petalMesh = many(leaf, tinted('O = vec4(distant(mix(vT.rgb * mix(figShade, vec3(1.), .62), vT.rgb * mix(figLit, vec3(1.), .3), smoothstep(-.1, .1, dot(normalize(gl_FrontFacing ? vN : -vN), normalize(vec3(.3, 1., -.5))))), vP), 1.);'), PETALS, above);
   for (let i = 0; i < PETALS; i++) petalMesh.tint.setXYZW(i, ...paint(['#ffc4d0', '#ffb0c4', '#ffd9dc', '#ff9db4'][i % 4]), 1);
   const wind = new Vector3(0.5, 0, 0.35);
