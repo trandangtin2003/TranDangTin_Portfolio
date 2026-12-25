@@ -40,15 +40,15 @@ export const createTowers = (rocks: Rock[], data: TowerData, picture: Texture, l
       glslVersion: GLSL3,
       uniforms: { ...air, uPicture: { value: picture }, uLeaves: { value: leaves }, uKind: { value: kind } },
       vertexShader: `precision highp float; precision highp sampler2D; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uFlip, uKind; uniform sampler2D uPicture; in mat4 instanceMatrix; in vec3 position; in vec2 uv; out vec3 vP; out vec2 vU; flat out mat3 vM; flat out float vK; flat out vec2 vO;
-void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vU = uv; mat3 m = mat3(instanceMatrix); vK = max(1., floor(length(m[0]) * .2 + .5)); vO = (modelMatrix * instanceMatrix[3]).xz; vM = mat3(m[0] / dot(m[0], m[0]), m[1] / dot(m[1], m[1]), m[2] / dot(m[2], m[2]));
+void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vU = uv; mat3 m = mat3(instanceMatrix); vK = max(1., floor(length(m[0]) * .48 + .5)); vO = (modelMatrix * instanceMatrix[3]).xz; vM = mat3(m[0] / dot(m[0], m[0]), m[1] / dot(m[1], m[1]), m[2] / dot(m[2], m[2]));
   ${shell ? `float t = clamp(uv.y, .008, .992); vec3 n = normalize(vM * (textureLod(uPicture, vec2(uv.x, 1. - (uKind * 2. + t) / ${KINDS * 2}.), 2.).rgb * 2. - 1.)); float leaf = textureLod(uPicture, vec2(uv.x, 1. - (uKind * 2. + 1. + t) / ${KINDS * 2}.), 2.5).r; w.xyz += n * (.15 + 1.25 * leaf);` : ''}
   vP = vec3(w.x, w.y * uFlip, w.z); gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: `${glsl}
 uniform sampler2D uPicture, uLeaves; uniform float uKind; in vec3 vP; in vec2 vU; flat in mat3 vM; flat in float vK; flat in vec2 vO; out vec4 O;
 void main() {
   if (uFlip < 0. && vP.y < -.02) discard;
-  float t = clamp(vU.y, .008, .992), far = distance(vP, uEye); vec2 m = texture(uPicture, vec2(vU.x, 1. - (uKind * 2. + 1. + t) / ${KINDS * 2}.)).rg; vec2 cl = texture(uLeaves, vec2(vU.x * vK, (vP.y - .85 * distance(vP.xz, vO)) / 12.)).rg; float fine = smoothstep(190., 70., far);
-  ${shell ? 'float a = m.x + (cl.g - .52) * .95; float cover = smoothstep(.5, .5 + clamp(fwidth(a), .02, .3), a); if (cover < .05) discard;' : ''}
+  float t = clamp(vU.y, .008, .992), far = distance(vP, uEye); vec2 m = texture(uPicture, vec2(vU.x, 1. - (uKind * 2. + 1. + t) / ${KINDS * 2}.)).rg; vec2 cl = texture(uLeaves, vec2(vU.x * vK, (vP.y - .85 * distance(vP.xz, vO)) / 5.)).rg; float fine = smoothstep(190., 70., far);
+  ${shell ? 'float a = m.x + (cl.g - .52) * .45 - (1. - smoothstep(.5, .6, normalize(vM * (texture(uPicture, vec2(vU.x, 1. - (uKind * 2. + t) / 10.)).rgb * 2. - 1.)).y * .5 + .5)) * .5; float cover = smoothstep(.5, .5 + clamp(fwidth(a), .02, .3), a); if (cover < .05) discard;' : ''}
   vec3 n = normalize(vM * (texture(uPicture, vec2(vU.x, 1. - (uKind * 2. + t) / ${KINDS * 2}.)).rgb * 2. - 1.));
   /* the light stands ahead over the water, the sky fills from above */
   vec3 key = normalize(uEye + uKey - vP); float l = dot(n, key), up = n.y * .5 + .5;

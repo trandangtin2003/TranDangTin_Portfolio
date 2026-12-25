@@ -170,6 +170,7 @@ export const createMusic = () => {
   const veil = audio.createBiquadFilter();
   veil.type = 'lowpass';
   veil.frequency.value = 16000;
+  veil.Q.value = -3;
   veil.connect(master).connect(out).connect(audio.destination);
   /* a wide room out of four echoes that feed each other: lighter for phones than a recorded one */
   const room = audio.createGain();
@@ -182,6 +183,7 @@ export const createMusic = () => {
     const f = audio.createBiquadFilter();
     f.type = 'lowpass';
     f.frequency.value = 3200;
+    f.Q.value = -3; /* no peak at the edge, or the echoes would whistle */
     const g = audio.createGain();
     g.gain.value = 0.8;
     room.connect(d);
@@ -253,6 +255,7 @@ export const createMusic = () => {
   const soft = audio.createBiquadFilter();
   soft.type = 'lowpass';
   soft.frequency.value = 600;
+  soft.Q.value = -3;
   pads.connect(soft).connect(veil);
   soft.connect(room);
   const hold = (names: string[], when: number, seconds: number) => {
@@ -276,6 +279,7 @@ export const createMusic = () => {
   const now = { k: 0, moved: false, chord: D, day: false };
   let bar = 0;
   let next = 0;
+  let began = 0;
   let last = 'A4';
   let timer = 0;
   let silent = 0;
@@ -292,6 +296,7 @@ export const createMusic = () => {
     const chord = CHORDS[i].map(say);
     now.chord = chord;
     soft.frequency.setTargetAtTime(day ? 1800 : now.k > 0.66 ? 1400 : 640, t, 2);
+    pads.gain.setTargetAtTime(db(day ? -35 : -31), t, 1.5);
     if (i % 2 === 0 || CHORDS[i] !== CHORDS[i - 1]) hold([chord[0].replace('2', '3'), chord[1], chord[2]], t, CHORDS[i + 1] === CHORDS[i] ? 2 * BAR : BAR);
     if (!now.moved) return; /* before the first stroke there is only the pad, and the visitor */
     const night = now.k > 0.2 && now.k < 0.66;
@@ -307,18 +312,18 @@ export const createMusic = () => {
         if (raw !== 'r') {
           const n = say(raw);
           if (now.k < 0.66) { play('bau', `${n}<${last}`, -19, at + 0.07, { pan: 0.05, room: 0.8 }); last = n; }
-          else { play('felt', n, -16, at, { room: 0.6 }); if (day) play('pluck', n.replace(/\d/, (o) => String(Number(o) + 1)), -29, at + 0.03, { pan: 0.35, room: 0.8 }); }
+          else { play('felt', n, -16, at, { room: 0.6 }); if (day) play('pluck', n.replace(/\d/, (o) => String(Number(o) + 1)), -20, at + 0.03, { pan: 0.35, room: 0.8 }); }
         }
         at += beats * BEAT;
       }
     }
     if ([5, 7, 13, 15].includes(i)) play('wood', '', -25, t + 2 * BEAT, { pan: -0.25 });
     if (now.k < 0.72) for (let c = 0; c < 3; c++) if (Math.random() < 0.5) play('cricket', '', -37, t + Math.random() * BAR, { pan: Math.random() * 1.6 - 0.8, room: 0.2, rate: 0.94 + Math.random() * 0.1 });
-    if (now.k > 0.7) for (let c = 0; c < (day ? 4 : 1); c++) if (Math.random() < 0.6) play('chirp', String(Math.floor(Math.random() * 3)), -31 - Math.random() * 5, t + Math.random() * BAR, { pan: Math.random() * 1.8 - 0.9, room: 0.9 });
+    if (now.k > 0.7) for (let c = 0; c < (day ? 4 : 1); c++) if (Math.random() < 0.6) play('chirp', String(Math.floor(Math.random() * 3)), (day ? -25 : -31) - Math.random() * 5, t + Math.random() * BAR, { pan: Math.random() * 1.8 - 0.9, room: 0.9 });
   };
   const tick = () => {
     if (next < audio.currentTime) next = audio.currentTime + 0.12;
-    while (next < audio.currentTime + 0.35) { oneBar(next); next += BAR; }
+    while (next < audio.currentTime + 0.35) { oneBar(next); began = next; next += BAR; }
   };
 
   /* the notes that the visitor plays are taken from the scale of the moment */
@@ -328,6 +333,8 @@ export const createMusic = () => {
   let ready = false;
   return {
     get on() { return on; },
+    /** how far the bar has gone, 0 to 1; -1 when it is quiet */
+    beat: () => (on && began ? ((((audio.currentTime - began) / BAR) % 1) + 1) % 1 : -1),
     async set(want: boolean) {
       on = want;
       if (want) {
@@ -345,7 +352,7 @@ export const createMusic = () => {
         timer = window.setInterval(tick, 90);
         tick();
       } else clearInterval(timer);
-      master.gain.setTargetAtTime(want ? 0.85 : 0, audio.currentTime, want ? 0.5 : 0.12);
+      master.gain.setTargetAtTime(want ? 1.3 : 0, audio.currentTime, want ? 0.5 : 0.12);
       if (!want) setTimeout(() => !on && audio.suspend(), 700);
     },
     /** `k` runs from 0 at dusk to 1 at sunrise */
@@ -357,12 +364,12 @@ export const createMusic = () => {
     /** while a stone is being read, the music steps back */
     aside(yes: boolean) {
       veil.frequency.setTargetAtTime(yes ? 700 : 16000, audio.currentTime, 0.25);
-      if (on) master.gain.setTargetAtTime(yes ? 0.34 : 0.85, audio.currentTime, 0.3);
+      if (on) master.gain.setTargetAtTime(yes ? 0.5 : 1.3, audio.currentTime, 0.3);
     },
     stroke(kind: 'catch' | 'exit', power: number) {
       if (!on) return;
-      if (kind === 'catch') play('splash', '', -31 + power * 5, 0, { pan: -0.1, rate: 0.55 + Math.random() * 0.12 });
-      else for (let i = 0; i < 4; i++) play('drop', '', -34 - i * 1.8, audio.currentTime + 0.05 + i * (0.11 + Math.random() * 0.08), { rate: 0.8 + Math.random() * 0.7 });
+      if (kind === 'catch') play('splash', '', -24 + power * 3, 0, { pan: -0.1, rate: 0.55 + Math.random() * 0.12 });
+      else for (let i = 0; i < 4; i++) play('drop', '', -29 - i * 1.8, audio.currentTime + 0.05 + i * (0.11 + Math.random() * 0.08), { rate: 0.8 + Math.random() * 0.7 });
     },
     /** a stone comes up: a climbing row of plucks, a deep tone, then three notes for the letters */
     rise() {

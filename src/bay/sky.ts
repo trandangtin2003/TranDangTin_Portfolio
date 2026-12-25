@@ -26,7 +26,7 @@ void main() {
   float mo = acos(clamp(dot(d, uMoon), -1., 1.)); float disc = smoothstep(.058, .0555, mo); vec2 mu = (vec2(az, el) - vec2(atan(uMoon.x, -uMoon.z), asin(uMoon.y))) / .058;
   vec3 moon = mix(mix(vec3(1., .9, .68), vec3(1., .97, .88), uStars), mix(vec3(.98, .74, .5), vec3(.9, .85, .8), uStars), smoothstep(.45, .7, vn(mu * 1.7 + 4.) * .7 + vn(mu * 4.) * .3)); c += mix(vec3(.62, .36, .26), vec3(.34, .4, .56), uStars) * (exp(-mo * 6.) * .5 + exp(-mo * 26.) * .3) * (1. - smoothstep(.75, 1., uMoon.y)); c = mix(c, moon, disc);
   /* the sun */
-  vec3 sd = normalize(uSun); float su = acos(clamp(dot(d, sd), -1., 1.)); c = mix(c, sunCol, smoothstep(.05, .046, su + (vn(vec2(az, el) * 60.) - .5) * .003) * uGlow);
+  vec3 sd = normalize(uSun); float su = acos(clamp(dot(d, sd), -1., 1.)); c = mix(c, mix(sunCol, vec3(1., .988, .92), .9), smoothstep(.05, .046, su + (vn(vec2(az, el) * 60.) - .5) * .003) * uGlow);
   vec2 br = texture(uStroke, vec2(az * 3.1, el * 5.)).xy - .5;
   /* clouds */
   float v = clamp((el + .018) / .47, .003, .997); vec2 uv = vec2(az / 3.14159265 + uDrift + uTime * .0002, 0.); vec4 t = vec4(texture(uClouds, vec2(uv.x, .5 + .5 * v)).rgb, texture(uClouds, vec2(uv.x, .5 * v)).r);

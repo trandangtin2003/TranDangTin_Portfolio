@@ -274,6 +274,7 @@ html[data-view='row'].is-painted .poster {
   position: relative;
   min-height: 100vh;
   min-height: 100svh;
+  overflow-x: clip;
 }
 html[data-view='row'] main {
   position: relative;
@@ -332,8 +333,12 @@ html[data-view='row'] main :is(a, button) {
   margin-top: 1.1em;
   font-weight: 600;
 }
-.is-painted .hint .icon {
+.is-painted .hint .icon,
+.hint.is-eager .icon {
   animation: swell 2.4s ease-in-out infinite;
+}
+html:not(.is-painted) .hint.is-eager {
+  color: var(--lantern);
 }
 @keyframes swell {
   50% {
@@ -347,6 +352,10 @@ html[data-view='row'] main :is(a, button) {
   position: fixed;
   z-index: 15;
   color: var(--paper);
+  pointer-events: none;
+}
+.river a {
+  pointer-events: auto;
 }
 html[data-view='row'] .river {
   inset: auto 0 0;
@@ -423,7 +432,7 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
 }
 .open-stone {
   position: fixed;
-  z-index: 14;
+  z-index: 16;
   top: 0;
   left: 0;
   opacity: 0;
@@ -685,6 +694,24 @@ dt {
   }
 }
 
+@media (min-width: 980px) {
+  [data-games] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+    gap: 0 24px;
+    align-items: start;
+  }
+  [data-games] :is(.lead, .facts, .shut) {
+    grid-column: 1 / -1;
+  }
+  [data-games] .lead {
+    max-width: 52em;
+  }
+  [data-games] .shut {
+    grid-row: 4;
+    justify-self: start;
+  }
+}
 .screen {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -739,6 +766,31 @@ dt {
   border: 2px solid transparent;
   border-radius: 12px 15px 13px 16px;
   text-decoration: none;
+}
+@media (min-width: 980px) {
+  .reel {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    margin-top: 20px;
+  }
+  .reel a {
+    grid-template-columns: 124px 1fr;
+    gap: 0 13px;
+    padding: 5px;
+  }
+  .reel img {
+    grid-row: 1 / 4;
+    align-self: center;
+  }
+  .reel .reel-name {
+    margin-top: 2px;
+  }
+  .reel .reel-time {
+    top: auto;
+    right: auto;
+    bottom: 9px;
+    left: 10px;
+  }
 }
 .reel a:hover {
   background: rgb(255 255 255 / 0.07);
@@ -951,7 +1003,7 @@ html:not([data-view='row']) .river {
 html:not([data-view='row']) .river svg:not(.mark) {
   display: none;
 }
-@media (min-width: 1000px) {
+@media (min-width: 1240px) {
   html:not([data-view='row']) .river {
     z-index: 21;
     inset: 12px auto auto 50%;
@@ -971,13 +1023,21 @@ html:not([data-view='row']) .river svg:not(.mark) {
   }
 }
 
-/* ---------- narrow and upright screens ---------- */
-
-@media (max-width: 1240px) and (min-width: 1000px) {
-  html:not([data-view='row']) .brand span {
-    display: none;
+/* on wide screens the river runs under the stones, so that the boat stays free */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  html[data-view='row'] .river {
+    right: clamp(14px, 2.4vw, 34px);
+    left: auto;
+    width: min(880px, 57vw);
+  }
+  html[data-view='row'] .river::before {
+    inset: -70px -4vw 0 -12vw;
+    background: radial-gradient(50% 100% at 54% 100%, rgb(20 20 62 / 0.68), rgb(20 20 62 / 0.55) 58%, transparent);
   }
 }
+
+/* ---------- narrow and upright screens ---------- */
+
 @media (max-aspect-ratio: 1/1), (max-width: 760px) {
   .start-text {
     top: 76px;
@@ -1004,7 +1064,7 @@ html:not([data-view='row']) .river svg:not(.mark) {
   }
 }
 @media (max-width: 760px) {
-  .tool span,
+  .tool:not(.cv) span,
   .brand span {
     position: absolute;
     width: 1px;
@@ -1012,7 +1072,10 @@ html:not([data-view='row']) .river svg:not(.mark) {
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .bar .tool {
+  .bar .cv {
+    padding: 0 0.8em 0 0.6em;
+  }
+  .bar .tool:not(.cv) {
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
@@ -1064,22 +1127,38 @@ html:not([data-view='row']) .river svg:not(.mark) {
 /* low and wide, like a phone held sideways */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .start-text {
-    top: 50%;
-    width: min(33rem, 50vw);
+    top: 58px;
+    right: 18px;
+    left: auto;
+    width: min(33rem, 53vw);
+    padding: 0;
+    transform: none;
+  }
+  .start-text::before {
+    inset: -58px -18px -110px -70px;
+    background: linear-gradient(90deg, transparent, rgb(43 33 92 / 0.8) 26%);
   }
   .start h1 {
-    font-size: clamp(2.2rem, 11vh, 3.4rem);
+    font-size: clamp(2rem, 10.5vh, 3rem);
   }
   .role {
-    font-size: 1.25rem;
+    margin-top: 0;
+    font-size: 1.15rem;
   }
-  .say {
-    margin-top: 0.4em;
-    font-size: 0.92rem;
-    line-height: 1.45;
+  .say,
+  .open {
+    margin-top: 0.35em;
+    font-size: 0.86rem;
+    line-height: 1.42;
   }
   .go {
-    margin-top: 0.8em;
+    gap: 8px;
+    margin-top: 0.7em;
+  }
+  .go .button {
+    min-height: 44px;
+    padding: 0.4em 1em;
+    font-size: 0.92rem;
   }
   .hint {
     display: none;

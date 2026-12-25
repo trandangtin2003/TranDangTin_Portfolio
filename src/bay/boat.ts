@@ -56,6 +56,20 @@ const plank = (z: number, y: number, deep: number) => {
   g.computeVertexNormals();
   return part(g, '#a8683c');
 };
+/* a small deck closes each end */
+const deck = (from: number, to: number) => {
+  const p: number[] = [];
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    const [z0, z1] = [from + ((to - from) * i) / n, from + ((to - from) * (i + 1)) / n];
+    const [a, b, y0, y1] = [width(z0) * 0.98, width(z1) * 0.98, rimY(z0) + 0.004, rimY(z1) + 0.004];
+    p.push(-a, y0, z0, -b, y1, z1, b, y1, z1, -a, y0, z0, b, y1, z1, a, y0, z0);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3));
+  g.computeVertexNormals();
+  return part(g, '#b97c4c');
+};
 /* an unseen lid over the opening keeps the sea out of the boat */
 const lid = () => {
   const n = 30;
@@ -101,7 +115,7 @@ export const createBoat = () => {
   body.add(
     drawn([
       hull(false, '#8a4f2e'), hull(true, '#b57a49'), part(hose(along(1, 0, 0), 0.032, 52), '#d39a5f'), part(hose(along(-1, 0, 0), 0.032, 52), '#d39a5f'), ...[-1, 1].map((s) => part(hose(along(s, 0.012, -0.1).map(([x, y, z]) => [x * 0.985, y, z] as V3), 0.012, 52), '#5d3220')),
-      plank(0.34, 0.12, 0.3), plank(-0.98, 0.16, 0.2), plank(1.36, 0.2, 0.22),
+      plank(0.34, 0.12, 0.3), plank(-0.98, 0.16, 0.2), plank(1.36, 0.2, 0.22), deck(-1.94, -1.56), deck(1.62, 1.94),
       /* ribs, a coil of rope, a basket with paper lanterns to hand out */
       ...[-0.6, -0.1, 0.8].map((z) => part(hose(Array.from({ length: 9 }, (_, j) => { const a = ((-1 + j / 4) * Math.PI) / 2; return [Math.sin(a) * width(z) * 0.9, rimY(z) - 0.02 - (rimY(z) - keel(z) - 0.09) * Math.cos(a) ** 0.85, z] as V3; }), 0.018, 16), '#7d4a2b')),
       part(ring(0.13, 0.03), '#cdb07a', [0.16, 0.03, -1.3], [1, 1, 1.2], [Math.PI / 2, 0, 0]), part(ring(0.09, 0.03), '#cdb07a', [0.16, 0.07, -1.3], [1, 1, 1.2], [Math.PI / 2, 0, 0]),
@@ -225,15 +239,21 @@ export const createBoat = () => {
   let strokes = 0;
   let effort = 0;
   let clock = 0;
+  let pace = 0.4;
+  let heave = 9;
   const tip = new Vector3();
-  const state = { wet: false, tip: new Vector3(), splash: 0, look: 0, wave: 0, hat: 0, knock: 0, surge: 0, glance: 0 };
+  const state = { wet: false, tip: new Vector3(), splash: 0, look: 0, wave: 0, hat: 0, knock: 0, surge: 0, glance: 0, hold: 0 };
   /** `speed` in units per second; the paddle keeps pace with the boat. */
-  const step = (dt: number, speed: number, surface = 0) => {
+  const step = (dt: number, speed: number, beat = -1) => {
     clock += dt;
     const go = Math.abs(speed);
     effort += (Math.min(1, go / 1.4) - effort) * Math.min(1, dt * 3.2);
     const before = phase;
-    if (effort > 0.04) phase += dt * Math.sign(speed || 1) * (0.34 + go * 0.105) * (0.35 + 0.65 * effort);
+    /* one stroke to a bar of the music, two when the boat is fast; when there is music, on its beat */
+    pace += ((go < 2.3 ? 0.4 : 0.8) - pace) * Math.min(1, dt * 2);
+    let rate = pace;
+    if (beat >= 0 && effort > 0.3) { const want = pace > 0.6 ? (beat * 2) % 1 : beat; const off = ((((want - phase) % 1) + 1.5) % 1) - 0.5; rate *= 1 + Math.max(-0.3, Math.min(0.3, off * 1.4)); }
+    if (effort > 0.04) phase += dt * Math.sign(speed || 1) * rate * (0.35 + 0.65 * effort);
     else phase += (0.62 - phase) * Math.min(1, dt * 2); /* at rest the paddle lies across the boat */
     if (Math.floor(phase) !== Math.floor(before)) {
       strokes++;
@@ -265,7 +285,8 @@ export const createBoat = () => {
     const twist = (p < 0.5 ? M(0.3, -0.3, pull) : M(-0.3, 0.3, swing)) * w * sd - state.look * 0.75;
     chest.rotation.set(M(-0.03, p < 0.5 ? M(-0.3, 0.05, pull) : M(0.05, -0.3, swing), w) + Math.sin(clock * 1.7) * 0.012, twist, -sd * 0.09 * w * (1 - lift));
     head.rotation.set(-chest.rotation.x * 0.7 + 0.02 * Math.sin(clock * 0.9), -twist * 0.8 * (1 - state.look) - state.look * 1.45 - state.glance * (1 - state.look) * (0.5 + 0.06 * Math.sin(clock * 0.7)) + 0.1 * Math.sin(clock * 0.43) * (1 - w), -chest.rotation.z * 0.7);
-    const hop = state.hat > 0 ? Math.sin((1 - state.hat / 1.1) * Math.PI) : 0;
+    state.hold = Math.max(0, state.hold - dt);
+    const hop = Math.max(state.hat > 0 ? Math.sin((1 - state.hat / 1.1) * Math.PI) : 0, state.hold > 0 ? 0.13 * S((1.5 - state.hold) / 0.25) * S(state.hold / 0.4) : 0);
     hat.position.set(0.05 * hop, 0.262 + 0.62 * hop, 0.012 + 0.22 * hop);
     hat.rotation.set(hop * 0.7 + 0.1 + Math.sin(clock * 2.3) * 0.012 + w * 0.02 * Math.sin(p * 6.28), hop * 5.2, 0.03 + Math.sin(clock * 1.9) * 0.012);
     chest.updateMatrix();
@@ -280,7 +301,7 @@ export const createBoat = () => {
     /* the free hand: waves, or reaches for the hat */
     const free = (s: number, from: Vector3, hold: Vector3) => {
       if (hello > 0.01) hold.lerp(d.set(from.x + s * 0.2 + Math.sin(clock * 11) * 0.09, from.y + 0.37, from.z + 0.1), hello);
-      if (hop > 0.01) hold.lerp(d.set(from.x - s * 0.1, from.y + 0.42, from.z + 0.02), hop);
+      if (hop > 0.01) hold.lerp(d.set(from.x - s * 0.02, from.y + 0.4, from.z + 0.02), Math.min(1, hop * 7.5));
       return hold;
     };
     const spare = sd > 0 ? 0 : 1;
@@ -289,8 +310,11 @@ export const createBoat = () => {
 
     /* the boat answers: it leans into the stroke, lifts its nose and swings a little */
     const swell = Math.sin(clock * 1.1) * 0.016 + Math.sin(clock * 0.63 + 1) * 0.013;
-    body.position.y = surface + swell - 0.012 * w * Math.sin(p * 6.28);
-    body.rotation.set(Math.sin(clock * 0.8) * 0.009 + 0.014 * w * Math.sin(p * 6.28 + 0.6), -sd * 0.02 * w * Math.sin(p * 6.28), Math.sin(clock * 0.95) * 0.014 + Math.sin(state.knock * 25) * state.knock * 0.09 - sd * 0.022 * w * (p < 0.5 ? 1 : 0.2));
+    /* the wave of a stone that comes up */
+    heave += dt;
+    const wave = heave < 4 ? Math.sin(heave * 3.4) * Math.exp(-heave * 0.95) : 0;
+    body.position.y = swell + wave * 0.12 - 0.012 * w * Math.sin(p * 6.28);
+    body.rotation.set(Math.sin(clock * 0.8) * 0.009 + 0.014 * w * Math.sin(p * 6.28 + 0.6), -sd * 0.02 * w * Math.sin(p * 6.28), Math.sin(clock * 0.95) * 0.014 + Math.sin(state.knock * 25) * state.knock * 0.09 + wave * 0.075 - sd * 0.022 * w * (p < 0.5 ? 1 : 0.2));
     lamp.rotation.set(Math.sin(clock * 1.3) * 0.08 + 0.1 * w * Math.sin(p * 6.28), 0, Math.sin(clock * 1.05 + 1) * 0.1);
     group.updateMatrixWorld(true);
     paddle.localToWorld(state.tip.set(0, -1.62, 0));
@@ -308,5 +332,11 @@ export const createBoat = () => {
     wave: () => (state.wave = 2.3),
     lift: () => (state.hat = 1.1),
     knock: () => (state.knock = 0.5),
+    /** the water lifts the boat; he keeps a hand on his hat, the first time it flies off */
+    rock(first: boolean) {
+      heave = 0;
+      if (first) state.hat = 1.1;
+      else state.hold = 1.5;
+    },
   };
 };

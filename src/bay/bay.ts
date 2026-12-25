@@ -3,7 +3,7 @@ import { createBoat } from './boat';
 import { createLife } from './life';
 import { air, setEvening } from './light';
 import { createSky } from './sky';
-import { createSlab, type Carving } from './slab';
+import { createSlab, day, type Carving } from './slab';
 import { createTowers, readTowers, shoreMap } from './towers';
 import { createWater } from './water';
 import { at, heading, REACH, rocks, STOPS } from './way';
@@ -37,7 +37,11 @@ export type BayOptions = {
   onStop?: (i: number) => void;
   onStroke?: (kind: 'catch' | 'exit', power: number) => void;
   onRise?: (i: number) => void;
-  onSlow?: (ratio: number) => void;
+  /** how far the bar of the music has gone, or -1 */
+  beat?: () => number;
+  /** the graphics chip was taken away, and given back */
+  onLost?: () => void;
+  onBack?: () => void;
 };
 export type Bay = Awaited<ReturnType<typeof createBay>>;
 
@@ -58,6 +62,8 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
   host.append(canvas);
+  canvas.addEventListener('webglcontextlost', () => o.onLost?.());
+  canvas.addEventListener('webglcontextrestored', () => o.onBack?.());
 
   const data = readTowers(shape);
   const list = rocks();
@@ -223,8 +229,10 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   };
 
   /* ---------- time ---------- */
-  const state = { goal: 0, stop: -1, held: false, strokes: 0 };
+  const state = { goal: 0, stop: -1, strokes: 0 };
   let clock = 0;
+  let shake = Infinity;
+  let risen = false;
   const step = (dt: number) => {
     clock += dt;
     air.uTime.value += dt;
@@ -240,18 +248,19 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     setEvening(k);
     /* at the start a tall cloud stands beside the moon, at the end the sky before the sun is open */
     drift.value = 0.854 - 0.224 * k;
-    water.sea.value = S(0.33, 0.5, k) * (1 - S(0.64, 0.76, k));
+    water.sea.value = S(0.43, 0.56, k) * (1 - S(0.64, 0.76, k));
+    day.value = S(0.67, 0.76, k);
     meteor.value.z += dt;
     let stop = -1;
     STOPS.forEach((s, i) => {
       const d = boat.s - s.s;
-      if (d > -4.6 && d < 2.6) stop = i;
+      if (d > -Math.max(4.6, boat.speed * 0.9) && d < 2.6) stop = i;
       const slab = slabs[i];
       const near = S(17, 3, Math.abs(d + 1));
       whirls[i].z += ((slab.state.up > 0.9 ? 0.5 : near) - whirls[i].z) * Math.min(1, dt * 2.4);
       whirls[i].w = slab.state.up;
       const r = slab.step(dt, stop === i, hot === i || focus === i, clock);
-      if (r.started) o.onRise?.(i);
+      if (r.started) { o.onRise?.(i); shake = clock + 0.4; }
       /* water pours off and rings run out while the stone moves */
       if (slab.group.visible && r.moving > 0.12 && Math.random() < dt * 26) {
         const a = Math.random() * 6.28;
@@ -270,7 +279,8 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       state.stop = stop;
       o.onStop?.(stop);
     }
-    craft.step(dt, boat.speed, 0);
+    if (clock > shake) { shake = Infinity; craft.rock(!risen); risen = true; water.ring(boat.p.x, boat.p.z, 1); }
+    craft.step(dt, boat.speed, o.beat?.() ?? -1);
     if (craft.state.splash) {
       const t = craft.state.tip;
       water.ring(t.x, t.z, craft.state.wet ? 1 : 0.6);
@@ -304,21 +314,23 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     if (!running) return;
     frame = requestAnimationFrame(loop);
     const raw = (now - last) / 1000;
+    /* a screen with 120 pictures a second does not need them all */
+    if (raw < 0.01) return;
     last = now;
     const dt = Math.max(0, Math.min(0.05, raw));
     step(dt);
     place(false, dt);
     draw();
-    /* too slow: first fewer pixels, then a smaller mirror */
+    /* too slow, if one picture in six comes late: first fewer pixels, then a smaller mirror */
     if (raw > 0 && raw < 0.25) times.push(raw);
     if (times.length >= 45) {
-      const mid = times.sort((a, b) => a - b)[22];
+      const late = times.filter((t) => t > 0.025).length;
       times.length = 0;
-      if (mid > 0.0215 && cap > 0.56) {
+      if (late >= 7 && cap > 0.56) {
         cap *= 0.86;
         if (cap < 0.8) size.mirror = 0.3;
         resize(best() * cap);
-        o.onSlow?.(size.ratio);
+        draw(); /* a new size empties the canvas */
       }
     }
   };
@@ -337,6 +349,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   return {
     canvas, camera, boat, state, start, stop, life, craft, air,
     resize: () => resize(o.still ? size.ratio : best() * cap),
+    paint: () => { if (!running) draw(); },
     /** draw everything once, so that nothing has to be prepared while the visitor is under way */
     async warm() {
       step(0.001);
@@ -349,7 +362,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       ripen(4);
       place(true, 0);
       draw();
-      if (o.still) return;
+      if (o.still || (import.meta.env.DEV && location.search.includes('full'))) return;
       /* time a few pictures and start with as many pixels as this machine can paint in time */
       const gl = renderer.getContext();
       const one = new Uint8Array(4);
@@ -363,6 +376,8 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
         t.push(performance.now() - from);
       }
       const cost = t.sort((a, b) => a - b)[2];
+      /* without a graphics chip it would be a slide show: the page then opens in quick view */
+      if (cost * 0.36 > 50) throw new Error(`too slow for the bay: ${Math.round(cost)} ms`);
       cap = Math.max(0.6, Math.min(1, Math.sqrt(12.5 / cost)));
       if (cap < 0.97) { resize(best() * cap); place(true, 0); draw(); }
     },
@@ -417,6 +432,9 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys), up: slabs[i].state.up };
     },
     parts: { world, water, rockery, slabs, renderer },
+    stops: STOPS,
+    /** let time pass without the loop, then paint one picture (tests) */
+    advance(seconds: number) { ripen(seconds); place(true, 0); draw(); },
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: size.ratio, mirror: [mirror.width, mirror.height] }),
     /** one picture without the loop, for tests and for the still in front of the bay */
     still(k: number, ratio = 1, seconds = 4, view?: number[], act?: string | null) {

@@ -151,33 +151,101 @@ const mark = () => {
 addEventListener('scroll', mark, { passive: true });
 mark();
 
+/* ---------- sound: ready before the bay is, because a browser only lets it start on a click ---------- */
+
+type Music = ReturnType<typeof import('./music')['createMusic']>;
+let music: Music | undefined;
+const soundButton = $<HTMLButtonElement>('[data-sound]')!;
+const remember = (on: boolean) => {
+  try {
+    sessionStorage.setItem('sound', on ? '1' : '');
+  } catch {
+    /* private window */
+  }
+};
+const sound = async (on: boolean) => {
+  soundButton.setAttribute('aria-pressed', String(on));
+  if (on && !music) music = (await import('./music')).createMusic();
+  await music?.set(on);
+};
+soundButton.addEventListener('click', () => {
+  const on = !music?.on;
+  remember(on);
+  sound(on);
+});
+let paused = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && music?.on) {
+    paused = true;
+    music.set(false);
+  } else if (!document.hidden && paused) {
+    paused = false;
+    music?.set(true);
+  }
+});
+try {
+  /* he had it on before he changed the language */
+  if (sessionStorage.getItem('sound')) addEventListener('pointerdown', () => root.dataset.view === 'row' && !music?.on && sound(true), { once: true });
+} catch {
+  /* private window */
+}
+
 /* ---------- the boat trip comes last: the first picture and the words are already there ---------- */
 
 type Journey = Awaited<ReturnType<typeof import('./journey')['createJourney']>>;
 let trip: Promise<Journey | null> | undefined;
+let ready: Journey | null = null;
+let eager = false;
 const viewButton = $<HTMLButtonElement>('[data-view].tool');
 const label = () => viewButton && ($('[data-label]', viewButton)!.textContent = (root.dataset.view === 'row' ? viewButton.dataset.read : viewButton.dataset.row)!);
-const give = () => {
-  /* no 3D after all: the quick view shows everything */
-  root.classList.add('no-trip');
-  root.dataset.view = 'read';
-  mark();
-  return null;
-};
-const row = async (at?: string) => {
-  root.dataset.view = 'row';
-  label();
-  trip ??= import('./journey').then((m) => m.createJourney()).catch((e) => (console.error(e), give()));
-  const t = await trip;
-  if (t && root.dataset.view === 'row') t.start(at);
-};
-const read = async () => {
-  await (await trip)?.stop();
+const read = () => {
   root.dataset.view = 'read';
   label();
+  sound(false);
+  trip?.then((t) => t?.stop());
   scrollTo(0, 0);
   mark();
 };
+const give = () => {
+  /* no 3D after all: the quick view shows everything */
+  read();
+  root.classList.add('no-trip');
+  return null;
+};
+const row = async (at?: string, place = 0) => {
+  root.dataset.view = 'row';
+  label();
+  trip ??= import('./journey').then((m) => m.createJourney({ music: () => music, fail: give })).catch((e) => (console.warn(e), give()));
+  ready = await trip;
+  if (!ready || root.dataset.view !== 'row') return;
+  ready.start(at, place);
+  if (eager) ready.row();
+  eager = false;
+};
+/* the two start buttons work at once; if the bay is not painted yet, the boat leaves as soon as it is */
+for (const b of $$<HTMLButtonElement>('[data-go]')) {
+  b.addEventListener('click', () => {
+    if (b.dataset.go === 'music') {
+      remember(true);
+      sound(true);
+    }
+    if (root.classList.contains('is-painted')) ready?.row();
+    else {
+      eager = true;
+      $('[data-hint]')!.classList.add('is-eager');
+    }
+  });
+}
+$('[data-quick]')!.addEventListener('click', () => viewButton!.click());
+/* a menu click before the bay is ready opens that part in quick view */
+for (const a of links) {
+  a.addEventListener('click', (e) => {
+    if (root.dataset.view !== 'row' || root.classList.contains('is-painted')) return;
+    e.preventDefault();
+    read();
+    document.getElementById(a.dataset.stop!)!.scrollIntoView();
+  });
+}
 viewButton?.addEventListener('click', () => {
   const to = root.dataset.view === 'row' ? 'read' : 'row';
   try {
@@ -211,9 +279,9 @@ try {
 }
 if (root.dataset.view === 'row') {
   const begin = () =>
-    row(location.hash.slice(1)).then(() => {
-      if (place && !location.hash) scrollTo(0, place * (root.scrollHeight - innerHeight));
-    });
-  if (document.readyState === 'complete') begin();
+    row(location.hash.slice(1), place);
+  const slow = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (slow) read();
+  else if (document.readyState === 'complete') begin();
   else addEventListener('load', begin, { once: true });
 } else if (place) scrollTo(0, place * (root.scrollHeight - innerHeight));

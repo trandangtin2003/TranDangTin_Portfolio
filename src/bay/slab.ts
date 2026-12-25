@@ -81,6 +81,8 @@ const stone = (seed: number) => {
 };
 
 export type Slab = ReturnType<typeof createSlab>;
+/** 0 at night, 1 from first light on */
+export const day = { value: 0 };
 export const createSlab = (seed: number) => {
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
@@ -90,7 +92,7 @@ export const createSlab = (seed: number) => {
   picture.minFilter = LinearMipmapLinearFilter;
   picture.magFilter = LinearFilter;
   picture.anisotropy = 4;
-  const own = { uCarve: { value: picture }, uLit: { value: 0 }, uWarm: { value: 0 }, uWet: { value: 0 }, uSeed: { value: seed * 3.7 } };
+  const own = { uDay: day, uCarve: { value: picture }, uLit: { value: 0 }, uWarm: { value: 0 }, uWet: { value: 0 }, uSeed: { value: seed * 3.7 } };
   const g = stone(seed);
   const mesh = new Mesh(
     g,
@@ -99,7 +101,7 @@ export const createSlab = (seed: number) => {
       uniforms: { ...air, ...own },
       vertexShader: `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uFlip; in vec3 position, normal; out vec3 vP, vL, vN, vF; void main() { vec4 w = modelMatrix * vec4(position, 1.); vL = position; vF = normal; vN = normalize(mat3(modelMatrix) * normal); vN.y *= uFlip; vP = vec3(w.x, w.y * uFlip, w.z); gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: `${glsl}
-uniform sampler2D uCarve; uniform float uLit, uWarm, uWet, uSeed; in vec3 vP, vL, vN, vF; out vec4 O;
+uniform sampler2D uCarve; uniform float uLit, uWarm, uWet, uSeed, uDay; in vec3 vP, vL, vN, vF; out vec4 O;
 void main() {
   if (uFlip < 0. && vP.y < 0.) discard;
   vec3 n = normalize(vN); vec2 f = abs(vF.z) > .7 ? vL.xy : abs(vF.x) > abs(vF.y) ? vL.zy : vL.xz; f += uSeed;
@@ -113,7 +115,7 @@ void main() {
   /* the carving: a groove with a dark and a light lip; the letters fill with lamplight from the top down */
   vec2 q = (vL.xy - vec2(${FACE.x.toFixed(2)}, ${FACE.y.toFixed(2)})) / vec2(${FACE.w.toFixed(2)}, ${FACE.h.toFixed(2)});
   if (face > .5 && q.x > 0. && q.y > 0. && q.x < 1. && q.y < 1.) { float m = texture(uCarve, q).r, hi = texture(uCarve, q + vec2(.0022, -.0048)).r, lo = texture(uCarve, q - vec2(.0022, -.0048)).r, halo = textureLod(uCarve, q, 4.5).r; c = mix(c, mix(rockDark, vec3(.05, .06, .13), .55), smoothstep(.35, .65, m) * .92); c = mix(c, mix(rockLit, vec3(1.), .35), clamp(lo - m, 0., 1.) * .75); c *= 1. - clamp(hi - m, 0., 1.) * .3;
-    float on = smoothstep(1. - uLit * 1.35, 1.25 - uLit * 1.35, q.y); c = mix(c, vec3(1., .9, .62), smoothstep(.3, .6, m) * on); c += vec3(1., .5, .16) * halo * on * (.34 + uWarm * .5) * (1. - m); }
+    float on = smoothstep(1. - uLit * 1.35, 1.25 - uLit * 1.35, q.y); /* by day the letters are dark, lamplight would not be read */ c = mix(c, mix(vec3(1., .9, .62), vec3(.165, .118, .204), uDay), smoothstep(.3, .6, m) * on); c += vec3(1., .5, .16) * halo * on * (.34 + uWarm * .5) * (1. - m) * (1. - uDay); }
   /* lamps nearby */
   float warm = 0.; for (int i = 0; i < 8; i++) { vec4 L = uLight[i]; if (L.w < .01) continue; vec3 d = L.xyz - vP; float k = dot(d, d); warm += max(dot(n, d / sqrt(k)) * .7 + .3, 0.) * L.w * uLamps / (1. + k * .16); } c = mix(c, body * vec3(1.5, 1.05, .7) + vec3(.14, .06, .0), min(.55, smoothstep(.1, .8, warm + b.z * .2)));
   c = mix(c, c * 1.12 + .05, uWarm * .7);
@@ -164,7 +166,7 @@ void main() {
       /* a spring that swings four per cent too far */
       const n = Math.max(1, Math.ceil(dt / 0.012));
       for (let i = 0; i < n; i++) {
-        speed += (((rise ? 1 : 0) - up) * (rise ? 17 : 12) - speed * (rise ? 5.6 : 6)) * (dt / n);
+        speed += (((rise ? 1 : 0) - up) * (rise ? 7 : 9) - speed * (rise ? 3.6 : 5)) * (dt / n);
         up += speed * (dt / n);
       }
       if (!rise && up < 0.004) up = speed = 0;

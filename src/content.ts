@@ -40,7 +40,6 @@ export type Content = {
   /** the boat trip */
   bay: {
     music: string;
-    quiet: string;
     scroll: string;
     wait: string;
     touch: string;
@@ -94,10 +93,9 @@ const en: Content = {
   },
   bay: {
     music: 'Row with music',
-    quiet: 'Row quietly',
     scroll: 'Scroll to row',
     wait: 'Painting the bay',
-    touch: 'Touch anything: a lantern, the water, the boy',
+    touch: 'Click the lanterns, the water, the boat',
     stops: {
       about: ['About me', 'Unity developer in Da Nang'],
       experience: ['Experience', 'DoubleD, HIFIVEPLUS, TNT Media'],
@@ -290,10 +288,9 @@ const vi: Content = {
   },
   bay: {
     music: 'Chèo cùng nhạc',
-    quiet: 'Chèo yên tĩnh',
     scroll: 'Cuộn để chèo',
     wait: 'Đang vẽ vịnh',
-    touch: 'Chạm thử mọi thứ: đèn lồng, mặt nước, cậu bé',
+    touch: 'Thử bấm vào đèn lồng, mặt nước, con thuyền',
     stops: {
       about: ['Giới thiệu', 'Unity developer ở Đà Nẵng'],
       experience: ['Kinh nghiệm', 'DoubleD, HIFIVEPLUS, TNT Media'],

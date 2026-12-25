@@ -289,7 +289,8 @@ export const createLife = (whirls: Vector4[], ring: (x: number, z: number, power
       l.flare = Math.max(l.fly ? 0.55 : 0, l.flare - dt * 0.8);
       l.shown += ((i * 0.618) % 1 < lamp ? 1 - l.shown : -l.shown) * Math.min(1, dt * 1.1);
       const dip = l.flare > 0.55 && !l.fly ? Math.sin((1 - l.flare) * 14) * 0.09 : 0;
-      const size = l.size * l.shown;
+      /* those right in front of the eye would only be in the way */
+      const size = l.size * l.shown * (l.fly ? 1 : ease(7, 9.5, Math.hypot(l.x - eye.x, l.z - eye.z)));
       o.position.set(l.x, l.y + 0.03 * Math.sin(clock * 1.3 + l.phase) - dip, l.z);
       o.rotation.set(Math.sin(clock * 1.1 + l.phase) * 0.07 + l.vz * 0.12, l.phase + clock * 0.12, Math.cos(clock * 0.9 + l.phase) * 0.07 - l.vx * 0.12);
       o.scale.setScalar(Math.max(0.0001, size));

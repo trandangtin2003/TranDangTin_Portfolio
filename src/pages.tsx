@@ -91,7 +91,7 @@ const Bar = ({ t, lang }: { t: Content; lang: Lang }) => (
         <Icon d={icons.page} />
         <span data-label>{t.bay.read}</span>
       </button>
-      <a className="tool" href={cvFile[lang]} download aria-label={t.hero.cv}>
+      <a className="tool cv" href={cvFile[lang]} download aria-label={t.hero.cv}>
         <Icon d={icons.down} />
         <span>CV</span>
       </a>
@@ -133,8 +133,9 @@ const Start = ({ t, lang }: { t: Content; lang: Lang }) => (
           <Icon d={icons.note} />
           {t.bay.music}
         </button>
-        <button type="button" className="button line" data-go="quiet">
-          {t.bay.quiet}
+        <button type="button" className="button line" data-quick>
+          <Icon d={icons.page} />
+          {t.bay.read}
         </button>
       </div>
       <p className="hint on-trip" data-hint data-scroll={t.bay.scroll} data-touch={t.bay.touch}>
@@ -384,7 +385,7 @@ const Home = ({ t, lang }: { t: Content; lang: Lang }) => (
       {t.bay.open}
       <span className="sr" data-label />
     </button>
-    <dialog className="stone" data-stone>
+    <dialog className="stone" data-stone aria-labelledby="about-title">
       <button type="button" className="tool shut-stone" data-shut>
         <Icon d={icons.cross} />
         {t.bay.close}
