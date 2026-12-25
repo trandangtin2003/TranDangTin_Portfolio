@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { cvFile, elementHop, email, links, phone, presentation, site } from './contact';
-import { content, itch, type Content, type Game, type Lang } from './content';
+import { content, itch, stops, type Content, type Game, type Lang, type Stop } from './content';
 
 /* ---------- small parts ---------- */
 
@@ -18,16 +18,17 @@ const icons = {
     </>
   ),
   play: <path d="M7 4.2v15.6L20 12z" fill="currentColor" stroke="none" />,
-  pause: <path d="M8 5v14M16 5v14" strokeWidth="3.4" />,
   down: <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />,
   code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />,
-  eye: (
+  note: (
     <>
-      <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
-      <circle cx="12" cy="12" r="2.8" />
+      <path d="M9 18V6l11-2.5v12" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="17.5" cy="15.5" r="2.5" />
     </>
   ),
-  gem: <path d="M12 2.5 19 12l-7 9.5L5 12z" />,
+  page: <path d="M6 3h9l4 4v14H6zM9.5 11h6M9.5 15h6" />,
+  swell: <path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0" />,
   cross: <path d="M6 6l12 12M18 6 6 18" />,
 };
 
@@ -66,180 +67,136 @@ const Loop = ({ name, size, className, label }: { name: string; size: [number, n
   </video>
 );
 
-/** The painted wall. The picture is there first, the live light replaces it. */
-const Wall = ({ name, height }: { name: string; height: number }) => (
-  <div className="wall" data-wall={name} aria-hidden="true">
-    <picture>
-      <source media="(max-width: 760px)" srcSet={`/media/${name}-tall.webp`} width="780" height={name === 'skills' ? 1353 : 860} />
-      <img src={`/media/${name}.webp`} width="1601" height={height} alt="" loading="lazy" />
-    </picture>
-  </div>
-);
-
-const Motion = ({ t }: { t: Content }) => (
-  <button type="button" className="quiet needs-js" data-motion data-pause={t.play.pause} data-resume={t.play.resume}>
-    <span className="when-on">
-      <Icon d={icons.pause} />
-    </span>
-    <span className="when-off">
-      <Icon d={icons.play} />
-    </span>
-    <span data-label>{t.play.pause}</span>
-  </button>
-);
-
 /* ---------- the page ---------- */
 
-const Top = ({ t, lang }: { t: Content; lang: Lang }) => (
-  <header className="top">
-    <a className="brand" href={home(lang)}>
-      <Icon d={icons.pad} />
-      <span lang="vi">TínDev</span>
+const mark = (
+  <svg className="mark" viewBox="0 0 48 48" aria-hidden="true">
+    <path d="M5 25 24 10l19 15q-19 7-38 0z" fill="currentColor" />
+    <path d="M7 33h34q-4 9-17 9T7 33z" fill="currentColor" opacity=".72" />
+  </svg>
+);
+
+const Bar = ({ t, lang }: { t: Content; lang: Lang }) => (
+  <header className="bar">
+    <a className="brand" href="#top" data-home>
+      {mark}
+      <span lang="vi">Trần Đăng Tín</span>
     </a>
-    <nav className="menu" aria-label={t.nav.label}>
-      {(['experience', 'games', 'skills', 'contact'] as const).map((id) => (
-        <a key={id} href={`#${id}`}>
-          {t.nav[id]}
-        </a>
-      ))}
-    </nav>
-    <div className="lang">
-      <a href="/" hrefLang="en" lang="en" aria-current={lang === 'en' ? 'true' : undefined} data-lang>
-        <span className="long">English</span>
-        <abbr className="short" title="English">
+    <div className="tools">
+      <button type="button" className="tool on-trip" data-sound aria-pressed="false">
+        <Icon d={icons.note} />
+        <span>{t.bay.sound}</span>
+      </button>
+      <button type="button" className="tool needs-js" data-view data-read={t.bay.read} data-row={t.bay.row}>
+        <Icon d={icons.page} />
+        <span data-label>{t.bay.read}</span>
+      </button>
+      <a className="tool" href={cvFile[lang]} download aria-label={t.hero.cv}>
+        <Icon d={icons.down} />
+        <span>CV</span>
+      </a>
+      <span className="lang">
+        <a href="/" hrefLang="en" lang="en" aria-label="English" aria-current={lang === 'en' ? 'true' : undefined} data-lang>
           EN
-        </abbr>
-      </a>
-      <a href="/vi/" hrefLang="vi" lang="vi" aria-current={lang === 'vi' ? 'true' : undefined} data-lang>
-        <span className="long">Tiếng Việt</span>
-        <abbr className="short" title="Tiếng Việt">
+        </a>
+        <a href="/vi/" hrefLang="vi" lang="vi" aria-label="Tiếng Việt" aria-current={lang === 'vi' ? 'true' : undefined} data-lang>
           VI
-        </abbr>
-      </a>
+        </a>
+      </span>
     </div>
   </header>
 );
 
-const Hero = ({ t, lang }: { t: Content; lang: Lang }) => (
-  <section className="hero" id="top" data-hero>
-    <div className="hero-picture">
-      <picture>
-        <source media="(max-aspect-ratio: 4/5)" srcSet="/media/hero-tall.webp" width="780" height="1688" />
-        <source media="(min-aspect-ratio: 17/10)" srcSet="/media/hero-wide.webp" width="1600" height="900" />
-        <img
-          src="/media/hero.webp"
-          width="1600"
-          height="1000"
-          fetchPriority="high"
-          alt={
-            lang === 'vi'
-              ? 'Trần Đăng Tín đứng thành chữ Í giữa chữ T và chữ N khổng lồ màu đỏ, chiếc đèn trên đầu là dấu sắc'
-              : 'Trần Đăng Tín stands as the letter Í between a giant red T and N. The lamp above his head is the accent.'
-          }
-        />
-      </picture>
-    </div>
-    <div className="shade" aria-hidden="true" />
-    <div className="hero-foot">
-      <div className="who">
-        <h1 lang="vi">Trần Đăng Tín</h1>
-        <p className="role" lang="en">
-          {t.hero.role}
-        </p>
-        <p className="say">
-          <span className="wide">{t.hero.text}</span>
-          {/* phones: the same facts in fewer words */}
-          <span className="brief">{t.hero.brief[0]} </span>
-          <span className="brief">{t.hero.brief[1]}</span>
-        </p>
-        <p className="open">
-          <span>{t.hero.open}</span>
-          <span>
-            {t.hero.place.split(',')[0]}
-            <span className="wide">,{t.hero.place.split(',')[1]}</span>
-          </span>
-        </p>
-        <div className="go">
-          <a className="button" href={cvFile[lang]} download>
-            <Icon d={icons.down} />
-            {t.hero.cv}
-          </a>
-          <a className="button line" href="#games" data-watch>
-            <Icon d={icons.play} />
-            {t.hero.watch}
-          </a>
-        </div>
-      </div>
-    </div>
-    <div className="live needs-3d" data-live>
-      <p className="live-title">{t.play.title}</p>
-      <p>{t.play.about}</p>
-      <p className="with-mouse">
-        {t.play.click} {t.play.lens}
+const Start = ({ t, lang }: { t: Content; lang: Lang }) => (
+  <section className="start" id="top">
+    <picture className="poster" data-poster>
+      <source media="(max-aspect-ratio: 1/1)" srcSet="/media/bay-tall.webp" width="780" height="1688" />
+      <img
+        src="/media/bay.webp"
+        width="1600"
+        height="900"
+        fetchPriority="high"
+        alt={lang === 'vi' ? 'Một cậu bé đội nón lá chèo thuyền nhỏ giữa vịnh đá lúc chập tối, đèn lồng trôi trên mặt nước, trăng vừa lên' : 'A boy in a conical hat rows a small boat through a bay of rock towers at dusk. Lanterns drift on the water and the moon is rising.'}
+      />
+    </picture>
+    <div className="start-text">
+      <h1 lang="vi">Trần Đăng Tín</h1>
+      <p className="role" lang="en">
+        {t.hero.role}
       </p>
-      <p className="with-touch">{t.play.tap}</p>
-      <div className="live-buttons">
-        <button type="button" className="quiet" data-play>
-          <Icon d={icons.pad} />
-          {t.play.start}
-        </button>
-        <button type="button" className="quiet with-touch" data-lens data-on={t.play.game} data-off={t.play.view} aria-pressed="false">
-          <Icon d={icons.eye} />
-          <span data-label>{t.play.view}</span>
-        </button>
-        <Motion t={t} />
-      </div>
-    </div>
-    <div
-      className="hud"
-      data-hud
-      hidden
-      data-caught={t.play.caught}
-      data-bumped={t.play.bumped}
-      data-gate={t.play.gate}
-      data-won={t.play.won}
-      data-again={t.play.again}
-      data-keys={t.play.keys}
-      data-tap={t.play.tap}
-      data-seconds={t.play.seconds}
-      data-best={t.play.best}
-    >
-      <p className="gems">
-        <span className="sr">{t.play.gems}</span>
-        {[0, 1, 2].map((i) => (
-          <Icon key={i} d={icons.gem} />
-        ))}
-        <span className="time" data-time>
-          0.0
-        </span>
+      <p className="say">{t.hero.text}</p>
+      <p className="open">
+        {t.hero.open}. {t.hero.place}.
       </p>
-      <p className="word" data-word role="status" />
-      <button type="button" className="quiet" data-leave>
-        <Icon d={icons.cross} />
-        {t.play.stop}
-      </button>
+      <div className="go on-trip">
+        <button type="button" className="button" data-go="music">
+          <Icon d={icons.note} />
+          {t.bay.music}
+        </button>
+        <button type="button" className="button line" data-go="quiet">
+          {t.bay.quiet}
+        </button>
+      </div>
+      <p className="hint on-trip" data-hint data-scroll={t.bay.scroll} data-touch={t.bay.touch}>
+        <Icon d={icons.swell} />
+        <span data-label>{t.bay.wait}</span>
+      </p>
+      <div className="go on-read">
+        <a className="button" href={cvFile[lang]} download>
+          <Icon d={icons.down} />
+          {t.hero.cv}
+        </a>
+        <a className="button line" href={youtube(presentation)} data-watch>
+          <Icon d={icons.play} />
+          {t.hero.watch}
+        </a>
+      </div>
     </div>
   </section>
 );
 
-const Hop = () => (
-  <div className="hop">
-    <canvas className="spill" width="18" height="30" data-spill aria-hidden="true" />
-    <Loop name="element-hop" size={[588, 984]} label="Element Hop" />
-  </div>
+/** The section that a stone opens. In quick view the five follow each other as one page. */
+const Leaf = ({ id, title, children }: { id: Stop; title: string; children: ReactNode }) => (
+  <section className={`leaf leaf-${id}`} id={id} data-leaf={id} aria-labelledby={`${id}-title`} tabIndex={-1}>
+    <i className="rim" aria-hidden="true" />
+    <h2 id={`${id}-title`}>{title}</h2>
+    {children}
+  </section>
+);
+
+const About = ({ t }: { t: Content }) => (
+  <Leaf id="about" title={t.about.title}>
+    <div className="me">
+      <div className="portrait">
+        <img src="/media/tin.webp" width="760" height="860" alt="Trần Đăng Tín" loading="lazy" />
+      </div>
+      <div>
+        <p className="lead">{t.about.text}</p>
+        <h3>{t.about.study.title}</h3>
+        <p>{t.about.study.school}</p>
+        <p>
+          {t.about.study.course} <b>{t.about.study.grade}</b>
+        </p>
+        <h3>{t.about.facts.title}</h3>
+        <dl>
+          {t.about.facts.list.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  </Leaf>
 );
 
 const Experience = ({ t }: { t: Content }) => (
-  <section className="experience" id="experience">
-    <div className="strip" data-strip aria-hidden="true" />
-    <h2>{t.jobs.title}</h2>
+  <Leaf id="experience" title={t.jobs.title}>
     <ol className="jobs">
       {t.jobs.list.map((job) => (
-        <li key={job.studio} className={job.quiet ? 'job quiet-job' : 'job'} data-job>
-          <p className="when">
-            <Icon d={icons.gem} className="stone" />
-            {job.when}
-          </p>
+        <li key={job.studio} className={job.quiet ? 'job quiet-job' : 'job'}>
+          <p className="when">{job.when}</p>
           <div>
             <h3>{job.studio}</h3>
             <p className="as">
@@ -256,21 +213,19 @@ const Experience = ({ t }: { t: Content }) => (
               job.text.map((line) => <p key={line}>{line}</p>)
             )}
             {job.studio === 'DoubleD Studio' && (
-              <>
-                <p className="hop-link">
-                  <a href={youtube(elementHop)}>
-                    <Icon d={icons.play} />
-                    {t.jobs.hop}
-                  </a>
-                </p>
-                <Hop />
-              </>
+              <a className="hop" href={youtube(elementHop)}>
+                <Loop name="element-hop" size={[588, 984]} />
+                <span>
+                  <Icon d={icons.play} />
+                  {t.jobs.hop}
+                </span>
+              </a>
             )}
           </div>
         </li>
       ))}
     </ol>
-  </section>
+  </Leaf>
 );
 
 const Fact = ({ t, game, on }: { t: Content; game: Game; on: boolean }) => (
@@ -299,162 +254,149 @@ const Fact = ({ t, game, on }: { t: Content; game: Game; on: boolean }) => (
 const length = (start: number) => Math.min(413, ...content.en.games.list.map((g) => g.start).filter((s) => s > start)) - start;
 
 const Games = ({ t }: { t: Content }) => (
-  <section className="games" id="games" data-games data-video={presentation} data-close={t.games.close}>
-    <canvas className="spill" width="48" height="27" data-spill aria-hidden="true" />
-    <div className="games-head">
-      <h2>{t.games.title}</h2>
-      <p>
+  <Leaf id="games" title={t.games.title}>
+    <div data-games data-video={presentation} data-close={t.games.close}>
+      <p className="lead">
         {t.games.text} <a href={itch}>{t.games.tryIt}</a>
       </p>
+      <div className="screen" data-screen>
+        {t.games.list.map((g, i) => (
+          <Loop key={g.id} name={g.id} size={g.id === 'mam-mouse-maze' ? [1248, 702] : g.id === 'trust-maze' ? [1280, 698] : [960, 540]} className={i ? 'show' : 'show is-on'} />
+        ))}
+        <a className="button watch" href={youtube(presentation)} data-watch>
+          <Icon d={icons.play} />
+          {t.games.watch}
+        </a>
+      </div>
+      <ol className="reel">
+        {t.games.list.map((g, i) => (
+          <li key={g.id}>
+            <a href={youtube(presentation, g.start)} data-chapter={g.id} data-start={g.start} className={i ? undefined : 'is-on'}>
+              <img src={`/media/${g.id}-thumb.webp`} width="320" height="180" alt="" loading="lazy" />
+              <span className="reel-name">{g.name}</span>
+              <span className="reel-pitch">{g.pitch}</span>
+              <span className="reel-time">
+                <Icon d={icons.play} />
+                {clock(length(g.start))}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <div className="facts">
+        {t.games.list.map((g, i) => (
+          <Fact key={g.id} t={t} game={g} on={i === 0} />
+        ))}
+      </div>
     </div>
-    <div className="screen" data-screen>
-      {t.games.list.map((g, i) => (
-        <Loop key={g.id} name={g.id} size={g.id === 'mam-mouse-maze' ? [1248, 702] : g.id === 'trust-maze' ? [1280, 698] : [960, 540]} className={i ? 'show' : 'show is-on'} />
-      ))}
-      <a className="button watch" href={youtube(presentation)} data-watch>
-        <Icon d={icons.play} />
-        {t.games.watch}
-      </a>
-    </div>
-    <ol className="reel">
-      {t.games.list.map((g, i) => (
-        <li key={g.id}>
-          <a href={youtube(presentation, g.start)} data-chapter={g.id} data-start={g.start} className={i ? undefined : 'is-on'}>
-            <img src={`/media/${g.id}-thumb.webp`} width="320" height="180" alt="" loading="lazy" />
-            <span className="reel-name">{g.name}</span>
-            <span className="reel-pitch">{g.pitch}</span>
-            <span className="reel-time">
-              <Icon d={icons.play} />
-              {clock(length(g.start))}
-            </span>
-          </a>
-        </li>
-      ))}
-    </ol>
-    <div className="facts">
-      {t.games.list.map((g, i) => (
-        <Fact key={g.id} t={t} game={g} on={i === 0} />
-      ))}
-    </div>
-  </section>
+  </Leaf>
 );
 
 const Skills = ({ t }: { t: Content }) => (
-  <section className="skills" id="skills" data-lamp>
-    <Wall name="skills" height={766} />
-    <h2>{t.skills.title}</h2>
-    <p className="words">
-      <span className="sr">{t.skills.daily}: </span>
-      <span data-raise="Unity">Unity</span>
-      <span className="sr">, </span>
-      <span data-raise="C#">C#</span>
+  <Leaf id="skills" title={t.skills.title}>
+    <p className="daily">
+      {t.skills.daily}: <b>Unity</b> <span className="sr">, </span>
+      <b>C#</b>
     </p>
     <ul className="groups">
       {t.skills.groups.map((g) => (
         <li key={g.name}>
           <h3>{g.name}</h3>
           <p>{g.text}</p>
-          {g.proof && (
-            <p className="proof">
-              <Icon d={icons.gem} className="stone" />
-              {g.proof}
-            </p>
-          )}
+          {g.proof && <p className="proof">{g.proof}</p>}
         </li>
       ))}
     </ul>
     <p className="ai">{t.skills.ai}</p>
-  </section>
-);
-
-const About = ({ t }: { t: Content }) => (
-  <section className="about" id="about">
-    <div className="about-picture" aria-hidden="true">
-      <img src="/media/about.webp" width="1500" height="900" alt="" loading="lazy" />
-    </div>
-    <div className="about-text">
-      <h2>{t.about.title}</h2>
-      <p>{t.about.text}</p>
-    </div>
-    <div>
-      <h3>{t.about.study.title}</h3>
-      <p>{t.about.study.school}</p>
-      <p>{t.about.study.course}</p>
-      <p>
-        <b>{t.about.study.grade}</b>
-      </p>
-    </div>
-    <div>
-      <h3>{t.about.facts.title}</h3>
-      <dl>
-        {t.about.facts.list.map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  </section>
+  </Leaf>
 );
 
 const Contact = ({ t, lang }: { t: Content; lang: Lang }) => (
-  <section className="contact" id="contact" data-lamp>
-    <Wall name="contact" height={733} />
-    <i data-raise="T" aria-hidden="true" />
-    <i data-raise="N" aria-hidden="true" />
-    <div className="call">
-      <h2>{t.contact.title}</h2>
-      <p>
-        <a className="mail" href={`mailto:${email}`}>
-          {email}
-        </a>
-      </p>
-      <p>
-        <a className="tel" href={`tel:${phone.call}`} aria-label={`${t.contact.phone} ${phone[lang]}`}>
-          {phone[lang]}
-        </a>
-      </p>
-      <p className="call-links">
-        <a className="button" href={cvFile[lang]} download>
-          <Icon d={icons.down} />
-          {t.contact.cv}
-        </a>
-        <a className="button dark" href={links.linkedin}>
-          LinkedIn
-        </a>
-        <a className="button dark" href={links.gitlab}>
-          GitLab
-        </a>
-        <a className="button dark" href={links.youtube}>
-          YouTube
-        </a>
-      </p>
-    </div>
-  </section>
+  <Leaf id="contact" title={t.contact.title}>
+    <p>
+      <a className="mail" href={`mailto:${email}`}>
+        {email}
+      </a>
+    </p>
+    <p>
+      <a className="tel" href={`tel:${phone.call}`} aria-label={`${t.contact.phone} ${phone[lang]}`}>
+        {phone[lang]}
+      </a>
+    </p>
+    <p className="call-links">
+      <a className="button" href={cvFile[lang]} download>
+        <Icon d={icons.down} />
+        {t.contact.cv}
+      </a>
+      <a className="button line" href={links.linkedin}>
+        LinkedIn
+      </a>
+      <a className="button line" href={links.gitlab}>
+        GitLab
+      </a>
+      <a className="button line" href={links.youtube}>
+        YouTube
+      </a>
+    </p>
+    <p className="credit">
+      {t.credit.text} <a href={links.source}>{t.credit.source}</a>
+    </p>
+  </Leaf>
 );
 
 const Home = ({ t, lang }: { t: Content; lang: Lang }) => (
   <>
-    <a className="skip" href="#experience">
+    <a className="skip" href="#leaves" data-skip>
       {t.nav.skip}
     </a>
-    <Top t={t} lang={lang} />
+    <div className="bay" data-bay />
+    <Bar t={t} lang={lang} />
     <main>
-      <Hero t={t} lang={lang} />
-      <Experience t={t} />
-      <Games t={t} />
-      <Skills t={t} />
-      <About t={t} />
-      <Contact t={t} lang={lang} />
+      <Start t={t} lang={lang} />
+      <div className="way on-trip" data-way />
+      <div className="leaves" id="leaves" data-leaves>
+        <About t={t} />
+        <Experience t={t} />
+        <Games t={t} />
+        <Skills t={t} />
+        <Contact t={t} lang={lang} />
+      </div>
     </main>
-    <footer className="end">
-      <p>{t.credit.text}</p>
-      <p>
-        <a href={links.source}>{t.credit.source}</a>
+    {/* on the trip: where the boat is, and the way to every stone */}
+    <nav className="river" aria-label={t.nav.label}>
+      <svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 20c50-16 100-16 150 0s100 16 150 0 100-16 150 0 100 16 150 0 100-16 150 0 100 16 150 0 50-8 100 0" />
+      </svg>
+      <span className="raft on-trip" data-raft aria-hidden="true">
+        {mark}
+      </span>
+      <ol>
+        {stops.map((id) => (
+          <li key={id}>
+            <a href={`#${id}`} data-stop={id} data-carved={t.bay.stops[id][1]}>
+              <span>{t.bay.stops[id][0]}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+    <button type="button" className="button open-stone on-trip" data-open hidden>
+      {t.bay.open}
+      <span className="sr" data-label />
+    </button>
+    <dialog className="stone" data-stone>
+      <button type="button" className="tool shut-stone" data-shut>
+        <Icon d={icons.cross} />
+        {t.bay.close}
+      </button>
+      <div data-body />
+      <p className="onward">
+        <button type="button" className="button" data-next>
+          {t.bay.next} <span data-label />
+        </button>
       </p>
-      <Motion t={t} />
-    </footer>
+    </dialog>
+    <div className="veil on-trip" data-veil aria-hidden="true" />
   </>
 );
 

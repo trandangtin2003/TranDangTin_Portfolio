@@ -1,0 +1,418 @@
+import { ClampToEdgeWrapping, Color, Group, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, NoColorSpace, PerspectiveCamera, Raycaster, RepeatWrapping, Scene, Texture, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { createBoat } from './boat';
+import { createLife } from './life';
+import { air, setEvening } from './light';
+import { createSky } from './sky';
+import { createSlab, type Carving } from './slab';
+import { createTowers, readTowers, shoreMap } from './towers';
+import { createWater } from './water';
+import { at, heading, REACH, rocks, STOPS } from './way';
+
+export { REACH, STOPS } from './way';
+export type { Carving } from './slab';
+
+const picture = async (src: string, o: { repeat?: boolean; both?: boolean; mips?: boolean } = {}) => {
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.src = src;
+  await image.decode();
+  const t = new Texture(image);
+  t.colorSpace = NoColorSpace;
+  t.wrapS = o.repeat || o.both ? RepeatWrapping : ClampToEdgeWrapping;
+  t.wrapT = o.both ? RepeatWrapping : ClampToEdgeWrapping;
+  t.minFilter = o.mips ? LinearMipmapLinearFilter : LinearFilter;
+  t.generateMipmaps = !!o.mips;
+  t.needsUpdate = true;
+  return t;
+};
+const S = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+export type Touched = 'slab' | 'boy' | 'hat' | 'boat' | 'lantern' | 'firefly' | 'bird' | 'fish' | 'junk' | 'sky' | 'moon' | 'cliff' | 'water';
+export type BayOptions = {
+  still?: boolean;
+  base?: string;
+  carvings: Carving[];
+  /** something was touched; `far` runs from 0 (near) to 1 (far away) */
+  onTouch?: (what: Touched, far: number, i: number) => void;
+  onStop?: (i: number) => void;
+  onStroke?: (kind: 'catch' | 'exit', power: number) => void;
+  onRise?: (i: number) => void;
+  onSlow?: (ratio: number) => void;
+};
+export type Bay = Awaited<ReturnType<typeof createBay>>;
+
+export async function createBay(host: HTMLElement, o: BayOptions) {
+  const base = o.base ?? '/bay/';
+  const [clouds, towers, strokes, leaves, shape] = await Promise.all([
+    picture(`${base}clouds.webp`, { repeat: true }),
+    picture(`${base}towers.webp`, { repeat: true, mips: true }),
+    picture(`${base}strokes.webp`, { both: true, mips: true }),
+    picture(`${base}leaves.webp`, { both: true, mips: true }),
+    fetch(`${base}towers.bin`).then((r) => r.arrayBuffer()),
+  ]);
+  air.uStroke.value = strokes;
+  const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: o.still });
+  renderer.outputColorSpace = LinearSRGBColorSpace;
+  renderer.setClearColor(new Color(0));
+  renderer.info.autoReset = false;
+  const canvas = renderer.domElement;
+  canvas.setAttribute('aria-hidden', 'true');
+  host.append(canvas);
+
+  const data = readTowers(shape);
+  const list = rocks();
+  const scene = new Scene();
+  /** everything that is mirrored in the water */
+  const world = new Group();
+  const rockery = createTowers(list, data, towers, leaves);
+  const drift = { value: 0.854 };
+  const meteor = { value: new Vector4(0, 0, 9, 0) };
+  world.add(createSky(clouds, drift, meteor), rockery.group);
+  const craft = createBoat();
+  craft.group.scale.setScalar(1.3);
+  world.add(craft.group);
+  scene.add(world);
+  const mirror = new WebGLRenderTarget(4, 4, { samples: 0 });
+  mirror.texture.colorSpace = NoColorSpace;
+  const whirls = STOPS.map(() => new Vector4(0, 0, 0, 0));
+  const water = createWater(mirror.texture, shoreMap(list, data), whirls);
+  scene.add(water.mesh);
+  const life = createLife(whirls, water.ring, o.still);
+  world.add(life.world);
+  scene.add(life.above);
+  const slabs = STOPS.map((_, i) => createSlab(i + 1));
+  slabs.forEach((s, i) => {
+    s.write(o.carvings[i]);
+    world.add(s.group);
+  });
+
+  const camera = new PerspectiveCamera(40, 1, 0.3, 1400);
+  const size = { w: 0, h: 0, ratio: 1, wide: true, mirror: 0.42 };
+  const boat = { s: 0, p: new Vector3(), dir: new Vector3(0, 0, -1), speed: 0 };
+  const settle = () => {
+    /* the stones stand to the right of the boat, on narrow screens right ahead of it */
+    STOPS.forEach((stop, i) => {
+      const p = at(stop.s, new Vector3());
+      const d = heading(stop.s, new Vector3());
+      const [ahead, side] = size.wide ? [3.6, 6.2] : [9.5, 1.1];
+      const g = slabs[i].group;
+      g.position.set(p.x + d.x * ahead - d.z * side, 0, p.z + d.z * ahead + d.x * side);
+      const back = size.wide ? -11 : -12;
+      const right = size.wide ? 2.7 : 0.5;
+      const [ex, ez] = [p.x + d.x * back - d.z * right, p.z + d.z * back + d.x * right];
+      g.rotation.y = Math.atan2(ex - g.position.x, ez - g.position.z);
+      whirls[i].x = g.position.x;
+      whirls[i].y = g.position.z;
+    });
+  };
+  const resize = (ratio = size.ratio) => {
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (!w || !h) return;
+    Object.assign(size, { w, h, ratio, wide: w > h * 1.05 });
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(w, h);
+    air.uRes.value.set(Math.round(w * ratio), Math.round(h * ratio));
+    const part = Math.min(size.mirror, 720 / (w * ratio));
+    mirror.setSize(Math.max(2, Math.round(w * ratio * part)), Math.max(2, Math.round(h * ratio * part)));
+    camera.aspect = w / h;
+    camera.fov = size.wide ? 40 : 56;
+    camera.updateProjectionMatrix();
+    settle();
+  };
+
+  /* ---------- the eye follows the boat and never rolls ---------- */
+  const eye = new Vector3();
+  const look = new Vector3();
+  const aim = new Vector3();
+  const right = new Vector3();
+  const sway = new Vector2();
+  const place = (snap: boolean, dt: number) => {
+    at(boat.s, boat.p);
+    heading(boat.s, boat.dir);
+    right.set(-boat.dir.z, 0, boat.dir.x);
+    const toward = Math.max(...slabs.map((s) => Math.min(1, s.state.up)));
+    aim.copy(boat.p).addScaledVector(boat.dir, size.wide ? -11 : -12).addScaledVector(right, (size.wide ? 2.7 : 0.5) + sway.x * 0.35);
+    aim.y = (size.wide ? 2.75 : 3.7) + sway.y * 0.18;
+    const k = snap ? 1 : 1 - Math.exp(-dt * 3.2);
+    eye.lerp(aim, k);
+    aim.copy(boat.p).addScaledVector(boat.dir, 16).addScaledVector(right, size.wide ? 3 + toward * 0.8 : 0.7);
+    aim.y = size.wide ? 3.75 - toward * 0.35 : 4.6;
+    look.lerp(aim, k);
+    const surge = craft.state.surge;
+    craft.group.position.copy(boat.p).addScaledVector(boat.dir, surge);
+    craft.group.rotation.y = Math.atan2(-boat.dir.x, -boat.dir.z);
+    camera.position.copy(eye);
+    camera.lookAt(look);
+    camera.updateMatrixWorld();
+    air.uEye.value.copy(eye);
+    water.wake.set(boat.p.x + boat.dir.x * surge, boat.p.z + boat.dir.z * surge, boat.dir.x, boat.dir.z);
+  };
+
+  const draw = () => {
+    renderer.info.reset();
+    camera.updateMatrixWorld();
+    rockery.see(camera);
+    /* first the mirrored bay, small, then the bay itself with the water that shows the mirror */
+    water.mesh.visible = life.above.visible = false;
+    rockery.mirrored(true);
+    world.scale.y = -1;
+    world.updateMatrixWorld(true);
+    air.uFlip.value = -1;
+    renderer.setRenderTarget(mirror);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    world.scale.y = 1;
+    world.updateMatrixWorld(true);
+    air.uFlip.value = 1;
+    water.mesh.visible = life.above.visible = true;
+    rockery.mirrored(false);
+    water.mesh.position.set(eye.x, 0, eye.z);
+    renderer.render(scene, camera);
+  };
+
+  /* ---------- pointer ---------- */
+  const caster = new Raycaster();
+  const mouse = new Vector2();
+  const old = new Vector3();
+  let hot = -1;
+  let focus = -1;
+  const ray = (x: number, y: number) => {
+    mouse.set((x / size.w) * 2 - 1, 1 - (y / size.h) * 2);
+    caster.setFromCamera(mouse, camera);
+    return caster.ray.direction;
+  };
+  const onWater = (d: Vector3) => (d.y < -0.004 ? Math.min(90, -eye.y / d.y) : 90);
+  const slabUnder = () => {
+    for (let i = 0; i < slabs.length; i++) if (slabs[i].state.up > 0.5 && caster.intersectObject(slabs[i].touch).length) return i;
+    return -1;
+  };
+  const near = (p: Vector3, d: Vector3, r: number) => { aim.subVectors(p, eye); const far = aim.dot(d); return far > 0 && aim.addScaledVector(d, -far).length() < r; };
+  const cliff = (d: Vector3) => {
+    let far = 999;
+    for (const r of list) {
+      const [x, z] = [r.x - eye.x, r.z - eye.z];
+      const flat = Math.hypot(d.x, d.z);
+      const along = (x * d.x + z * d.z) / flat;
+      const off = Math.abs(x * d.z - z * d.x) / flat;
+      const radius = r.h * r.w * 0.34;
+      if (along <= 0 || off > radius) continue;
+      const t = (along - Math.sqrt(radius * radius - off * off)) / flat;
+      if (t < far && eye.y + d.y * t < r.h * 0.95 && eye.y + d.y * t > 0) far = t;
+    }
+    return far;
+  };
+  const head = new Vector3();
+  const hit = (x: number, y: number): { what: Touched; i: number; far: number } => {
+    const d = ray(x, y);
+    const s = slabUnder();
+    craft.head.getWorldPosition(head);
+    if (near(head.setY(head.y + 0.55), d, 0.42)) return { what: 'hat', i: 0, far: 0 };
+    if (near(head.setY(head.y - 0.95), d, 0.62)) return { what: 'boy', i: 0, far: 0 };
+    const f = life.find(eye, d);
+    if (s >= 0 && (!f || f.far > 9)) return { what: 'slab', i: s, far: 0 };
+    if (f) return { what: f.kind, i: f.i, far: Math.min(1, f.far / 60) };
+    if (near(head.copy(boat.p).setY(0.5), d, 1.3)) return { what: 'boat', i: 0, far: 0 };
+    const w = onWater(d);
+    const c = cliff(d);
+    if (c < w && c < 400) return { what: 'cliff', i: 0, far: Math.min(1, c / 150) };
+    if (d.y < -0.004) return { what: 'water', i: 0, far: Math.min(1, w / 60) };
+    if (d.angleTo(air.uMoon.value) < 0.075 || d.angleTo(air.uSun.value) < 0.075) return { what: 'moon', i: 0, far: 1 };
+    return { what: 'sky', i: 0, far: 1 };
+  };
+
+  /* ---------- time ---------- */
+  const state = { goal: 0, stop: -1, held: false, strokes: 0 };
+  let clock = 0;
+  const step = (dt: number) => {
+    clock += dt;
+    air.uTime.value += dt;
+    /* a critically damped spring pulls the boat to where the visitor scrolled */
+    const n = Math.max(1, Math.ceil(dt / 0.012));
+    for (let i = 0; i < n; i++) {
+      const h = dt / n;
+      boat.speed += (16 * (state.goal - boat.s) - 8 * boat.speed) * h;
+      boat.speed = Math.max(-9.5, Math.min(9.5, boat.speed));
+      boat.s += boat.speed * h;
+    }
+    const k = Math.max(0, Math.min(1, boat.s / REACH));
+    setEvening(k);
+    /* at the start a tall cloud stands beside the moon, at the end the sky before the sun is open */
+    drift.value = 0.854 - 0.224 * k;
+    meteor.value.z += dt;
+    let stop = -1;
+    STOPS.forEach((s, i) => {
+      const d = boat.s - s.s;
+      if (d > -4.6 && d < 2.6) stop = i;
+      const slab = slabs[i];
+      const near = S(17, 3, Math.abs(d + 1));
+      whirls[i].z += ((slab.state.up > 0.9 ? 0.5 : near) - whirls[i].z) * Math.min(1, dt * 2.4);
+      whirls[i].w = slab.state.up;
+      const r = slab.step(dt, stop === i, hot === i || focus === i, clock);
+      if (r.started) o.onRise?.(i);
+      /* water pours off and rings run out while the stone moves */
+      if (slab.group.visible && r.moving > 0.12 && Math.random() < dt * 26) {
+        const a = Math.random() * 6.28;
+        const [cx, cz] = [Math.cos(slab.group.rotation.y), -Math.sin(slab.group.rotation.y)];
+        const f = (Math.random() - 0.5) * 7.4;
+        life.splash(slab.group.position.x + cx * f + Math.cos(a) * 0.5, slab.group.position.z + cz * f + Math.sin(a) * 0.5, 2, 1.05, 0.2);
+        if (Math.random() < 0.3) water.ring(slab.group.position.x + cx * f, slab.group.position.z + cz * f, 0.8);
+      }
+    });
+    if (stop !== state.stop) {
+      state.stop = stop;
+      o.onStop?.(stop);
+    }
+    craft.step(dt, boat.speed, 0);
+    if (craft.state.splash) {
+      const t = craft.state.tip;
+      water.ring(t.x, t.z, craft.state.wet ? 1 : 0.6);
+      life.splash(t.x, t.z, craft.state.wet ? 5 : 3, craft.state.wet ? 0.62 : 0.4);
+      o.onStroke?.(craft.state.wet ? 'catch' : 'exit', Math.min(1, Math.abs(boat.speed) / 5));
+    }
+    water.pace(Math.min(1, Math.abs(boat.speed) / 4.5));
+    water.step(dt);
+    if (life.pointer.on) {
+      /* how fast the pointer moves over the water, in world units */
+      const far = Math.min(26, onWater(life.pointer.ray));
+      aim.copy(eye).addScaledVector(life.pointer.ray, far).setY(0);
+      life.pointer.move.lerp(old.subVectors(aim, life.pointer.at).divideScalar(Math.max(dt, 0.008)).clampLength(0, 26), 0.35);
+      life.pointer.at.copy(aim);
+    } else life.pointer.move.multiplyScalar(0.8);
+    life.step(dt, boat, eye);
+  };
+
+  /** let some time pass at once, so that the lanterns are out and the boat rocks; the first picture on the page shows the same moment */
+  const ripen = (seconds: number) => {
+    for (let t = 0; t < seconds; t += 0.04) step(0.04);
+  };
+  let trail = 0;
+  let last = 0;
+  let frame = 0;
+  let running = false;
+  const times: number[] = [];
+  let cap = 1;
+  const best = () => Math.min(devicePixelRatio || 1, 2, Math.sqrt((matchMedia('(pointer: coarse)').matches ? 0.95e6 : 1.35e6) / (host.clientWidth * host.clientHeight)));
+  const loop = (now: number) => {
+    if (!running) return;
+    frame = requestAnimationFrame(loop);
+    const raw = (now - last) / 1000;
+    last = now;
+    const dt = Math.max(0, Math.min(0.05, raw));
+    step(dt);
+    place(false, dt);
+    draw();
+    /* too slow: first fewer pixels, then a smaller mirror */
+    if (raw > 0 && raw < 0.25) times.push(raw);
+    if (times.length >= 45) {
+      const mid = times.sort((a, b) => a - b)[22];
+      times.length = 0;
+      if (mid > 0.0215 && cap > 0.56) {
+        cap *= 0.86;
+        if (cap < 0.8) size.mirror = 0.3;
+        resize(best() * cap);
+        o.onSlow?.(size.ratio);
+      }
+    }
+  };
+  const start = () => {
+    if (running) return;
+    running = true;
+    last = performance.now();
+    frame = requestAnimationFrame(loop);
+  };
+  const stop = () => {
+    running = false;
+    cancelAnimationFrame(frame);
+  };
+
+  resize(o.still ? 1 : best());
+  return {
+    canvas, camera, boat, state, start, stop, life, craft, air,
+    resize: () => resize(o.still ? size.ratio : best() * cap),
+    /** draw everything once, so that nothing has to be prepared while the visitor is under way */
+    async warm() {
+      step(0.001);
+      place(true, 0);
+      slabs.forEach((s) => (s.group.visible = true));
+      life.world.children.forEach((c) => (c.visible = true));
+      await renderer.compileAsync(scene, camera);
+      draw();
+      slabs.forEach((s) => (s.group.visible = false));
+      ripen(4);
+      place(true, 0);
+      draw();
+    },
+    carve(carvings: Carving[]) { slabs.forEach((s, i) => s.write(carvings[i])); },
+    /** put the boat somewhere at once */
+    put(s: number) { state.goal = boat.s = s; boat.speed = 0; place(true, 0); },
+    point(x: number, y: number) {
+      const d = ray(x, y);
+      if (!life.pointer.on) { life.pointer.at.copy(eye).addScaledVector(d, Math.min(26, onWater(d))).setY(0); life.pointer.on = true; }
+      life.pointer.ray.copy(d);
+      sway.set((x / size.w) * 2 - 1, 1 - (y / size.h) * 2);
+      const h = hit(x, y);
+      hot = h.what === 'slab' ? h.i : -1;
+      if (h.what === 'water' && h.far < 0.6 && performance.now() - trail > 130 && life.pointer.move.length() > 2) { trail = performance.now(); water.ring(life.pointer.at.x, life.pointer.at.z, 0.35); }
+      return h;
+    },
+    leave() { life.pointer.on = false; hot = -1; sway.set(0, 0); },
+    touch(x: number, y: number) {
+      const h = hit(x, y);
+      const d = ray(x, y).clone();
+      if (h.what === 'lantern') life.light(h.i);
+      else if (h.what === 'boy') craft.wave();
+      else if (h.what === 'hat') craft.lift();
+      else if (h.what === 'boat') { water.ring(boat.p.x, boat.p.z, 0.8); craft.knock(); }
+      else if (h.what === 'bird') life.scare();
+      else if (h.what === 'junk') life.sway(h.i);
+      else if (h.what === 'sky') { if (air.uStars.value > 0.25) meteor.value.set(Math.atan2(d.x, -d.z), Math.asin(d.y), 0, Math.random() < 0.5 ? 1 : -1); else life.flight(boat); }
+      else if (h.what === 'water') {
+        const w = onWater(d);
+        aim.copy(eye).addScaledVector(d, w);
+        const n = life.scatter();
+        if (n > 5) h.what = 'firefly';
+        else {
+          water.ring(aim.x, aim.z, 1);
+          life.splash(aim.x, aim.z, 4, 0.55);
+          if (w < 45 && ++state.strokes % 3 === 0 && life.jump(aim.x, aim.z)) h.what = 'fish';
+        }
+      }
+      if (h.what === 'cliff' || h.what === 'sky') life.puff(right.x * (d.dot(right) > 0 ? -5 : 5), 1.2, right.z * (d.dot(right) > 0 ? -5 : 5));
+      o.onTouch?.(h.what, h.far, h.i);
+      return h;
+    },
+    focus(i: number) { focus = i; },
+    /** where a stone stands on the screen */
+    where(i: number) {
+      const g = slabs[i].group;
+      g.updateWorldMatrix(true, true);
+      const box = [[-3.4, 0.2], [3.4, 0.2], [-3.4, 3.5], [3.4, 3.5]].map(([x, y]) => aim.set(x, y, 0.2).applyMatrix4(slabs[i].touch.parent!.matrixWorld).project(camera).clone());
+      const xs = box.map((b) => ((b.x + 1) / 2) * size.w);
+      const ys = box.map((b) => ((1 - b.y) / 2) * size.h);
+      return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys), up: slabs[i].state.up };
+    },
+    info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: size.ratio, mirror: [mirror.width, mirror.height] }),
+    /** one picture without the loop, for tests and for the still in front of the bay */
+    still(k: number, ratio = 1, seconds = 4, view?: number[], act?: string | null) {
+      resize(ratio);
+      state.goal = boat.s = k * REACH;
+      ripen(seconds);
+      if (act === 'wave') craft.wave();
+      if (act === 'hat') craft.lift();
+      if (act === 'light') life.light(3);
+      if (act) for (let t = 0; t < (act === 'hat' ? 0.5 : 1.2); t += 1 / 60) step(1 / 60);
+      place(true, 0);
+      if (view) {
+        /* a look from close by, measured from the boat: right, up, ahead of eye and aim */
+        const p = (i: number) => new Vector3(0, view[i + 1], 0).add(boat.p).addScaledVector(right, view[i]).addScaledVector(boat.dir, view[i + 2]);
+        camera.position.copy(p(0));
+        camera.lookAt(p(3));
+        eye.copy(camera.position);
+        air.uEye.value.copy(eye);
+      }
+      draw();
+      return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+    },
+  };
+}

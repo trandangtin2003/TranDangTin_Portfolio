@@ -3,15 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0c171b" />
+    <meta name="theme-color" content="#262a5e" />
     <!--head-->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href="/fonts/big-shoulders-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/arima-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/be-vietnam-pro-400-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/styles.css" />
-    <script>document.documentElement.className = "js";</script>
+    <script>
+      /* the boat trip needs WebGL 2 and motion; without them the page opens in quick view */
+      (function (d) {
+        var trip = false, kept = '';
+        try { kept = localStorage.getItem('view') || ''; } catch (e) {}
+        try { trip = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+        d.className = trip ? 'js' : 'js no-trip';
+        d.dataset.view = trip && (kept ? kept === 'row' : !matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'row' : 'read';
+      })(document.documentElement);
+    </script>
   </head>
   <body class="page">
     <!--body-->

@@ -3,6 +3,9 @@
  * Edit this file, push, and Vercel publishes the change. Email, phone and links are in contact.ts.
  */
 export type Lang = 'en' | 'vi';
+/** The five stones, in the order the boat meets them. */
+export const stops = ['about', 'experience', 'games', 'skills', 'contact'] as const;
+export type Stop = (typeof stops)[number];
 
 export type Job = {
   when: string;
@@ -32,30 +35,23 @@ export type Game = {
 export type Content = {
   title: string;
   description: string;
-  nav: { experience: string; games: string; skills: string; contact: string; label: string; skip: string };
-  hero: { role: string; text: string; brief: [what: string, where: string]; open: string; place: string; cv: string; watch: string };
-  play: {
-    region: string;
-    title: string;
-    about: string;
-    click: string;
-    tap: string;
-    lens: string;
-    start: string;
-    view: string;
-    game: string;
-    pause: string;
-    resume: string;
-    stop: string;
-    gems: string;
-    seconds: string;
-    best: string;
-    caught: string;
-    bumped: string;
-    gate: string;
-    won: string;
-    again: string;
-    keys: string;
+  nav: { label: string; skip: string };
+  hero: { role: string; text: string; open: string; place: string; cv: string; watch: string };
+  /** the boat trip */
+  bay: {
+    music: string;
+    quiet: string;
+    scroll: string;
+    wait: string;
+    touch: string;
+    stops: Record<Stop, [name: string, carved: string]>;
+    open: string;
+    close: string;
+    next: string;
+    sound: string;
+    read: string;
+    row: string;
+    map: string;
   };
   jobs: { title: string; list: Job[]; hop: string };
   games: { title: string; text: string; tryIt: string; watch: string; play: string; code: string; video: string; close: string; list: Game[] };
@@ -87,38 +83,35 @@ const quizVideo = 'https://www.youtube.com/watch?v=szGCMO7iAz4';
 const en: Content = {
   title: 'Trần Đăng Tín, Unity Game Developer in Da Nang, Vietnam',
   description: 'Portfolio of Trần Đăng Tín, a Unity game developer in Da Nang, Vietnam. Work experience, four personal games with a video walkthrough, skills and CV.',
-  nav: { experience: 'Experience', games: 'Games', skills: 'Skills', contact: 'Contact', label: 'Main menu', skip: 'Skip to content' },
+  nav: { label: 'Main menu', skip: 'Skip to content' },
   hero: {
     role: 'Unity Game Developer',
     text: 'I program gameplay, enemy AI and multiplayer in C#. I have worked at DoubleD Studio, HIFIVEPLUS and TNT Media & Isocial, and built three games on my own.',
-    brief: ['Gameplay, enemy AI, multiplayer, C#.', 'Worked at DoubleD Studio, HIFIVEPLUS, TNT Media & Isocial.'],
     open: 'Available for game dev roles',
-    place: 'Da Nang, Vietnam',
+    place: 'Da Nang or remote',
     cv: 'Download CV',
     watch: 'Watch my games, 6:53',
   },
-  play: {
-    region: 'A small maze game that plays behind the text',
-    title: 'You can play this',
-    about: 'Inspired by my Unity game MAM Mouse Maze. Made for the web with three.js and Claude Code.',
-    click: 'Click the floor to run there. Steal three gems and stay out of sight.',
-    tap: 'Tap the floor to run there. Steal three gems and stay out of sight.',
-    lens: 'Move the mouse to see paths, colliders and sight lines.',
-    start: 'Play',
-    view: 'Scene view',
-    game: 'Game view',
-    pause: 'Pause motion',
-    resume: 'Play motion',
-    stop: 'Stop playing',
-    gems: 'Gems',
-    seconds: 's',
-    best: 'Best',
-    caught: 'Caught. The rat took its gem back.',
-    bumped: 'Caught. Shake it off and run.',
-    gate: 'All three. Run to the gate!',
-    won: 'You got out.',
-    again: 'Next maze in a moment',
-    keys: 'Arrow keys or WASD also work. Esc stops.',
+  bay: {
+    music: 'Row with music',
+    quiet: 'Row quietly',
+    scroll: 'Scroll to row',
+    wait: 'Painting the bay',
+    touch: 'Touch anything: a lantern, the water, the boy',
+    stops: {
+      about: ['About me', 'Unity developer in Da Nang'],
+      experience: ['Experience', 'DoubleD, HIFIVEPLUS, TNT Media'],
+      games: ['Games', 'Four games and a video tour'],
+      skills: ['Skills', 'Unity, C#, enemy AI, multiplayer'],
+      contact: ['Contact', 'Looking for a studio to join'],
+    },
+    open: 'Read this stone',
+    close: 'Back to the boat',
+    next: 'Row on to',
+    sound: 'Music',
+    read: 'Quick view',
+    row: 'Boat trip',
+    map: 'The five stops',
   },
   jobs: {
     title: 'Work experience',
@@ -235,11 +228,11 @@ const en: Content = {
   },
   about: {
     title: 'About me',
-    text: 'I worked at these studios alongside my software engineering studies. I also have a background in art and drawing. Now I want to join one studio, make high-quality games with its team, and keep getting better at it.',
+    text: 'I worked at three companies while I studied software engineering, and I now have my degree. I also have a background in art and drawing. Now I want to join one studio, make high-quality games with its team, and keep getting better at it.',
     study: {
       title: 'Education',
       school: 'Vietnam-Korea University of Information and Communication Technology (VKU), Da Nang',
-      course: 'Software Engineering, 2021 to 2026. Academic program completed.',
+      course: 'Degree in Software Engineering, 2021 to 2026.',
       grade: 'GPA 3.03 / 4.0',
     },
     facts: {
@@ -254,7 +247,7 @@ const en: Content = {
   },
   contact: { title: 'Looking for a studio to join', phone: 'Phone', cv: 'Download CV' },
   credit: {
-    text: 'The maze, the rats and the light on this page run live in your browser. The code of the page was written with Claude Code, in TypeScript and three.js.',
+    text: 'The bay, the boy and the music are drawn and played live in your browser. The code of this page was written with Claude Code, in TypeScript and three.js.',
     source: 'Source code of this page',
   },
   cv: {
@@ -286,38 +279,35 @@ const en: Content = {
 const vi: Content = {
   title: 'Trần Đăng Tín, Unity Game Developer tại Đà Nẵng',
   description: 'Portfolio của Trần Đăng Tín, Unity Game Developer tại Đà Nẵng. Kinh nghiệm làm việc, bốn game cá nhân kèm video thuyết trình, kỹ năng và CV.',
-  nav: { experience: 'Kinh nghiệm', games: 'Game', skills: 'Kỹ năng', contact: 'Liên hệ', label: 'Menu chính', skip: 'Đến nội dung chính' },
+  nav: { label: 'Menu chính', skip: 'Đến nội dung chính' },
   hero: {
     role: 'Unity Game Developer',
     text: 'Mình lập trình gameplay, AI kẻ địch và multiplayer bằng C#. Mình đã làm việc tại DoubleD Studio, HIFIVEPLUS, TNT Media & Isocial và tự làm ba game.',
-    brief: ['Gameplay, AI kẻ địch, multiplayer, C#.', 'Đã làm tại DoubleD Studio, HIFIVEPLUS, TNT Media & Isocial.'],
     open: 'Đang tìm việc Game Developer',
-    place: 'Đà Nẵng, Việt Nam',
+    place: 'Đà Nẵng hoặc làm từ xa',
     cv: 'Tải CV',
     watch: 'Xem game mình làm, 6:53',
   },
-  play: {
-    region: 'Một game mê cung nhỏ chạy phía sau phần chữ',
-    title: 'Cảnh này chơi được',
-    about: 'Lấy ý tưởng từ game Unity MAM Mouse Maze của mình. Làm cho web bằng three.js và Claude Code.',
-    click: 'Bấm xuống sàn để chạy tới đó. Lấy đủ ba viên ngọc, đừng để chuột nhìn thấy.',
-    tap: 'Chạm xuống sàn để chạy tới đó. Lấy đủ ba viên ngọc, đừng để chuột nhìn thấy.',
-    lens: 'Rê con trỏ để xem đường đi, collider và tầm nhìn.',
-    start: 'Chơi',
-    view: 'Scene view',
-    game: 'Game view',
-    pause: 'Dừng chuyển động',
-    resume: 'Bật chuyển động',
-    stop: 'Thôi chơi',
-    gems: 'Ngọc',
-    seconds: 'giây',
-    best: 'Nhanh nhất',
-    caught: 'Bị bắt rồi. Chuột lấy lại viên ngọc của nó.',
-    bumped: 'Bị bắt rồi. Chạy tiếp đi!',
-    gate: 'Đủ ba viên. Chạy tới cổng!',
-    won: 'Thoát rồi!',
-    again: 'Mê cung tiếp theo sắp mở',
-    keys: 'Dùng phím mũi tên hoặc WASD cũng được. Esc để thôi.',
+  bay: {
+    music: 'Chèo cùng nhạc',
+    quiet: 'Chèo yên tĩnh',
+    scroll: 'Cuộn để chèo',
+    wait: 'Đang vẽ vịnh',
+    touch: 'Chạm thử mọi thứ: đèn lồng, mặt nước, cậu bé',
+    stops: {
+      about: ['Giới thiệu', 'Unity developer ở Đà Nẵng'],
+      experience: ['Kinh nghiệm', 'DoubleD, HIFIVEPLUS, TNT Media'],
+      games: ['Game', 'Bốn game và video thuyết trình'],
+      skills: ['Kỹ năng', 'Unity, C#, AI kẻ địch, multiplayer'],
+      contact: ['Liên hệ', 'Đang tìm studio để gắn bó'],
+    },
+    open: 'Đọc phiến đá này',
+    close: 'Về lại thuyền',
+    next: 'Chèo tiếp đến',
+    sound: 'Nhạc',
+    read: 'Xem nhanh',
+    row: 'Chèo thuyền',
+    map: 'Năm điểm dừng',
   },
   jobs: {
     title: 'Kinh nghiệm làm việc',
@@ -434,11 +424,11 @@ const vi: Content = {
   },
   about: {
     title: 'Giới thiệu',
-    text: 'Mình làm ở các studio trên song song với việc học Kỹ thuật phần mềm. Mình cũng có nền tảng mỹ thuật, hội họa. Giờ mình muốn vào hẳn một studio, cùng team làm ra những game chất lượng và ngày càng giỏi nghề hơn.',
+    text: 'Mình vừa học Kỹ thuật phần mềm vừa làm ở ba công ty, nay đã có bằng. Mình cũng có nền tảng mỹ thuật, hội họa. Giờ mình muốn vào hẳn một studio, cùng team làm ra những game chất lượng và ngày càng giỏi nghề hơn.',
     study: {
       title: 'Học vấn',
       school: 'Trường Đại học Công nghệ Thông tin và Truyền thông Việt - Hàn (VKU), Đà Nẵng',
-      course: 'Kỹ thuật phần mềm, 2021 đến 2026. Đã hoàn thành chương trình học.',
+      course: 'Đã tốt nghiệp ngành Kỹ thuật phần mềm, 2021 đến 2026.',
       grade: 'GPA 3.03 / 4.0',
     },
     facts: {
@@ -453,7 +443,7 @@ const vi: Content = {
   },
   contact: { title: 'Mình đang tìm studio để gắn bó', phone: 'Điện thoại', cv: 'Tải CV' },
   credit: {
-    text: 'Mê cung, lũ chuột và ánh sáng trên trang này chạy trực tiếp trong trình duyệt của bạn. Code của trang được viết cùng Claude Code, bằng TypeScript và three.js.',
+    text: 'Vịnh, cậu bé và bản nhạc được vẽ và chơi trực tiếp trong trình duyệt của bạn. Code của trang được viết cùng Claude Code, bằng TypeScript và three.js.',
     source: 'Mã nguồn của trang này',
   },
   cv: {
