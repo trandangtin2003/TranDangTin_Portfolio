@@ -158,9 +158,10 @@ export const createBoat = () => {
     const k: number[] = [];
     for (let i = 0; i <= n; i++) {
       const f = i / n;
-      const w = (0.05 + 0.05 * f) * (f > 0.97 ? 0.8 : 1);
-      const [cx, cy, cz] = [x + f * f * 0.16, 0.41 - f * 0.1, 0.09 + f * len];
-      p.push(cx - w * 0.8, cy - w * 0.5, cz, cx + w * 0.8, cy + w * 0.5, cz);
+      /* it streams back and to the left, where it stands out against the water, and ends in a point */
+      const w = (0.05 + 0.045 * Math.sin(f * 2.6)) * (1 - 0.75 * f ** 4);
+      const [cx, cy, cz] = [x - (0.12 * f + 0.62 * f * f) * len, 0.41 + 0.05 * f, 0.09 + f * len * 0.72];
+      p.push(cx - w * 0.5, cy - w * 0.86, cz, cx + w * 0.5, cy + w * 0.86, cz);
       k.push(f * seed, f * seed);
       if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
@@ -173,7 +174,7 @@ export const createBoat = () => {
     for (let i = 0; i < c.count; i++) c.setW(i, k[order[i]]);
     return drawn([out], { ribbon: true, line: false });
   };
-  chest.add(tail(0.03, 0.95, 1), tail(-0.05, 0.62, 1.2));
+  chest.add(tail(0.03, 1.15, 1), tail(-0.05, 0.78, 1.25));
   const head = new Group();
   head.position.set(0, 0.43, 0);
   chest.add(head);

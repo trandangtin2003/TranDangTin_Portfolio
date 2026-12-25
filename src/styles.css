@@ -163,10 +163,12 @@ html:not(.js) .needs-js,
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
-  padding: 6px 2px;
-  font: 700 1.3rem/1.1 var(--display);
+  min-height: 42px;
+  padding: 0 0.75em 0 0.55em;
+  border-radius: 14px 17px 15px 18px;
+  background: rgb(27 26 72 / 0.62);
+  font: 700 1.24rem/1.1 var(--display);
   text-decoration: none;
-  text-shadow: 0 1px 10px rgb(18 16 54 / 0.7);
   transition: opacity 0.4s;
 }
 .mark {
@@ -288,7 +290,7 @@ html[data-view='row'] main :is(a, button) {
   z-index: 2;
   top: 47%;
   right: clamp(20px, 5.4vw, 110px);
-  width: min(37rem, 43vw);
+  width: min(42rem, 43vw);
   transform: translateY(-50%);
   text-shadow: 0 1px 2px rgb(30 22 66 / 0.55), 0 0 18px rgb(30 22 66 / 0.6);
 }
@@ -297,7 +299,7 @@ html[data-view='row'] main :is(a, button) {
   position: absolute;
   z-index: -1;
   inset: -34% -42% -34% -30%;
-  background: radial-gradient(closest-side, rgb(43 33 92 / 0.86), rgb(43 33 92 / 0.62) 52%, transparent);
+  background: radial-gradient(closest-side, rgb(43 33 92 / 0.9), rgb(43 33 92 / 0.76) 54%, transparent);
 }
 .start h1 {
   font-size: clamp(3rem, 5.9vw, 6.6rem);
@@ -311,6 +313,7 @@ html[data-view='row'] main :is(a, button) {
   font: 700 clamp(1.45rem, 2.15vw, 2.2rem)/1.2 var(--display);
 }
 .say {
+  max-width: 35rem;
   margin-top: 1em;
   font-size: 1.06rem;
   line-height: 1.6;
@@ -327,11 +330,15 @@ html[data-view='row'] main :is(a, button) {
   text-shadow: none;
 }
 .hint {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.6em;
   margin-top: 1.1em;
+  padding: 0.3em 0.9em 0.3em 0.7em;
+  border-radius: 14px 17px 15px 18px;
+  background: rgb(33 27 82 / 0.66);
   font-weight: 600;
+  text-shadow: none;
 }
 .is-painted .hint .icon,
 .hint.is-eager .icon {
@@ -368,7 +375,7 @@ html[data-view='row'] .river::before {
   position: absolute;
   z-index: -1;
   inset: -46px -30vw 0;
-  background: linear-gradient(transparent, rgb(20 20 62 / 0.62) 70%);
+  background: linear-gradient(transparent, rgb(20 20 62 / 0.76) 64%);
   pointer-events: none;
 }
 .river svg:not(.mark) {
@@ -897,7 +904,7 @@ dt {
 .mail {
   display: inline-block;
   margin-top: 0.5em;
-  font-size: clamp(1.32rem, 4.7vw, 3.2rem);
+  font-size: clamp(1.1rem, 5.5vw, 3.2rem);
   line-height: 1.15;
 }
 .tel {
@@ -987,6 +994,7 @@ html:not([data-view='row']) body {
 }
 html:not([data-view='row']) .leaves {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(46px, 7vw, 92px);
   padding: clamp(30px, 6vw, 80px) clamp(10px, 3vw, 40px) 120px;
 }
@@ -1004,7 +1012,7 @@ html:not([data-view='row']) .start::after {
   background: linear-gradient(transparent, #35346f);
 }
 html:not([data-view='row']) .bar {
-  background: linear-gradient(rgb(38 38 94 / 0.9), rgb(38 38 94 / 0.62) 70%, transparent);
+  background: linear-gradient(rgb(38 38 94 / 0.95), rgb(38 38 94 / 0.88) 72%, transparent);
 }
 html:not([data-view='row']) .river {
   inset: auto 0 0;
@@ -1042,8 +1050,8 @@ html:not([data-view='row']) .river svg:not(.mark) {
     width: min(880px, 57vw);
   }
   html[data-view='row'] .river::before {
-    inset: -70px -4vw 0 -12vw;
-    background: radial-gradient(50% 100% at 54% 100%, rgb(20 20 62 / 0.68), rgb(20 20 62 / 0.55) 58%, transparent);
+    inset: -70px -14vw 0 -12vw;
+    background: radial-gradient(56% 100% at 52% 100%, rgb(20 20 62 / 0.88), rgb(20 20 62 / 0.78) 62%, transparent);
   }
 }
 
@@ -1079,6 +1087,21 @@ html:not([data-view='row']) .river svg:not(.mark) {
   }
   .go {
     margin-top: 1.1em;
+  }
+}
+@media (max-width: 350px) {
+  .bar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .bar .lang {
+    padding: 0;
+  }
+  .bar .brand {
+    display: none;
   }
 }
 @media (max-width: 760px) {

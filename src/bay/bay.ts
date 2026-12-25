@@ -310,6 +310,9 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   const times: number[] = [];
   let cap = 1;
   let able = false; /* this machine paints the bay in time */
+  let top = 1; /* the most pixels it was given at the start */
+  let calm = 0;
+  let patience = 6;
   const best = () => Math.min(devicePixelRatio || 1, 2, Math.sqrt((matchMedia('(pointer: coarse)').matches ? 0.95e6 : 1.35e6) / (host.clientWidth * host.clientHeight)));
   const loop = (now: number) => {
     if (!running) return;
@@ -331,9 +334,15 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       times.length = 0;
       /* an even 30 a second on a machine that can do more is a power saver; fewer pixels would not help */
       const saver = able && high - low < 0.004 && mid < 0.036;
-      if (late >= 7 && !saver && cap > 0.56) {
-        cap *= 0.86;
-        if (cap < 0.8) size.mirror = 0.3;
+      calm = late ? 0 : calm + 1;
+      const down = late >= 7 && !saver && cap > 0.56;
+      /* after a hiccup the pixels come back, each time after a longer wait */
+      const up = calm >= patience && cap < top;
+      if (down || up) {
+        cap = down ? cap * 0.86 : Math.min(top, cap / 0.86);
+        if (up) patience *= 2;
+        calm = 0;
+        size.mirror = cap < 0.8 ? 0.3 : 0.42;
         resize(best() * cap);
         draw(); /* a new size empties the canvas */
       }
@@ -384,6 +393,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       /* without a graphics chip it would be a slide show: the page then opens in quick view */
       if (cost * 0.36 > 50) throw new Error(`too slow for the bay: ${Math.round(cost)} ms`);
       cap = Math.max(0.6, Math.min(1, Math.sqrt(13.5 / cost)));
+      top = cap;
       able = cost < 20;
       if (cap < 0.97) { resize(best() * cap); place(true, 0); draw(); }
     },
@@ -441,6 +451,8 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     stops: STOPS,
     /** let time pass without the loop, then paint one picture (tests) */
     advance(seconds: number) { ripen(seconds); place(true, 0); draw(); },
+    /** the same with the camera as it moves in the loop */
+    film(seconds: number) { for (let t = 0; t < seconds - 0.001; t += 1 / 60) { step(1 / 60); place(false, 1 / 60); } draw(); },
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: size.ratio, mirror: [mirror.width, mirror.height] }),
     /** one picture without the loop, for tests and for the still in front of the bay */
     still(k: number, ratio = 1, seconds = 4, view?: number[], act?: string | null) {

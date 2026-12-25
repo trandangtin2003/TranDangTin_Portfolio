@@ -96,10 +96,10 @@ const Bar = ({ t, lang }: { t: Content; lang: Lang }) => (
         <span>CV</span>
       </a>
       <span className="lang">
-        <a href="/" hrefLang="en" lang="en" aria-label="English" aria-current={lang === 'en' ? 'true' : undefined} data-lang>
+        <a href="/" hrefLang="en" lang="en" aria-label="EN, English" aria-current={lang === 'en' ? 'true' : undefined} data-lang>
           EN
         </a>
-        <a href="/vi/" hrefLang="vi" lang="vi" aria-label="Tiếng Việt" aria-current={lang === 'vi' ? 'true' : undefined} data-lang>
+        <a href="/vi/" hrefLang="vi" lang="vi" aria-label="VI, Tiếng Việt" aria-current={lang === 'vi' ? 'true' : undefined} data-lang>
           VI
         </a>
       </span>
