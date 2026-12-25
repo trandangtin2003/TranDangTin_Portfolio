@@ -421,12 +421,16 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
     U.uLens.value.set(lens.x * ratio, (size.h - lens.y) * ratio, lens.r * ratio);
   };
 
+  let drawn = 0;
   const draw = () => {
     lines.visible = lens.r > 0;
     if (lines.visible) drawLines();
-    renderer.setRenderTarget(eclipse);
-    renderer.render(eclipseScene, eclipseCamera);
-    renderer.setRenderTarget(null);
+    /* the shadows on his face follow a slow lamp: every other frame is enough, and none in the dark */
+    if (S.uSet.value > 0 && (view.still || drawn++ % 2 === 0)) {
+      renderer.setRenderTarget(eclipse);
+      renderer.render(eclipseScene, eclipseCamera);
+      renderer.setRenderTarget(null);
+    }
     renderer.render(scene, camera);
     if (!view.onFrame) return;
     const spot = (o: Object3D, y: number, key: string) => {
