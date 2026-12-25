@@ -54,7 +54,7 @@ void main() {
   vec3 key = normalize(uEye + uKey - vP); float l = dot(n, key), up = n.y * .5 + .5;
   /* a second, finer brush: near the eye the big strokes break up into small ones */
   vec2 f = abs(n.x) > abs(n.z) ? vP.zy : vP.xy; vec2 b = texture(uStroke, f * vec2(.034, .021)).xy - .5; vec3 small = texture(uStroke, f * vec2(.16, .1)).rgb - .5; float close = smoothstep(95., 25., far);
-  float leaf = .2 + uDirect * .5 * max(l, -.3) + .22 * up * up + (m.y - .62) * .5 + b.x * .1 + (cl.r - .42) * .78 * fine${shell ? ' + .05' : ' - .07 * fine'}; float rock = .27 + uDirect * .56 * max(l, -.35) + .14 * up + (m.y - .6) * .8 + b.y * .26 + small.y * .28 * close;
+  float leaf = .2 + uDirect * .5 * max(l, -.3) + .22 * up * up + (m.y - .62) * .5 + b.x * .1 + (cl.r - .42) * .78 * fine${shell ? ' + .05' : ' - .07 * fine'}; float rock = .27 - .075 * smoothstep(.7, 1., uStars) + uDirect * .56 * max(l, -.35) + .14 * up + (m.y - .6) * .8 + b.y * .26 + small.y * .28 * close;
   vec3 g = tones(leaf, leafDark, leafMid, leafLit, leafHi)${shell ? '; vec3 c = g;' : `, r = tones(rock, rockDark, rockMid, rockLit, mix(rockLit, sunCol, .16 + .34 * uDirect));
   vec3 c = mix(r, g, smoothstep(.42, .5, m.x + (cl.g - .5) * .5 * fine));`}
   /* the dark line the tide leaves, and light thrown back by the water */
@@ -104,17 +104,21 @@ void main() {
   const frustum = new Frustum();
   const ball = new Sphere();
   const level = new Uint8Array(rocks.length);
+  const order = rocks.map((_, i) => ({ i, d: 0 }));
   return {
     group,
     /** choose what to draw for this camera */
     see(camera: PerspectiveCamera) {
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       for (const set of [...sets, shells]) for (const kind of set) for (const mesh of kind) mesh.count = 0;
-      rocks.forEach((r, i) => {
+      /* the nearest first, so that hidden rocks are not painted at all */
+      for (const q of order) q.d = Math.hypot(rocks[q.i].x - camera.position.x, rocks[q.i].z - camera.position.z) - rocks[q.i].h * rocks[q.i].w * 0.4;
+      order.sort((a, b) => a.d - b.d);
+      order.forEach(({ i, d }) => {
+        const r = rocks[i];
         ball.center.set(r.x, 0, r.z);
         ball.radius = r.h * 1.12;
         if (!frustum.intersectsSphere(ball)) return;
-        const d = Math.hypot(r.x - camera.position.x, r.z - camera.position.z) - r.h * r.w * 0.4;
         /* a little slack, so that no rock flickers between two steps */
         const want = d < 40 ? 0 : d < 130 ? 1 : 2;
         const slack = d < 46 && d > 34 ? 1 : d < 138 && d > 122 ? 1 : 0;

@@ -104,7 +104,7 @@ export async function createJourney() {
       const w = bay.where(stop);
       const [bw, bh] = [button.offsetWidth || 190, 48];
       const x = clamp((w.left + w.right) / 2 - bw / 2, 12, innerWidth - bw - 12);
-      const y = clamp(w.bottom - bh * 0.35, 80, innerHeight - bh - 92);
+      const y = innerHeight < 500 ? clamp(w.bottom - 16, 60, innerHeight - bh - 46) : clamp(w.bottom - bh * (innerWidth > innerHeight ? 0.35 : 0.85), 80, innerHeight - bh - 92);
       button.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
     if (button.hidden === on) button.hidden = !on;
@@ -164,7 +164,12 @@ export async function createJourney() {
   dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target === body) close(); });
   $('[data-shut]', dialog).addEventListener('click', () => close());
-  nextButton.addEventListener('click', async () => { const i = shown; await close(); go(i + 1); });
+  nextButton.addEventListener('click', async () => {
+    const i = shown;
+    pushed = false; /* stay on this entry of the history, so that nothing scrolls back */
+    await close();
+    go(i + 1);
+  });
   addEventListener('popstate', () => {
     if (!running) return;
     const i = ids.indexOf(location.hash.slice(1));
@@ -223,6 +228,7 @@ export async function createJourney() {
     start(at?: string) {
       if (running) return;
       running = true;
+      history.scrollRestoration = 'manual';
       widthThen = 0;
       measure();
       bay.resize();
@@ -238,6 +244,7 @@ export async function createJourney() {
       if (!running) return;
       await close(false);
       running = false;
+      history.scrollRestoration = 'auto';
       bay.stop();
       if (music?.on) await sound(false);
       root.classList.remove('is-painted', 'is-off');

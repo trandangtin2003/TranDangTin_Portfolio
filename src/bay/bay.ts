@@ -75,7 +75,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   const mirror = new WebGLRenderTarget(4, 4, { samples: 0 });
   mirror.texture.colorSpace = NoColorSpace;
   const whirls = STOPS.map(() => new Vector4(0, 0, 0, 0));
-  const water = createWater(mirror.texture, shoreMap(list, data), whirls);
+  const water = createWater(mirror.texture, shoreMap(list, data));
   scene.add(water.mesh);
   const life = createLife(whirls, water.ring, o.still);
   world.add(life.world);
@@ -95,6 +95,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       const p = at(stop.s, new Vector3());
       const d = heading(stop.s, new Vector3());
       const [ahead, side] = size.wide ? [3.6, 6.2] : [9.5, 1.1];
+      slabs[i].raise = size.wide ? 0 : 0.95;
       const g = slabs[i].group;
       g.position.set(p.x + d.x * ahead - d.z * side, 0, p.z + d.z * ahead + d.x * side);
       const back = size.wide ? -11 : -12;
@@ -239,6 +240,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     setEvening(k);
     /* at the start a tall cloud stands beside the moon, at the end the sky before the sun is open */
     drift.value = 0.854 - 0.224 * k;
+    water.sea.value = S(0.33, 0.5, k) * (1 - S(0.64, 0.76, k));
     meteor.value.z += dt;
     let stop = -1;
     STOPS.forEach((s, i) => {
@@ -259,6 +261,11 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
         if (Math.random() < 0.3) water.ring(slab.group.position.x + cx * f, slab.group.position.z + cz * f, 0.8);
       }
     });
+    /* the water only shows the nearest whirlpool */
+    let first = 0;
+    whirls.forEach((w, i) => { if (w.z > whirls[first].z) first = i; });
+    water.whirl.copy(whirls[first]);
+    craft.state.glance += ((stop >= 0 ? slabs[stop].state.up : 0) - craft.state.glance) * Math.min(1, dt * 2.5);
     if (stop !== state.stop) {
       state.stop = stop;
       o.onStop?.(stop);
@@ -342,6 +349,22 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       ripen(4);
       place(true, 0);
       draw();
+      if (o.still) return;
+      /* time a few pictures and start with as many pixels as this machine can paint in time */
+      const gl = renderer.getContext();
+      const one = new Uint8Array(4);
+      const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
+      sync();
+      const t: number[] = [];
+      for (let i = 0; i < 5; i++) {
+        const from = performance.now();
+        draw();
+        sync();
+        t.push(performance.now() - from);
+      }
+      const cost = t.sort((a, b) => a - b)[2];
+      cap = Math.max(0.6, Math.min(1, Math.sqrt(12.5 / cost)));
+      if (cap < 0.97) { resize(best() * cap); place(true, 0); draw(); }
     },
     carve(carvings: Carving[]) { slabs.forEach((s, i) => s.write(carvings[i])); },
     /** put the boat somewhere at once */
@@ -387,11 +410,13 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     where(i: number) {
       const g = slabs[i].group;
       g.updateWorldMatrix(true, true);
-      const box = [[-3.4, 0.2], [3.4, 0.2], [-3.4, 3.5], [3.4, 3.5]].map(([x, y]) => aim.set(x, y, 0.2).applyMatrix4(slabs[i].touch.parent!.matrixWorld).project(camera).clone());
+      const low = 0.2 - slabs[i].raise;
+      const box = [[-3.4, low], [3.4, low], [-3.4, 3.5], [3.4, 3.5]].map(([x, y]) => aim.set(x, y, 0.2).applyMatrix4(slabs[i].touch.parent!.matrixWorld).project(camera).clone());
       const xs = box.map((b) => ((b.x + 1) / 2) * size.w);
       const ys = box.map((b) => ((1 - b.y) / 2) * size.h);
       return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys), up: slabs[i].state.up };
     },
+    parts: { world, water, rockery, slabs, renderer },
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: size.ratio, mirror: [mirror.width, mirror.height] }),
     /** one picture without the loop, for tests and for the still in front of the bay */
     still(k: number, ratio = 1, seconds = 4, view?: number[], act?: string | null) {

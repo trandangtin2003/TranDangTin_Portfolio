@@ -167,8 +167,8 @@ export const createLife = (whirls: Vector4[], ring: (x: number, z: number, power
     return { p, a };
   };
   const FLIES = 170;
-  const flies = Array.from({ length: FLIES }, () => ({ d: rnd(62), e: (rnd() < 0.5 ? -1 : 1) * rnd(1.8, 12), h: 0.4 + rnd() ** 1.7 * 3.6, a: rnd(6.28), b: rnd(0.4, 1.1), o: new Vector3(), v: new Vector3(), pull: 0 }));
-  const flyDots = dots(FLIES, 'float core = smoothstep(.12, .0, r), halo = (1. - r) * (1. - r); O = vec4((vec3(.98, 1., .74) * core + vec3(.62, .78, .26) * halo * halo * .75) * vA, 1.);', '.24');
+  const flies = Array.from({ length: FLIES }, () => ({ d: rnd(62), e: (rnd() < 0.42 ? -1 : 1) * (2 + rnd() ** 0.8 * 10), h: 0.35 + rnd() ** 1.5 * 4.4, a: rnd(6.28), b: rnd(0.4, 1.1), o: new Vector3(), v: new Vector3(), pull: 0 }));
+  const flyDots = dots(FLIES, 'float core = smoothstep(.07, .0, r), halo = (1. - r) * (1. - r); O = vec4((vec3(1., 1., .72) * core + vec3(.72, .8, .2) * halo * halo) * vA, 1.);', '.36');
   const DROPS = 90;
   const drops = Array.from({ length: DROPS }, () => ({ p: new Vector3(0, -9, 0), v: new Vector3(), t: 9, life: 1 }));
   const dropDots = dots(DROPS, 'O = vec4(mix(haze, vec3(.86, .93, 1.), .7) * smoothstep(1., .25, r) * vA * .8, 1.);', '.05');

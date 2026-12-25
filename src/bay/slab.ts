@@ -152,6 +152,8 @@ void main() {
   return {
     group, touch,
     state: { up: 0, lit: 0 },
+    /** on upright screens the stone stands higher, so that the button fits under the words */
+    raise: 0,
     write(c: Carving) {
       carve(canvas, c);
       picture.needsUpdate = true;
@@ -173,7 +175,7 @@ void main() {
       own.uWarm.value = warm;
       own.uWet.value = wet;
       group.visible = up > 0.002;
-      lean.position.y = -(TOP + 0.75) * (1 - up) + Math.sin(time * 0.9) * 0.02;
+      lean.position.y = this.raise - (TOP + 0.75 + this.raise) * (1 - up) + Math.sin(time * 0.9) * 0.02;
       lean.rotation.z = Math.sin(time * 0.6) * 0.004 + (1 - Math.min(1, up)) * 0.05;
       lean.scale.setScalar(1 + warm * 0.012);
       this.state.up = up;

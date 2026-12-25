@@ -226,7 +226,7 @@ export const createBoat = () => {
   let effort = 0;
   let clock = 0;
   const tip = new Vector3();
-  const state = { wet: false, tip: new Vector3(), splash: 0, look: 0, wave: 0, hat: 0, knock: 0, surge: 0 };
+  const state = { wet: false, tip: new Vector3(), splash: 0, look: 0, wave: 0, hat: 0, knock: 0, surge: 0, glance: 0 };
   /** `speed` in units per second; the paddle keeps pace with the boat. */
   const step = (dt: number, speed: number, surface = 0) => {
     clock += dt;
@@ -264,7 +264,7 @@ export const createBoat = () => {
     state.surge = 0.12 * w * Math.sin(p * 6.28 - 1.9);
     const twist = (p < 0.5 ? M(0.3, -0.3, pull) : M(-0.3, 0.3, swing)) * w * sd - state.look * 0.75;
     chest.rotation.set(M(-0.03, p < 0.5 ? M(-0.3, 0.05, pull) : M(0.05, -0.3, swing), w) + Math.sin(clock * 1.7) * 0.012, twist, -sd * 0.09 * w * (1 - lift));
-    head.rotation.set(-chest.rotation.x * 0.7 + 0.02 * Math.sin(clock * 0.9), -twist * 0.8 * (1 - state.look) - state.look * 1.45 + 0.1 * Math.sin(clock * 0.43) * (1 - w), -chest.rotation.z * 0.7);
+    head.rotation.set(-chest.rotation.x * 0.7 + 0.02 * Math.sin(clock * 0.9), -twist * 0.8 * (1 - state.look) - state.look * 1.45 - state.glance * (1 - state.look) * (0.5 + 0.06 * Math.sin(clock * 0.7)) + 0.1 * Math.sin(clock * 0.43) * (1 - w), -chest.rotation.z * 0.7);
     const hop = state.hat > 0 ? Math.sin((1 - state.hat / 1.1) * Math.PI) : 0;
     hat.position.set(0.05 * hop, 0.262 + 0.62 * hop, 0.012 + 0.22 * hop);
     hat.rotation.set(hop * 0.7 + 0.1 + Math.sin(clock * 2.3) * 0.012 + w * 0.02 * Math.sin(p * 6.28), hop * 5.2, 0.03 + Math.sin(clock * 1.9) * 0.012);
