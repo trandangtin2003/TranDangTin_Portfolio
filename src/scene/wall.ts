@@ -52,20 +52,23 @@ export async function createWall(host: HTMLElement, root: HTMLElement, view: { s
       stage.remove(child);
     }
     const shapes: Shape[] = [];
+    let tall = 9;
     for (const element of root.querySelectorAll<HTMLElement>('[data-raise]')) {
       const r = element.getBoundingClientRect();
       const x = (r.left - box.left) / unit - half.w;
       const y = half.h - (r.top - box.top) / unit;
       const [w, h] = [r.width / unit, r.height / unit];
       const name = element.dataset.raise!;
+      tall = Math.min(tall, h);
       if (name === 'T') shapes.push(letterT({ x, y, w, h, stem: w * 0.38, bar: Math.min(h * 0.24, w * 0.36) }));
       else if (name === 'N') shapes.push(letterN({ x, y, w, h, stem: w * 0.33 }));
       else shapes.push(...word(words[name as keyof typeof words].path as (string | number)[][], x, y - h, h));
     }
-    const depth = 1.15;
+    /* small letters are thinner */
+    const depth = Math.min(1.15, tall * 0.2);
     for (const shape of shapes) stage.add(new Mesh(raise(shape, depth), letters));
     stage.add(new Mesh(new PlaneGeometry(half.w * 2.8, half.h * 2.8).translate(0, 0, -depth - 0.02), wall));
-    const cover = new Mesh(new PlaneGeometry(half.w * 2.8, half.h * 2.8).translate(0, 0, 1.2), glow);
+    const cover = new Mesh(new PlaneGeometry(half.w * 2.8, half.h * 2.8).translate(0, 0, 1.5), glow);
     cover.renderOrder = 2;
     stage.add(lamp.tube, lamp.cable, cover);
 

@@ -7,7 +7,7 @@ precision highp float;
 uniform sampler2D uRays;
 uniform vec4 uLp[${LAMPS}], uLc[${LAMPS}], uLd[${LAMPS}];
 uniform vec3 uLens;
-uniform float uT, uTaps, uGrain, uVignette, uFog;
+uniform float uT, uTaps, uGrain, uVignette, uFog, uWarm;
 uniform vec2 uRes;
 /* the dark of the whole page: #0C171B once it has gone through film() */
 const vec3 INK = vec3(.0008, .0034, .0048);
@@ -79,8 +79,8 @@ void main() {
   float wet = smoothstep(.42, .62, fbm(ce * .6 + 3.));
   vec3 al = vec3(.33, .42, .42) * (.62 + .6 * h1(id)) * mix(.35, 1., smoothstep(.012, .06, ed)) * mix(1., .5, wet) * (.7 + .6 * fbm(ce * 7.)), sp;
   vec3 li = lit(vP, n, v, mix(.35, 2.4, wet), .32, 0., sp);
-  float back = smoothstep(1.5, -3.2, vP.z) * smoothstep(-5.2, -3.4, vP.z);
-  vec3 c = al * ((vec3(.010, .040, .052) * 1.7 + vec3(.150, .058, .026) * back) * ao + li * 3.4 * mix(ao, 1., .45)) + sp, s2, q = vP + v * .55;
+  float back = smoothstep(.6, -3.6, vP.z) * smoothstep(-5.6, -4., vP.z);
+  vec3 c = al * ((vec3(.010, .040, .052) * 1.7 + vec3(.62, .105, .036) * back * uWarm) * ao + li * 3.4 * mix(ao, 1., .45)) + sp, s2, q = vP + v * .55;
   c += lit(q, vec3(0, 1, 0), v, 0., 1., 0., s2) * (.05 + .13 * fbm(q.xz * 1.3 + vec2(uT * .12, 0.)));
   float ins = smoothstep(.12, .14, dw); vec3 bare = mix(vec3(.17, .18, .2), vec3(.10, .45, .63), ins * .85); vec2 cg = abs(cf - .5);
   bare += .1 * max(smoothstep(.48, .5, cg.x), smoothstep(.48, .5, cg.y)) + .05 * ins * smoothstep(.02, .0, abs(cf.x - cf.y));
@@ -94,8 +94,8 @@ void main() {
   float row = floor(s.y * 6.5); vec2 br = vec2(s.x * 2.6 + mod(row, 2.) * .5, s.y * 6.5), bf = fract(br);
   float jo = n0.y > .5 ? 1. : smoothstep(.02, .09, min(min(bf.x, 1. - bf.x) * .5, min(bf.y, 1. - bf.y)));
   vec3 al = vec3(.36, .45, .45) * (.68 + .5 * h1(floor(br) + vI)) * (.7 + .55 * fbm(s * 6.)) * mix(.45, 1., jo), sp; float ao = mix(.32, 1., smoothstep(0., .36, vP.y));
-  vec3 li = lit(vP, n, v, .55, .18, .17, sp); float top = smoothstep(.45, .95, n0.y), back = smoothstep(1.5, -3.2, vP.z) * smoothstep(-5.2, -3.4, vP.z);
-  vec3 moon = vec3(.024, .092, .118) * (.30 * ao + 1.5 * top + .9 * pow(1. - abs(dot(n0, v)), 3.)) + vec3(.42, .15, .06) * back * (top * .6 + .06);
+  vec3 li = lit(vP, n, v, .55, .18, .17, sp); float top = smoothstep(.45, .95, n0.y), back = smoothstep(.6, -3.6, vP.z) * smoothstep(-5.6, -4., vP.z);
+  vec3 moon = vec3(.024, .092, .118) * (.30 * ao + 1.5 * top + .9 * pow(1. - abs(dot(n0, v)), 3.)) + vec3(1.5, .26, .09) * back * uWarm * (top * .6 + .10);
   vec3 c = al * (moon + li * 3. * mix(1., .55, top) * ao) + sp, bare = vec3(.40, .41, .43) * (.55 + .45 * max(dot(n0, normalize(vec3(.3, 1, .5))), 0.));
   O = vec4(film(fog(c, vP), bare), 1.);
 }`;
@@ -106,7 +106,7 @@ void main() {
   vec3 v = normalize(cameraPosition - vP), n = normalize(vN); bool glow = max(vC.r, max(vC.g, vC.b)) > 1.5; vec3 al = vC * vC, sp;
   vec3 li = lit(vP + vec3(0, -.05, 0), n, v, .5, .35, .42, sp); float rim = pow(1. - max(dot(n, v), 0.), 2.6);
   vec3 c = al * (vec3(.09, .17, .21) * (.35 + .4 * max(n.y, 0.)) + li * 1.25) + sp * .8 + rim * (vec3(.05, .17, .20) + li * .5) + uFlash * vec3(.5, .4, .25);
-  if (glow) c = max(vC - 1., 0.) * 3.4;
+  if (glow) { float facet = max(dot(n, normalize(v + vec3(.5, .55, 0.))), 0.); c = max(vC - 1., 0.) * (vC.g > vC.r ? .3 + 2.2 * facet * facet : 3.4); }
   O = vec4(film(fog(c, vP), vec3(.52) * (.45 + .55 * max(dot(n, normalize(vec3(.3, 1, .5))), 0.))), 1.);
 }`;
 
@@ -128,7 +128,7 @@ void main() {
 
 const stage = /* glsl */ `${common}
 in vec3 vS, vN; in vec2 vU; out vec4 O;
-uniform sampler2D uMask; uniform vec2 uFrame; uniform vec3 uBarA, uBarB, uPaint, uFire, uAlarm; uniform float uPower, uGround, uSink; uniform vec2 uRoof;
+uniform sampler2D uMask; uniform vec2 uFrame; uniform vec3 uBarA, uBarB, uPaint, uFire, uAlarm; uniform float uPower, uGround, uSink, uSet; uniform vec2 uRoof; uniform float uThick;
 const vec3 LAMP = vec3(1., .74, .46);
 float block(vec3 p, vec3 l, float z, bool him, float blur) {
   if (p.z > z - .03 || l.z < z + .03) return 0.;
@@ -138,10 +138,14 @@ float block(vec3 p, vec3 l, float z, bool him, float blur) {
 }
 /* the accent is a bar, so its light is soft: four points along it */
 float bar(vec3 p, vec3 n, float wrap) {
-  float s = 0., j = h1(gl_FragCoord.xy * .37);
+  /* step off the surface, or a letter's own edge draws lines on its sides */
+  float s = 0., j = h1(gl_FragCoord.xy * .37); vec3 o = p + vec3(n.xy * .11, 0.);
   for (float i = 0.; i < 4.; i++) {
     vec3 l = mix(uBarA, uBarB, (i + j) / 4.), L = l - p; float d2 = dot(L, L), nd = max((dot(n, L / sqrt(d2)) + wrap) / (1. + wrap), 0.);
-    s += nd * (1. - max(block(p, l, 0., false, 1.), block(p, l, .9, true, 1.3))) / (1. + d2 * .088);
+    float dark = max(block(o, l, 0., false, 1.), block(o, l, .9, true, .42));
+    /* light that skims the wall also has to get past the body of the next letter */
+    if (abs(n.z) < .5 && o.z < -.01) for (float t = .2; t < .9; t += .2) { vec2 q = mix(o.xy, l.xy + (o.xy - l.xy) * l.z / (l.z - o.z), t); dark = max(dark, textureLod(uMask, q / uFrame * .5 + .5, 1.5).r); }
+    s += nd * (1. - dark) / (1. + d2 * .088);
   }
   return s * .25 * uPower;
 }
@@ -151,7 +155,7 @@ vec3 below(vec3 p, vec3 n) {
   return (vec3(1., .46, .13) * uFire.y * exp(-pow((p.x - uFire.x) * .34, 2.)) + vec3(1., .07, .04) * uAlarm.y * exp(-pow((p.x - uAlarm.x) * .40, 2.))) * h * h * up;
 }
 /* out of the dark at the top, back into it at the bottom */
-vec3 sink(vec3 c, float y) { return mix(INK, c, smoothstep(uGround, uGround + uSink, y) * smoothstep(uRoof.x, uRoof.x - uRoof.y, y)); }
+vec3 sink(vec3 c, float y) { return mix(INK, c, smoothstep(uGround, uGround + uSink, y) * smoothstep(uRoof.x, uRoof.x - uRoof.y, y) * uSet); }
 `;
 
 export const stageVertex = /* glsl */ `
@@ -176,33 +180,53 @@ void main() {
   O = vec4(film(sink(c, p.y), bare), 1.);
 }`;
 
-export const him = /* glsl */ `${stage}
-uniform sampler2D uA, uN;
+/* His face is a photo with a height map (uH). From every point of it a ray walks to the lamp:
+   where the fringe, the nose or the chin is higher than the ray, there is shadow.
+   This is drawn small, into its own picture (uE), one color per third of the lamp. */
+const me = /* glsl */ `
+uniform sampler2D uA, uN, uH, uE; uniform vec4 uMe;
+float relief(vec2 q) { return texture(uH, q / uMe.xy + .5).r * uMe.z; }
+vec3 lampFor(float i) { return vec3(mix(uBarA.xy, uBarB.xy, (i + .5) / 3.) - vec2(0., uMe.w), uMe.z + 1.75); }`;
+
+export const eclipse = /* glsl */ `${stage}${me}
+float reach(vec3 p, vec3 lamp) {
+  vec3 d = lamp - p; float far = min(min(1., (uMe.z - p.z + .05) / max(d.z, .05)), 1.9 / length(d)), dark = 0.;
+  for (float i = 1.; i <= 18.; i++) { float t = far * i / 18.; t = t * t / far + .010; vec3 q = p + d * t; dark = max(dark, (relief(q.xy) - q.z) / (.05 + t * 1.3)); }
+  return 1. - smoothstep(.0, .55, dark);
+}
+void main() { vec2 m = (vU - .5) * uMe.xy; vec3 p = vec3(m, relief(m) + .03); O = vec4(reach(p, lampFor(0.)), reach(p, lampFor(1.)), reach(p, lampFor(2.)), 1.); }`;
+
+export const him = /* glsl */ `${stage}${me}
 void main() {
   vec4 t = texture(uA, vU); if (t.a < .004) discard;
-  vec3 n = normalize(texture(uN, vU).xyz * 2. - 1.), al = pow(t.rgb, vec3(2.2)), p = vS + vec3(0, 0, n.z * .5);
-  float s = 0.; for (float i = 0.; i < 3.; i++) { vec3 L = mix(uBarA, uBarB, (i + .5) / 3.) + vec3(0, -.2, 1.9) - p; float d2 = dot(L, L); s += max((dot(n, L / sqrt(d2)) + .42) / 1.42, 0.) / (1. + d2 * .022); }
+  vec3 n = normalize(texture(uN, vU).xyz * 2. - 1.), al = pow(t.rgb, vec3(2.2)), seen = texture(uE, vU).rgb; vec2 m = (vU - .5) * uMe.xy;
+  vec3 p = vec3(m, relief(m)); float s = 0.;
+  for (int i = 0; i < 3; i++) { vec3 L = lampFor(float(i)) - p; float d2 = dot(L, L); s += clamp((dot(n, L / sqrt(d2)) + .16) / 1.16, 0., 1.) * seen[i] / (1. + d2 * .020); }
   s *= uPower / 3.;
-  float dark = smoothstep(.10, .015, max(al.r, max(al.g, al.b))); al = mix(al * vec3(1.06, 1., .93), vec3(dot(al, vec3(.33))) * vec3(.80, .96, 1.), dark * .8);
-  vec3 c = al * (vec3(1., .86, .70) * s * s * 4.2 + vec3(.06, .15, .17) * (.50 + .35 * n.y) + below(p, n) * .9);
-  /* the red set bounces back onto his cheeks, hair and shoulders */
-  float rim = smoothstep(.0, .75, 1. - textureLod(uA, vU, 5.).a) * pow(1. - max(n.z, 0.) * .8, 1.5); c += rim * (uPaint * .62 * uPower * smoothstep(uGround, uGround + 5., p.y) + below(p, vec3(0, -1, 0)) * .35) * (.22 + al);
-  O = vec4(film(mix(INK, c, smoothstep(uGround + .04, uGround + 1.75, p.y)), texture(uN, vU).rgb), t.a);
+  float Y = m.y + uMe.w, black = smoothstep(.10, .015, max(al.r, max(al.g, al.b))), side = 1. - max(n.z, 0.), y = smoothstep(uGround - .5, uGround + 3., Y);
+  al = mix(al * vec3(1.05, 1., .95), vec3(dot(al, vec3(.33))) * vec3(.86, .97, 1.), black * .7);
+  /* the lamp, the red room that bounces back at him, a cool fill from the front, the maze from below */
+  vec3 room = mix(uPaint, vec3(1., .42, .22), .35) * uPower;
+  vec3 c = al * (vec3(1., .80, .58) * s * 3.05 + room * (.20 + .70 * side + .25 * max(-n.y, 0.)) * y + vec3(.15, .14, .15) * (.75 + .25 * n.y) + below(vec3(m.x, Y, 1.), n) * .8);
+  float rim = smoothstep(.0, .75, 1. - textureLod(uA, vU, 5.).a) * pow(1. - max(n.z, 0.) * .8, 1.5); c += rim * room * .16 * y * (.25 + al);
+  O = vec4(film(mix(INK, c, smoothstep(uGround - .1, uGround + 1.1, Y) * uSet), texture(uN, vU).rgb), t.a);
 }`;
 
 export const tube = /* glsl */ `${stage}
-void main() { O = vec4(film(vec3(1., .93, .80) * mix(.25, 5., uPower), vec3(1., .86, .2)), 1.); }`;
+void main() { O = vec4(film(mix(INK, vec3(1., .93, .80) * mix(.25, 5., uPower), uSet), vec3(1., .86, .2)), 1.); }`;
 
 export const cable = /* glsl */ `${stage}
-void main() { O = vec4(film(uPaint * .05, vec3(1., .86, .2)), 1.); }`;
+void main() { O = vec4(film(sink(uPaint * .05, vS.y), vec3(1., .86, .2)), 1.); }`;
 
 /* the glow around the lamp and the haze under it */
 export const halo = /* glsl */ `${stage}
 void main() {
-  if (distance(gl_FragCoord.xy, uLens.xy) < uLens.z) discard;
+  if (vS.y < uGround || distance(gl_FragCoord.xy, uLens.xy) < uLens.z) discard;
   vec2 p = vS.xy, a = uBarA.xy, b = uBarB.xy, pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.), d = length(pa - ba * h);
   vec3 c = vec3(1., .60, .28) * (.34 * exp(-d * 2.2) + .15 * exp(-d * .62)) + vec3(1., .80, .52) * .55 * exp(-d * 9.);
   vec2 m = (a + b) * .5; float y = m.y - p.y, w = 1.4 + y * .62;
   c += vec3(1., .72, .42) * .055 * smoothstep(0., .8, y) * exp(-y * .20) * exp(-pow((p.x - m.x) / w, 2.) * 2.2) * (.55 + .9 * fbm(p * .7 + vec2(uT * .05, uT * .08)));
-  O = vec4(c * uPower, 1.);
+  /* the bar itself, with a clean edge: a thin border drawn over the coarse one */
+  vec2 ax = normalize(ba), e = abs(vec2(dot(p - m, ax), dot(p - m, vec2(-ax.y, ax.x)))) - vec2(length(ba) * .5, uThick * .5); float px = fwidth(p.x) * 1.1, bar = smoothstep(px, -px, max(e.x, e.y));
+  O = vec4((c * uPower * smoothstep(uRoof.x, uRoof.x - uRoof.y * .45, p.y) + vec3(1., .95, .86) * bar * min(uPower, 1.)) * uSet, 1.);
 }`;

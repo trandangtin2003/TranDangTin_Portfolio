@@ -86,7 +86,7 @@ const spill = (canvas: HTMLCanvasElement, area: Element, source: () => HTMLVideo
     timer = window.setInterval(pour, 120);
   });
 };
-spill($<HTMLCanvasElement>('.phone .spill')!, hop, () => hop);
+spill($<HTMLCanvasElement>('.hop .spill')!, hop, () => hop);
 
 /* ---------- personal games: four loops, one video with chapters ---------- */
 
@@ -97,8 +97,10 @@ spill($<HTMLCanvasElement>('.phone .spill')!, hop, () => hop);
   const chapters = $$<HTMLAnchorElement>('[data-chapter]', games);
   const facts = $$('[data-fact]', games);
   const start = chapters.map((c) => Number(c.dataset.start));
-  const chapterAt = (t: number) => Math.max(0, start.filter((s) => s <= t).length - 1);
-  let on = 0;
+  /* the list shows the best game first, the video has its own order */
+  const opening = Math.min(...start);
+  const chapterAt = (t: number) => start.indexOf(Math.max(opening, ...start.filter((s) => s <= t)));
+  let on = loops.findIndex((v) => v.classList.contains('is-on'));
   let seen = false;
   let held = false;
   let player: HTMLIFrameElement | null = null;
@@ -198,7 +200,7 @@ spill($<HTMLCanvasElement>('.phone .spill')!, hop, () => hop);
     b.addEventListener('click', (e) => {
       if (!plain(e)) return;
       e.preventDefault();
-      play(start[0]);
+      play(opening);
       const box = screen.getBoundingClientRect();
       if (box.top < 0 || box.bottom > innerHeight) (innerWidth > 760 ? games : screen).scrollIntoView({ block: innerWidth > 760 ? 'start' : 'center' });
     });
@@ -218,7 +220,9 @@ const can3d = () => {
 };
 let asked = false;
 motion.follow((on) => {
-  if (!on || asked || !can3d()) return;
+  if (asked) return;
+  root.classList.toggle('no-3d', !on || !can3d());
+  if (root.classList.contains('no-3d')) return;
   asked = true;
   const load = () => import('./live').then((m) => m.start(motion, watch)).catch((e) => console.error(e));
   const soon = () => ('requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 1200 }) : setTimeout(load, 300));

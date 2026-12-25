@@ -1,10 +1,30 @@
-@import './fonts.css';
+/* Whole fonts with fixed weights: this way programs that read the PDF get every Vietnamese word in one piece. */
+@font-face {
+  font-family: 'Big Shoulders CV';
+  src: url(/fonts/big-shoulders-700-cv.woff2) format('woff2');
+  font-weight: 700;
+}
+@font-face {
+  font-family: 'Big Shoulders CV';
+  src: url(/fonts/big-shoulders-800-cv.woff2) format('woff2');
+  font-weight: 800;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro CV';
+  src: url(/fonts/be-vietnam-pro-400-cv.woff2) format('woff2');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro CV';
+  src: url(/fonts/be-vietnam-pro-600-cv.woff2) format('woff2');
+  font-weight: 600;
+}
 
 /* One A4 page, one column: people skim it, and job sites read it by machine. */
 :root {
   --ink: #16070f;
   --paint: #c22f12;
-  --display: 'Big Shoulders', 'Arial Narrow', Impact, sans-serif;
+  --display: 'Big Shoulders CV', 'Arial Narrow', Impact, sans-serif;
 }
 *,
 *::before,
@@ -18,7 +38,7 @@ body {
   margin: 0;
   padding: 20px 12px 60px;
   color: var(--ink);
-  font: 400 9.6pt/1.46 'Be Vietnam Pro', Arial, sans-serif;
+  font: 400 9.6pt/1.46 'Be Vietnam Pro CV', Arial, sans-serif;
 }
 h1,
 h2,

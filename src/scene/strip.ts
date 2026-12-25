@@ -1,4 +1,4 @@
-import { DataTexture, FloatType, LinearSRGBColorSpace, Matrix4, Mesh, OrthographicCamera, PlaneGeometry, RedFormat, Scene, Vector3, WebGLRenderer } from 'three';
+import { Color, DataTexture, FloatType, LinearSRGBColorSpace, Matrix4, Mesh, OrthographicCamera, PlaneGeometry, RedFormat, Scene, Vector3, WebGLRenderer } from 'three';
 import { gem, penguin, stones, wallPicture, type V3 } from './figures';
 import { Maze, type Cell } from './maze';
 import * as glsl from './shaders';
@@ -13,8 +13,9 @@ const LEAN = 0.62;
  * The penguin finds its way from job to job and is always about as far as the visitor has read.
  */
 export async function createStrip(host: HTMLElement, marks: () => number[], view: { still?: boolean; cols: number; onReach?: (index: number) => void; onMove?: (y: number) => void }) {
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: view.still });
+  const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: view.still });
   renderer.outputColorSpace = LinearSRGBColorSpace;
+  renderer.setClearColor(new Color(12 / 255, 23 / 255, 27 / 255));
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
   host.append(canvas);
@@ -38,7 +39,7 @@ export async function createStrip(host: HTMLElement, marks: () => number[], view
   const lean = new Matrix4();
   let scene = new Scene();
   let maze: Maze;
-  let gems: { mesh: Mesh; shine: Mesh; cell: Cell; held: number }[] = [];
+  let gems: { mesh: Mesh; shine: Mesh; cell: Cell; held: number; s: number }[] = [];
   let path: { x: number; z: number; s: number }[] = [];
   let cell = 44;
   const size = { w: 0, h: 0 };
@@ -68,18 +69,19 @@ export async function createStrip(host: HTMLElement, marks: () => number[], view
       const shine = board(1.7, [0.05, 0.46, 0.27]);
       shine.renderOrder = 4;
       scene.add(mesh, shine);
-      return { mesh, shine, cell: at, held: held[i] ?? 0 };
+      return { mesh, shine, cell: at, held: held[i] ?? 0, s: 0 };
     });
     path = [];
     let from: Cell = [view.cols >> 1, 0];
     let s = 0;
-    for (const to of [...gems.map((g) => g.cell), [view.cols >> 1, rows - 1] as Cell]) {
+    for (const [i, to] of [...gems.map((g) => g.cell), [view.cols >> 1, rows - 1] as Cell].entries()) {
       for (const [c, r] of maze.path(from, to).slice(path.length ? 1 : 0)) {
         const last = path[path.length - 1];
         if (last) s += Math.hypot(c + 0.5 - last.x, r + 0.5 - last.z);
         path.push({ x: c + 0.5, z: r + 0.5, s });
       }
       from = to;
+      if (gems[i]) gems[i].s = s;
     }
 
     Object.assign(camera, { left: -w / cell / 2, right: w / cell / 2, top: h / cell / 2, bottom: -h / cell / 2, near: 1, far: 80 });
@@ -139,7 +141,7 @@ export async function createStrip(host: HTMLElement, marks: () => number[], view
     lampAt(0, wick.x, wick.y, wick.z - 2, 6.4, [3.1 * flicker, 1.42 * flicker, 0.44 * flicker], 1);
     for (const m of lantern) m.position.copy(wick);
     gems.slice(0, LAMPS - 1).forEach((g, i) => {
-      if (!g.held && done > 0.4 && Math.hypot(p.x - g.cell[0] - 0.5, p.z - g.cell[1] - 0.5) < 0.5) {
+      if (!g.held && done > g.s - 0.4) {
         g.held = 1e-3;
         view.onReach?.(i);
       }

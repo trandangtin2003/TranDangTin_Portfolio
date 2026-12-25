@@ -15,11 +15,11 @@ const four = () => Array.from({ length: glsl.LAMPS }, () => new Vector4());
 /** What every shader here can ask for. */
 export const commonUniforms = () => ({
   uRays: { value: null as Texture | null }, uWalls: { value: null as Texture | null }, uLp: { value: four() }, uLc: { value: four() }, uLd: { value: four() },
-  uLens: { value: new Vector3() }, uT: { value: 0 }, uTaps: { value: 2 }, uRes: { value: new Vector2(1, 1) }, uGrain: { value: 1 }, uVignette: { value: 0.55 }, uFog: { value: 1 },
+  uLens: { value: new Vector3() }, uT: { value: 0 }, uTaps: { value: 2 }, uRes: { value: new Vector2(1, 1) }, uGrain: { value: 1 }, uVignette: { value: 0.55 }, uFog: { value: 1 }, uWarm: { value: 1 },
 });
 export const stageUniforms = () => ({
   uMask: { value: null as Texture | null }, uFrame: { value: new Vector2(1, 1) }, uBarA: { value: new Vector3() }, uBarB: { value: new Vector3() }, uPaint: { value: new Color(0.87, 0.056, 0.013) },
-  uFire: { value: new Vector2() }, uAlarm: { value: new Vector2() }, uPower: { value: 1 }, uGround: { value: 0 }, uSink: { value: 2.1 }, uRoof: { value: new Vector2(1e3, 1) }, uA: { value: null as Texture | null }, uN: { value: null as Texture | null },
+  uFire: { value: new Vector2() }, uAlarm: { value: new Vector2() }, uPower: { value: 1 }, uGround: { value: 0 }, uSink: { value: 2.1 }, uRoof: { value: new Vector2(1e3, 1) }, uSet: { value: 1 }, uThick: { value: 0.2 }, uMe: { value: new Vector4(1, 1, 1, 0) }, uA: { value: null as Texture | null }, uN: { value: null as Texture | null }, uH: { value: null as Texture | null }, uE: { value: null as Texture | null },
 });
 
 export type MaterialOptions = { stage?: boolean; own?: Uniforms; colors?: boolean; many?: boolean; clear?: boolean; add?: boolean; over?: boolean };
@@ -31,7 +31,7 @@ export const painter = (common: Uniforms, set: Uniforms) => (fragmentShader: str
     vertexShader: `precision highp float;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix, modelViewMatrix; in vec3 position, normal, color; in vec2 uv; in mat4 instanceMatrix;
 ${o.stage ? glsl.stageVertex : glsl.vertex}`,
-    fragmentShader: `precision highp float; precision highp int; uniform vec3 cameraPosition;\n${fragmentShader}`,
+    fragmentShader: `precision highp float; precision highp int; precision highp sampler2D; uniform vec3 cameraPosition;\n${fragmentShader}`,
     transparent: !!o.clear,
     depthWrite: !o.clear,
     depthTest: !o.over,
@@ -164,7 +164,8 @@ export class Lamp {
     const [dx, dy] = [Math.cos(t) * length * 0.5, Math.sin(t) * length * 0.5];
     this.set.uBarA.value.set(cx - dx, cy - dy, z + 0.3);
     this.set.uBarB.value.set(cx + dx, cy + dy, z + 0.3);
-    const [nx, ny] = [-Math.sin(t) * thick * 0.5, Math.cos(t) * thick * 0.5];
+    this.set.uThick.value = thick;
+    const [nx, ny] = [-Math.sin(t) * thick * 0.46, Math.cos(t) * thick * 0.46];
     const quad = (g: BufferGeometry, p: number[]) => {
       g.setAttribute('position', new BufferAttribute(new Float32Array([p[0], p[1], z, p[2], p[3], z, p[4], p[5], z, p[0], p[1], z, p[4], p[5], z, p[6], p[7], z]), 3));
       g.setAttribute('normal', new BufferAttribute(new Float32Array(18).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));

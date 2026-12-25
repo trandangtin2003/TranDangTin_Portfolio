@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { cvFile, elementHop, email, links, phone, presentation, site } from './contact';
-import { content, type Content, type Game, type Lang } from './content';
+import { content, itch, type Content, type Game, type Lang } from './content';
 
 /* ---------- small parts ---------- */
 
@@ -33,10 +33,34 @@ const icons = {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const youtube = (id: string, start?: number) => `https://www.youtube.com/watch?v=${id}${start ? `&t=${start}s` : ''}`;
+/** The two sites he worked on become links. */
+const linked = (text: string) =>
+  text.split(/((?:bstories\.beekids|bkids)\.edu\.vn)/).map((part, i) =>
+    i % 2 ? (
+      <a key={part} href={`https://${part}`}>
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
 const home = (lang: Lang) => (lang === 'vi' ? '/vi/' : '/');
 
 const Loop = ({ name, size, className, label }: { name: string; size: [number, number]; className?: string; label?: string }) => (
-  <video className={className} width={size[0]} height={size[1]} poster={`/media/${name}.webp`} muted loop playsInline preload="none" data-loop aria-label={label} aria-hidden={label ? undefined : true} tabIndex={-1}>
+  <video
+    className={className}
+    width={size[0]}
+    height={size[1]}
+    poster={`/media/${name}.webp`}
+    muted
+    loop
+    playsInline
+    preload="none"
+    data-loop
+    aria-label={label}
+    aria-hidden={label ? undefined : true}
+    tabIndex={-1}
+  >
     <source src={`/media/${name}-loop.av1.mp4`} type="video/mp4; codecs=av01.0.05M.10" />
     <source src={`/media/${name}-loop.mp4`} type="video/mp4" />
   </video>
@@ -102,36 +126,54 @@ const Hero = ({ t, lang }: { t: Content; lang: Lang }) => (
       <picture>
         <source media="(max-aspect-ratio: 4/5)" srcSet="/media/hero-tall.webp" width="780" height="1688" />
         <source media="(min-aspect-ratio: 17/10)" srcSet="/media/hero-wide.webp" width="1600" height="900" />
-        <img src="/media/hero.webp" width="1600" height="1000" fetchPriority="high" alt={lang === 'vi' ? 'Trần Đăng Tín đứng thành chữ Í giữa chữ T và chữ N khổng lồ màu đỏ, chiếc đèn trên đầu là dấu sắc' : 'Trần Đăng Tín stands as the letter Í between a giant red T and N. The lamp above his head is the accent.'} />
+        <img
+          src="/media/hero.webp"
+          width="1600"
+          height="1000"
+          fetchPriority="high"
+          alt={
+            lang === 'vi'
+              ? 'Trần Đăng Tín đứng thành chữ Í giữa chữ T và chữ N khổng lồ màu đỏ, chiếc đèn trên đầu là dấu sắc'
+              : 'Trần Đăng Tín stands as the letter Í between a giant red T and N. The lamp above his head is the accent.'
+          }
+        />
       </picture>
     </div>
     <div className="shade" aria-hidden="true" />
     <div className="hero-foot">
-    <div className="who">
-      <h1 lang="vi">Trần Đăng Tín</h1>
-      <p className="role" lang="en">
-        {t.hero.role}
-      </p>
-      <p className="say">
-        {t.hero.text[0]} <span className="wide">{t.hero.text[1]}</span>
-      </p>
-      <p className="open">
-        <span>{t.hero.open}</span>
-        <span>{t.hero.place}</span>
-      </p>
-      <div className="go">
-        <a className="button" href={cvFile[lang]} download>
-          <Icon d={icons.down} />
-          {t.hero.cv}
-        </a>
-        <a className="button line" href="#games" data-watch>
-          <Icon d={icons.play} />
-          {t.hero.watch}
-        </a>
+      <div className="who">
+        <h1 lang="vi">Trần Đăng Tín</h1>
+        <p className="role" lang="en">
+          {t.hero.role}
+        </p>
+        <p className="say">
+          <span className="wide">{t.hero.text}</span>
+          {/* phones: the same facts in fewer words */}
+          <span className="brief">{t.hero.brief[0]} </span>
+          <span className="brief">{t.hero.brief[1]}</span>
+        </p>
+        <p className="open">
+          <span>{t.hero.open}</span>
+          <span>
+            {t.hero.place.split(',')[0]}
+            <span className="wide">,{t.hero.place.split(',')[1]}</span>
+          </span>
+        </p>
+        <div className="go">
+          <a className="button" href={cvFile[lang]} download>
+            <Icon d={icons.down} />
+            {t.hero.cv}
+          </a>
+          <a className="button line" href="#games" data-watch>
+            <Icon d={icons.play} />
+            {t.hero.watch}
+          </a>
+        </div>
       </div>
     </div>
     <div className="live needs-3d" data-live>
       <p className="live-title">{t.play.title}</p>
+      <p>{t.play.about}</p>
       <p className="with-mouse">
         {t.play.click} {t.play.lens}
       </p>
@@ -148,8 +190,20 @@ const Hero = ({ t, lang }: { t: Content; lang: Lang }) => (
         <Motion t={t} />
       </div>
     </div>
-    </div>
-    <div className="hud" data-hud hidden data-caught={t.play.caught} data-gate={t.play.gate} data-won={t.play.won} data-again={t.play.again} data-keys={t.play.keys} data-seconds={t.play.seconds} data-best={t.play.best}>
+    <div
+      className="hud"
+      data-hud
+      hidden
+      data-caught={t.play.caught}
+      data-bumped={t.play.bumped}
+      data-gate={t.play.gate}
+      data-won={t.play.won}
+      data-again={t.play.again}
+      data-keys={t.play.keys}
+      data-tap={t.play.tap}
+      data-seconds={t.play.seconds}
+      data-best={t.play.best}
+    >
       <p className="gems">
         <span className="sr">{t.play.gems}</span>
         {[0, 1, 2].map((i) => (
@@ -168,17 +222,11 @@ const Hero = ({ t, lang }: { t: Content; lang: Lang }) => (
   </section>
 );
 
-const Hop = ({ t }: { t: Content }) => (
-  <figure className="hop">
-    <div className="phone">
-      <canvas className="spill" width="18" height="30" data-spill aria-hidden="true" />
-      <Loop name="element-hop" size={[588, 984]} label="Element Hop" />
-    </div>
-    <figcaption>
-      <p>{t.jobs.hop.text}</p>
-      <a href={youtube(elementHop)}>{t.jobs.hop.watch}</a>
-    </figcaption>
-  </figure>
+const Hop = () => (
+  <div className="hop">
+    <canvas className="spill" width="18" height="30" data-spill aria-hidden="true" />
+    <Loop name="element-hop" size={[588, 984]} label="Element Hop" />
+  </div>
 );
 
 const Experience = ({ t }: { t: Content }) => (
@@ -201,13 +249,23 @@ const Experience = ({ t }: { t: Content }) => (
             {job.text.length > 1 ? (
               <ul>
                 {job.text.map((line) => (
-                  <li key={line}>{line}</li>
+                  <li key={line}>{linked(line)}</li>
                 ))}
               </ul>
             ) : (
               job.text.map((line) => <p key={line}>{line}</p>)
             )}
-            {job.studio === 'DoubleD Studio' && <Hop t={t} />}
+            {job.studio === 'DoubleD Studio' && (
+              <>
+                <p className="hop-link">
+                  <a href={youtube(elementHop)}>
+                    <Icon d={icons.play} />
+                    {t.jobs.hop}
+                  </a>
+                </p>
+                <Hop />
+              </>
+            )}
           </div>
         </li>
       ))}
@@ -217,8 +275,9 @@ const Experience = ({ t }: { t: Content }) => (
 
 const Fact = ({ t, game, on }: { t: Content; game: Game; on: boolean }) => (
   <div className={on ? 'fact is-on' : 'fact'} data-fact={game.id}>
-    <p>
-      <b>{game.kind}.</b> {game.text}
+    <h3>{game.name}</h3>
+    <p className="fact-text">
+      <b>{game.kind}</b> {game.text}
     </p>
     <p className="fact-links">
       {game.play && (
@@ -227,25 +286,30 @@ const Fact = ({ t, game, on }: { t: Content; game: Game; on: boolean }) => (
           {t.games.play}
         </a>
       )}
-      <a className="button small line" href={game.code}>
-        <Icon d={icons.code} />
-        {t.games.code}
-        <span className="sr"> {game.name}</span>
+      <a className="button small line" href={game.code ?? game.video}>
+        <Icon d={game.code ? icons.code : icons.play} />
+        {game.code ? t.games.code : t.games.video}
+        <span className="sr">, {game.name}</span>
       </a>
     </p>
   </div>
 );
+
+/** How long he talks about a game: from its chapter to the next one, or to the end of the video at 6:53. */
+const length = (start: number) => Math.min(413, ...content.en.games.list.map((g) => g.start).filter((s) => s > start)) - start;
 
 const Games = ({ t }: { t: Content }) => (
   <section className="games" id="games" data-games data-video={presentation} data-close={t.games.close}>
     <canvas className="spill" width="48" height="27" data-spill aria-hidden="true" />
     <div className="games-head">
       <h2>{t.games.title}</h2>
-      <p>{t.games.text}</p>
+      <p>
+        {t.games.text} <a href={itch}>{t.games.tryIt}</a>
+      </p>
     </div>
     <div className="screen" data-screen>
       {t.games.list.map((g, i) => (
-        <Loop key={g.id} name={g.id} size={g.id === 'mam-mouse-maze' ? [960, 436] : g.id === 'trust-maze' ? [1280, 698] : [960, 540]} className={i ? 'show' : 'show is-on'} />
+        <Loop key={g.id} name={g.id} size={g.id === 'mam-mouse-maze' ? [1248, 702] : g.id === 'trust-maze' ? [1280, 698] : [960, 540]} className={i ? 'show' : 'show is-on'} />
       ))}
       <a className="button watch" href={youtube(presentation)} data-watch>
         <Icon d={icons.play} />
@@ -261,7 +325,7 @@ const Games = ({ t }: { t: Content }) => (
             <span className="reel-pitch">{g.pitch}</span>
             <span className="reel-time">
               <Icon d={icons.play} />
-              {clock(g.start)}
+              {clock(length(g.start))}
             </span>
           </a>
         </li>
@@ -269,7 +333,7 @@ const Games = ({ t }: { t: Content }) => (
     </ol>
     <div className="facts">
       {t.games.list.map((g, i) => (
-        <Fact key={g.id} t={t} game={g} on={!i} />
+        <Fact key={g.id} t={t} game={g} on={i === 0} />
       ))}
     </div>
   </section>
@@ -305,6 +369,9 @@ const Skills = ({ t }: { t: Content }) => (
 
 const About = ({ t }: { t: Content }) => (
   <section className="about" id="about">
+    <div className="about-picture" aria-hidden="true">
+      <img src="/media/about.webp" width="1500" height="900" alt="" loading="lazy" />
+    </div>
     <div className="about-text">
       <h2>{t.about.title}</h2>
       <p>{t.about.text}</p>
@@ -412,32 +479,39 @@ const Cv = ({ t, lang }: { t: Content; lang: Lang }) => {
             <a href={`mailto:${email}`}>{email}</a>
             <a href={`tel:${phone.call}`}>{phone[lang]}</a>
             <span>{t.hero.place}</span>
+            <a href={links.gitlab}>{short(links.gitlab)}</a>
           </p>
           <p className="cv-links">
             <a href={site + home(lang)}>
               {t.cv.site}: {short(site)}
             </a>
-            <a href={links.linkedin}>LinkedIn</a>
-            <a href={links.gitlab}>{short(links.gitlab)}</a>
+            <a href={links.linkedin}>{short(links.linkedin)}</a>
           </p>
         </header>
         <p className="cv-summary">{t.cv.summary}</p>
         <section>
           <h2>{t.cv.jobs}</h2>
           {t.jobs.list
-            .filter((j) => !j.quiet)
+            .filter((j) => !j.study)
             .map((j) => (
               <article key={j.studio}>
                 <h3>
-                  {j.role}, {j.studio === 'Freelance' ? 'Freelance' : j.studio}
-                  {j.tools && <small>{j.tools}</small>}
+                  {j.quiet ? j.studio : `${j.role}, ${j.studio}`}
+                  <small>{j.quiet ? j.role : j.tools}</small>
                 </h3>
                 <p className="cv-when">{j.when}</p>
                 {j.text.length > 0 && (
                   <ul>
                     {j.text.map((line) => (
-                      <li key={line}>{line}</li>
+                      <li key={line}>{linked(line)}</li>
                     ))}
+                    {j.studio === 'DoubleD Studio' && (
+                      <li>
+                        <a href={youtube(elementHop)}>
+                          {t.jobs.hop}: youtu.be/{elementHop}
+                        </a>
+                      </li>
+                    )}
                   </ul>
                 )}
               </article>
@@ -447,7 +521,7 @@ const Cv = ({ t, lang }: { t: Content; lang: Lang }) => {
           <h2>{t.cv.games}</h2>
           {t.games.list.map((g) => (
             <p key={g.id} className="cv-game">
-              <b>{g.name}</b>, {g.kind.charAt(0).toLowerCase() + g.kind.slice(1)}. {g.text}
+              <b>{g.name}.</b> {g.kind} {g.text} {g.play && <a href={itch}>{short(itch)}</a>}
             </p>
           ))}
           <p className="cv-game">

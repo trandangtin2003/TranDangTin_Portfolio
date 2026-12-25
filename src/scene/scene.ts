@@ -1,6 +1,30 @@
 import {
-  BufferAttribute, BufferGeometry, Color, DataTexture, DynamicDrawUsage, FloatType, Group, LinearMipmapLinearFilter, LinearSRGBColorSpace, LineSegments, Mesh, NoColorSpace, Object3D,
-  PerspectiveCamera, Plane, PlaneGeometry, Raycaster, RedFormat, Scene, Texture, TorusGeometry, Vector2, Vector3, WebGLRenderer,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DataTexture,
+  DynamicDrawUsage,
+  FloatType,
+  Group,
+  LinearMipmapLinearFilter,
+  LinearSRGBColorSpace,
+  LineSegments,
+  Mesh,
+  NoColorSpace,
+  Object3D,
+  OrthographicCamera,
+  PerspectiveCamera,
+  Plane,
+  PlaneGeometry,
+  Raycaster,
+  RedFormat,
+  Scene,
+  Texture,
+  TorusGeometry,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  WebGLRenderTarget,
 } from 'three';
 import { gem, part, penguin, rat, stones, wallPicture, type V3 } from './figures';
 import { COLS, CONE, Game, ROWS, SIGHT, type Cell, type GameEvent } from './maze';
@@ -21,7 +45,7 @@ export type View = {
   onFrame?: (info: { labels: { x: number; y: number; on: boolean; key: string }[]; game: Game }) => void;
 };
 
-export async function createScene(host: HTMLElement, files: { face: string; normals: string }, view: View = {}) {
+export async function createScene(host: HTMLElement, files: { face: string; normals: string; heights: string }, view: View = {}) {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: view.still });
   renderer.outputColorSpace = LinearSRGBColorSpace;
   renderer.setClearColor(new Color(12 / 255, 23 / 255, 27 / 255));
@@ -36,7 +60,7 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
       image.onerror = fail;
       image.src = src;
     });
-  const [faceImage, normalImage] = await Promise.all([load(files.face), load(files.normals)]);
+  const [faceImage, normalImage, heightImage] = await Promise.all([load(files.face), load(files.normals), load(files.heights)]);
   const picture = (image: HTMLImageElement) => {
     const t = new Texture(image);
     t.colorSpace = NoColorSpace;
@@ -58,6 +82,7 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
   const S = stageUniforms();
   S.uA.value = picture(faceImage);
   S.uN.value = picture(normalImage);
+  S.uH.value = picture(heightImage);
   const material = painter(U, S);
 
   const scene = new Scene();
@@ -98,7 +123,12 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
   const shine = gems.map(() => glow(1.7, [0.06, 0.52, 0.3]));
   const gateGlow = glow(2.4, [0.2, 0.42, 0.62]);
 
-  const mists = ([[0.35, -7.2, 3.4, 0.5, false], [-0.06, -4.9, 2.2, 1.35, true]] as const).map(([y, z, h, k, top]) => {
+  const mists = (
+    [
+      [0.35, -7.2, 3.4, 0.5, false],
+      [-0.02, -4.9, 1.9, 1.0, true],
+    ] as const
+  ).map(([y, z, h, k, top]) => {
     const m = new Mesh(new PlaneGeometry(40, h), material(glsl.mist(top, k), { clear: true, over: top }));
     m.position.set(0, y, z);
     m.renderOrder = top ? 3 : 2;
@@ -128,7 +158,18 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
   };
   const capsule = (x: number, z: number, r: number, h: number) => {
     const c: V3 = [0.45, 1, 0.5];
-    for (const y of [0, h / 2, h]) for (let i = 0; i < 24; i++) seg(x + Math.cos((i / 24) * 6.2832) * r, y, z + Math.sin((i / 24) * 6.2832) * r, x + Math.cos(((i + 1) / 24) * 6.2832) * r, y, z + Math.sin(((i + 1) / 24) * 6.2832) * r, c, false);
+    for (const y of [0, h / 2, h])
+      for (let i = 0; i < 24; i++)
+        seg(
+          x + Math.cos((i / 24) * 6.2832) * r,
+          y,
+          z + Math.sin((i / 24) * 6.2832) * r,
+          x + Math.cos(((i + 1) / 24) * 6.2832) * r,
+          y,
+          z + Math.sin(((i + 1) / 24) * 6.2832) * r,
+          c,
+          false,
+        );
     for (let i = 0; i < 4; i++) seg(x + Math.cos(i * Q) * r, 0, z + Math.sin(i * Q) * r, x + Math.cos(i * Q) * r, h, z + Math.sin(i * Q) * r, c, false);
   };
   const drawLines = () => {
@@ -169,6 +210,12 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
   const backMaterial = material(glsl.backdrop, { stage: true });
   const haloMaterial = material(glsl.halo, { stage: true, clear: true, add: true, over: true });
   const lamp = new Lamp(material, S);
+  /* the shadows on his face, small and soft, drawn before the picture */
+  const eclipse = new WebGLRenderTarget(200, 226, { depthBuffer: false });
+  const eclipseScene = new Scene();
+  eclipseScene.add(new Mesh(new PlaneGeometry(1, 1), material(glsl.eclipse, { stage: true, over: true })));
+  const eclipseCamera = new OrthographicCamera(-0.5, 0.5, 0.5, -0.5, -1, 1);
+  S.uE.value = eclipse.texture;
   let frame = { w: 1, h: 1, tall: false };
 
   const buildStage = () => {
@@ -179,28 +226,44 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
     const { w, h, tall } = frame;
     const top = tall ? 0.7 * h : 0.6 * h;
     const height = tall ? 0.74 * h : 1.06 * h;
-    const T: Box = tall ? { x: -0.975 * w, y: top, w: 0.60 * w, h: height, stem: 0.24 * w, bar: 0.12 * h } : { x: -0.945 * w, y: top, w: 0.745 * w, h: height, stem: 0.27 * w, bar: 0.32 * h };
+    const T: Box = tall
+      ? { x: -0.975 * w, y: top, w: 0.6 * w, h: height, stem: 0.24 * w, bar: 0.12 * h }
+      : { x: -0.945 * w, y: top, w: 0.745 * w, h: height, stem: 0.27 * w, bar: 0.32 * h };
     const N: Box = tall ? { x: 0.385 * w, y: top, w: 0.59 * w, h: height, stem: 0.2 * w } : { x: 0.205 * w, y: top, w: 0.745 * w, h: height, stem: 0.245 * w };
     const outlines = [letterT(T), letterN(N)];
     for (const shape of outlines) stage.add(new Mesh(raise(shape, 1.5), letterMaterial));
     stage.add(new Mesh(new PlaneGeometry(w * 2.6, h * 2.6).translate(0, 0, -WALL), backMaterial));
 
     /* him: the letter Í, hair level with the letters */
-    const tallness = tall ? 0.82 * h : 1.27 * h;
+    const tallness = tall ? 0.76 * h : 1.1 * h;
     const wide = (tallness * faceImage.width) / faceImage.height;
     const headTop = top - 0.01 * h;
     const y = headTop + tallness * (38 / 860) - tallness / 2;
     const me = new Mesh(new PlaneGeometry(wide, tallness).translate(0, y, 0.9), himMaterial);
     me.renderOrder = 1;
+    /* the height map spans 255 of the 1180 pixels his picture is tall */
+    S.uMe.value.set(wide, tallness, (tallness * 255) / 1180, y);
     stage.add(me);
 
+    /* the wall runs into the dark ceiling, evenly, so the menu can be read; the lamp is not touched by it */
+    S.uRoof.value.set(1.124 * h, 0.444 * h);
     S.uFrame.value.set(w * 1.25, h * 1.25);
     S.uMask.value?.dispose();
     S.uMask.value = shadowMask(outlines, S.uFrame.value, { image: faceImage, x: -wide / 2, y: y + tallness / 2, w: wide, h: tallness });
 
     /* the accent */
-    lamp.place = tall ? { x: -0.03 * w, y: 0.806 * h, length: 0.38 * w, thick: 0.074 * w, tilt: 0.56, top: h * 1.3 } : { x: -0.035 * w, y: 0.782 * h, length: 0.24 * w, thick: 0.046 * w, tilt: 0.56, top: h * 1.3 };
-    const cover = new Mesh(new PlaneGeometry(w * 2.6, h * 2.6).translate(0, 0, 1.2), haloMaterial);
+    lamp.place = tall
+      ? { x: -0.03 * w, y: 0.806 * h, length: 0.38 * w, thick: 0.074 * w, tilt: 0.56, top: h * 1.3 }
+      : {
+          /* on a small laptop the menu is closer to the middle, so the lamp makes room */
+          x: (-0.035 - Math.max(0, 1180 - host.clientWidth) * 0.00026) * w,
+          y: 0.782 * h,
+          length: Math.min(0.24 * w, 0.4 * h),
+          thick: Math.min(0.046 * w, 0.077 * h),
+          tilt: 0.56,
+          top: h * 1.3,
+        };
+    const cover = new Mesh(new PlaneGeometry(w * 2.6, h * 2.6).translate(0, 0, 1.5), haloMaterial);
     cover.renderOrder = 2;
     stage.add(lamp.tube, lamp.cable, cover);
   };
@@ -222,8 +285,14 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
     size.h = h;
     const tall = w / h < 0.8;
     poses = tall
-      ? [{ h: 9.4, z: 9.9, pitch: 0.602, fov: 46 }, { h: 9.8, z: 8.2, pitch: 0.8, fov: 46 }]
-      : [{ h: 8.6, z: 10.2, pitch: 0.408, fov: 32 }, { h: 9.8, z: 9.0, pitch: 0.70, fov: 32 }];
+      ? [
+          { h: 9.4, z: 9.9, pitch: 0.602, fov: 46 },
+          { h: 9.8, z: 8.2, pitch: 0.8, fov: 46 },
+        ]
+      : [
+          { h: 8.6, z: 10.2, pitch: 0.408, fov: 32 },
+          { h: 9.8, z: 9.0, pitch: 0.7, fov: 32 },
+        ];
     ceiling = Math.min(devicePixelRatio || 1, tall ? 1.75 : 2);
     ratio = Math.min(ratio || ceiling, ceiling);
     if (!view.still) ratio = ceiling;
@@ -252,6 +321,8 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     stage.position.y = k * frame.h * 0.42;
+    /* whoever plays gets the dark: the lamp and the red set go out, the lantern stays */
+    U.uWarm.value = S.uSet.value = Math.max(0, 1 - k * 1.5);
     const edge = at.set(camX, 0.4, Z0).project(camera).y * frame.h;
     S.uGround.value = edge - stage.position.y + (frame.tall ? 0.03 : 0.02) * frame.h;
     for (const m of [...boards, ...mists]) m.quaternion.copy(camera.quaternion);
@@ -269,7 +340,7 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
     const gz = clamp(p.z - Z0, 0.02, ROWS - 0.02);
     for (let j = 0; j < RAYS; j++) rays[i * RAYS + j] = maze.ray(gx, gz, ((j + 0.5) / RAYS) * Math.PI * 2, reach);
   };
-  const toStage = (p: Vector3) => (at.copy(p).project(camera).x * frame.w);
+  const toStage = (p: Vector3) => at.copy(p).project(camera).x * frame.w;
   let clock = 0;
   let gateSize = 0;
   const gemPlace = game.artifacts.map(() => new Vector3());
@@ -353,6 +424,9 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
   const draw = () => {
     lines.visible = lens.r > 0;
     if (lines.visible) drawLines();
+    renderer.setRenderTarget(eclipse);
+    renderer.render(eclipseScene, eclipseCamera);
+    renderer.setRenderTarget(null);
     renderer.render(scene, camera);
     if (!view.onFrame) return;
     const spot = (o: Object3D, y: number, key: string) => {
@@ -409,6 +483,9 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
     cancelAnimationFrame(handle);
   };
 
+  /* the first picture of the page shows second 2.6: go on from there */
+  if (!view.still) for (let i = 0; i < 156; i++) game.step(1 / 60);
+  game.events.length = 0;
   resize();
   placeCamera(0);
   pose(0);
@@ -443,7 +520,18 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
     },
     paint: S.uPaint.value,
     /** for stills and tests: run the game to a second and draw it once */
-    still(seconds: number, options: { play?: boolean; swing?: number; lens?: [number, number, number]; ratio?: number; grain?: number } = {}) {
+    still(
+      seconds: number,
+      options: {
+        play?: boolean;
+        swing?: number;
+        lens?: [number, number, number];
+        ratio?: number;
+        grain?: number;
+        camera?: [x: number, y: number, z: number, down: number, angle: number];
+        maze?: boolean;
+      } = {},
+    ) {
       stop();
       ratio = options.ratio ?? ratio;
       U.uGrain.value = options.grain ?? 1;
@@ -451,6 +539,17 @@ export async function createScene(host: HTMLElement, files: { face: string; norm
       for (let i = 0; i < seconds * 60; i++) game.step(1 / 60);
       near = options.play ? 1 : 0;
       placeCamera(0);
+      if (options.maze === false) for (const o of scene.children) o.visible = o === camera;
+      if (options.camera) {
+        const [x, y, z, down, angle] = options.camera;
+        camera.position.set(x, y, z);
+        camera.rotation.x = -down;
+        camera.fov = angle;
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        for (const m of boards) m.quaternion.copy(camera.quaternion);
+        for (const m of mists) m.visible = false;
+      }
       gemPlace.forEach((p, i) => p.set(X0 + game.artifacts[i].cell[0] + 0.5, 0.46, Z0 + game.artifacts[i].cell[1] + 0.5));
       for (let i = 0; i < 90; i++) pose(1 / 60);
       lamp.angle = options.swing ?? 0;
