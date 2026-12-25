@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://tran-dang-tin-portfolio.vercel.app/</loc></url>
-  <url><loc>https://tran-dang-tin-portfolio.vercel.app/cv/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://tran-dang-tin-portfolio.vercel.app/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tran-dang-tin-portfolio.vercel.app/"/>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://tran-dang-tin-portfolio.vercel.app/vi/"/>
+  </url>
+  <url>
+    <loc>https://tran-dang-tin-portfolio.vercel.app/vi/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tran-dang-tin-portfolio.vercel.app/"/>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://tran-dang-tin-portfolio.vercel.app/vi/"/>
+  </url>
+  <url>
+    <loc>https://tran-dang-tin-portfolio.vercel.app/cv/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tran-dang-tin-portfolio.vercel.app/cv/"/>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://tran-dang-tin-portfolio.vercel.app/vi/cv/"/>
+  </url>
+  <url>
+    <loc>https://tran-dang-tin-portfolio.vercel.app/vi/cv/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tran-dang-tin-portfolio.vercel.app/cv/"/>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://tran-dang-tin-portfolio.vercel.app/vi/cv/"/>
+  </url>
 </urlset>

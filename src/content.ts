@@ -1,355 +1,427 @@
 /**
- * The text of the site and the CV. Edit this file, push, and Vercel publishes the change.
- * Captions, buttons and picture descriptions are in pages.tsx.
- * Email address and personal links are in contact.ts.
+ * Every word on the site and in the CV, in English and Vietnamese.
+ * Edit this file, push, and Vercel publishes the change. Email, phone and links are in contact.ts.
  */
+export type Lang = 'en' | 'vi';
 
-export const site = {
-  url: 'https://tran-dang-tin-portfolio.vercel.app',
-  name: 'Tran Dang Tin',
-  title: 'Tran Dang Tin (Dang), Unity game developer in Vietnam',
-  description:
-    'Unity game developer in Da Nang, Vietnam. Watch the games I built, play one in your browser, and see how a 14-milestone client project went. Open to freelance projects and studio roles.',
-};
-
-export const hero = {
-  title: ['One developer.', 'The whole game.'],
-  intro:
-    "I'm Dang, a Unity game developer in Da\u00a0Nang, Vietnam. I take games from first idea to release build, for mobile, PC and web.",
-  open: 'Making Unity games since 2023. Open to freelance projects and studio roles.',
-  review: { quote: 'Fast and adaptable.', by: 'Client, after 14 milestones' },
-};
-
-/**
- * Labels sit on top of the gameplay and say what I built.
- * Positions are percentages of the video frame, times are seconds in the loop.
- * Second 0 of each loop is its still picture, so nothing jumps when it starts to play.
- */
-export type Label = {
-  text: string;
-  /** Where the label sits, and the point in the game it is about. */
-  at: [x: number, y: number];
-  to?: [x: number, y: number];
-  /** Which edge of the label sits on `at`. */
-  align?: 'left' | 'right';
-  /** The label lights up at these moments. */
-  lit?: [from: number, to: number][];
-  /** The label is only there at these moments. */
-  during?: [from: number, to: number][];
-  /** Too much for a phone screen. */
-  wide?: boolean;
-};
-
-export const elementHop = {
-  name: 'Element Hop',
-  line: 'Guide a leopard over lava, water and grass. Tap left to switch its element, tap right to jump.',
-  text: 'A 3D runner for phones. I did everything on it except the art: game design, all the programming and all the audio.',
-  built: [
-    ['Runner', 'Movement, jump, double jump, pickups and three elements to switch between.'],
-    ['Levels', 'Lava, water and grass tiles, a level map and star ratings.'],
-    ['Everything around it', 'Tutorial, menus, sound settings, win and lose screens.'],
-  ],
-  facts: 'Unity and C#. Mobile. Built in 2026 for DoubleD Studio, which made the art and owns the game.',
-  credit: 'Element Hop. Design, code and audio by me, art by DoubleD Studio',
-  video: { id: 'K7jHdl69-60', length: '1:23, no sound', tall: true },
-  labels: [
-    { text: 'Movement, jump, double jump', at: [4, 19], to: [47, 30], align: 'left', lit: [[3.74, 5.73]] },
-    { text: 'Pickups and level layout', at: [28, 12], to: [76, 20], align: 'left', lit: [[0.69, 1.14], [1.49, 1.94], [2.09, 2.54], [6.03, 7.28]] },
-    { text: 'Element switching', at: [10, 48], to: [47, 36], align: 'left', lit: [[0.14, 0.94], [2.84, 4.14]] },
-  ] as Label[],
-};
-
-export const contract = {
-  title: ['14 milestones in four months.', 'Every deadline met.'],
-  text: 'A client hired me to build a casual browser game from their design document. I built it alone, from the system plan to the last balance fixes, between May and September 2026.',
-  deliveries:
-    'Deliveries came with a playable browser build, a walkthrough video and a written report, so the client could check the work without opening Unity.',
-  facts: "Unity 6, C# and WebGL. The game and the client's name are private, so I can only show how the project went.",
-  quote: 'Fast and adaptable. Proficient with Generative AI use.',
-  quoteBy: 'Client review on Upwork, rated 5.0',
-  legend: 'Had a deadline. All nine were approved on time or early.',
-  note: 'The dates show when the client approved each step. After the final build I stayed for three more milestones, until the last one was approved.',
-  milestones: [
-    { name: 'System plan', approved: 'Jun 6', due: true },
-    { name: 'Overview and editor', approved: 'Jun 15', due: true },
-    { name: 'Core systems', approved: 'Jun 21', due: true },
-    { name: 'Feature design', approved: 'Jun 28', due: true },
-    { name: 'New features', approved: 'Jul 5', due: true },
-    { name: 'New missions', approved: 'Jul 11', due: true },
-    { name: 'Mini-campaign', approved: 'Jul 18', due: true },
-    { name: 'Player skills', approved: 'Jul 24', due: true },
-    { name: 'AI graphics', approved: 'Aug 8', due: false },
-    { name: 'Game fixes', approved: 'Aug 15', due: false },
-    { name: 'Final build', approved: 'Aug 23', due: true },
-    { name: 'Final fixes', approved: 'Sep 3', due: false },
-    { name: 'Mission overhaul', approved: 'Sep 13', due: false },
-    { name: 'Balance', approved: 'Sep 20', due: false },
-  ],
-};
-
-export const process = {
-  title: 'How a project runs',
-  steps: [
-    ['Scope in writing', 'I confirm in writing what you need, and send a short plan before I build anything.'],
-    ['An early playable build', 'You play a first version while changing direction is still easy.'],
-    ['Tested deliveries', 'I test before every delivery and send clear notes with it. Between deliveries you get written updates, screenshots and videos.'],
-  ],
-  ai: {
-    title: 'I use AI, and I check what it makes',
-    text: 'Programming is my main skill, and the source code of four projects on this page is public. I work with Claude Code connected to the Unity editor, and use AI tools for images, 3D models and audio. I review everything AI makes before it goes into your game.',
-  },
-};
-
-export type Video = {
-  id: string;
-  length: string;
-  /** Skips to the second where the action begins. */
-  start?: number;
-  /** Filmed upright on a phone. */
-  tall?: boolean;
+export type Job = {
+  when: string;
+  studio: string;
+  role: string;
+  tools?: string;
+  text: string[];
+  /** not a job: what he did in between */
+  quiet?: boolean;
 };
 
 export type Game = {
-  id: string;
+  id: 'level-demon' | 'mam-mouse-maze' | 'web3-quiz' | 'trust-maze';
   name: string;
-  line: string;
+  pitch: string;
+  kind: string;
   text: string;
-  built: [what: string, how: string][];
-  facts: string;
-  video: Video;
+  /** where it starts in the presentation video, in seconds */
+  start: number;
   code: string;
-  labels?: Label[];
+  play?: string;
 };
 
-export const levelDemon: Game & { onPhone: string; itch: string; embed: string; controls: string } = {
-  id: 'level-demon',
-  name: 'Level Demon',
-  line: 'A penguin, a few jumps and a lot of spikes.',
-  onPhone: 'On a computer you can play it right here.',
-  text: 'A 2D platformer inspired by Level Devil, where the level itself is out to get you. I built it alone.',
-  built: [
-    ['Traps', 'Moving platforms and flying spikes. The spikes come from an object pool, so the game reuses them instead of creating new ones.'],
-    ['Two sets of controls', 'Keyboard or touch buttons, with a switch at the top of the game.'],
-    ['Updates', 'The game checks for new content at startup and loads its win scene through Unity Addressables.'],
-  ],
-  facts: 'Unity 2021.3 and C#. Browser. Early 2025.',
-  video: { id: 'JB5ebj1z_RQ', length: '2:40' },
-  code: 'https://gitlab.com/trandangtin2003/level-demon',
-  itch: 'https://trandangtin2003.itch.io/level-demon',
-  embed: 'https://itch.io/embed-upload/13773730?color=FF86C3',
-  controls: 'Arrow keys or A and D to move. Space to jump.',
+export type Content = {
+  title: string;
+  description: string;
+  nav: { experience: string; games: string; skills: string; contact: string; label: string; skip: string };
+  hero: { role: string; text: [string, string]; open: string; place: string; cv: string; watch: string };
+  play: {
+    region: string; title: string; click: string; tap: string; lens: string; start: string; view: string; game: string; pause: string; resume: string; stop: string;
+    gems: string; seconds: string; best: string; caught: string; gate: string; won: string; again: string; keys: string;
+  };
+  jobs: { title: string; list: Job[]; hop: { text: string; watch: string } };
+  games: { title: string; text: string; watch: string; play: string; code: string; close: string; now: string; list: Game[] };
+  skills: { title: string; daily: string; groups: { name: string; text: string; proof?: string }[]; ai: string };
+  about: { title: string; text: string; study: { title: string; school: string; course: string; grade: string }; facts: { title: string; list: [string, string][] } };
+  contact: { title: string; phone: string; cv: string };
+  credit: { text: string; source: string };
+  cv: { title: string; summary: string; skills: string; skillList: [string, string][]; jobs: string; games: string; study: string; about: string; languages: string; site: string; print: string; back: string };
 };
 
-export const trustMaze: Game = {
-  id: 'trust-maze',
-  name: 'Trust Maze',
-  line: 'One of you is the monster.',
-  text: 'An online horror maze for up to five players, with voice chat. One player hunts while the others try to survive the round. I built it alone.',
-  built: [
-    ['The monster', "The hunter holds E to become the monster, with a ten-second cooldown. Players it touches are out and watch the rest of the round from the monster's camera."],
-    ['Rooms', 'Public rooms in a list, private rooms with a code. The host sets the round length and it syncs to every player.'],
-    ['Teleport gates', 'Three gates. Press 1, 2 or 3 to choose where you come out.'],
-    ['Voice', 'Live voice chat with a mute key.'],
-  ],
-  facts: 'Unity, C#, Photon PUN 2 and Photon Voice. PC. November 2023 to January 2024.',
-  video: { id: 'teqmqQYeYOQ', length: 'from 2:06', start: 126 },
-  code: 'https://gitlab.com/trandangtin2003/trust-maze-1',
-  labels: [
-    { text: 'Teleport gates: choose 1, 2 or 3', at: [27, 24], to: [44, 13], during: [[2.57, 4.77]] },
-    { text: 'Monster ability, 10-second cooldown', at: [72, 13], to: [52, 47], during: [[0, 0.95], [5.87, 7.4]] },
-  ],
-};
+const id = { demon: 'level-demon', mam: 'mam-mouse-maze', quiz: 'web3-quiz', trust: 'trust-maze' } as const;
+const code = (repo: string) => `https://gitlab.com/trandangtin2003/${repo}`;
+const itch = 'https://trandangtin2003.itch.io/level-demon';
 
-export const mam: Game = {
-  id: 'mam-mouse-maze',
-  name: 'MAM Mouse Maze',
-  line: 'Steal a power from a Rat God and it will hunt you down.',
-  text: 'A 3D horror maze for phones. There are three powers to steal: lighting the lamps, sprinting and seeing the Rat Gods on a radar. If the Rat God you stole from catches you, you lose the power. I built the game alone and released it on Google Play. The store page is gone because my developer account there no longer exists, so watch the game here.',
-  built: [
-    ['Chase AI', 'The three Rat Gods hunt you through the maze with NavMesh pathfinding. Each state has its own animation and sound.'],
-    ['Leaderboard and ads', 'Firebase ranks the fastest runs. The radar costs one rewarded ad: skip it and the radar is taken away.'],
-    ['Performance', 'LOD and occlusion culling cut what the phone has to draw.'],
-  ],
-  facts: 'Unity 2022.3 and C#. Android. December 2024 to January 2025. The first-person controls are a ready-made asset.',
-  video: { id: 'XH4LjBaM-zY', length: 'from 10:18', start: 618 },
-  code: 'https://gitlab.com/trandangtin2003/mam-mouse-maze',
-  labels: [
-    { text: 'Radar with one dot for each Rat God', at: [50, 41], to: [50, 64] },
-    { text: 'A Rat God, chasing with NavMesh', at: [20, 24], to: [52.5, 22], during: [[0, 0.46], [3.72, 6]], wide: true },
-  ],
-};
-
-export const quiz: Game = {
-  id: 'web3-quiz',
-  name: 'Web3 quiz',
-  line: 'Players bet, a smart contract holds the pot, the winner gets paid.',
-  text: "I took Photon's official Fusion quiz sample and added the blockchain part. It is a prototype that runs on a local test network.",
-  built: [
-    ['Wallet', 'Players connect MetaMask and see their balance inside the Unity game.'],
-    ['Contract', 'A Solidity contract takes the bets and records every payout.'],
-    ['Server', 'A Node.js server calls the contract to pay the winner.'],
-  ],
-  facts: "Unity, Solidity, Hardhat, Thirdweb, Web3.js and Node.js, on top of Photon's sample. March to April 2025.",
-  video: { id: 'szGCMO7iAz4', length: '3:15' },
-  code: 'https://gitlab.com/trandangtin2003/blockchaingame-photonfusion',
-};
-
-type Job = { place: string; role: string; when: string; text: string; link?: { text: string; href: string } };
-
-export const experience: { title: string; jobs: Job[]; school: Job } = {
-  title: 'Experience',
-  jobs: [
-    {
-      place: 'Freelance',
-      role: 'Game developer',
-      when: 'May 2026 to now',
-      text: "Built a client's browser game alone in Unity: 14 milestones, every deadline met, rated 5.0.",
+const en: Content = {
+  title: 'Trần Đăng Tín, Unity Game Developer in Da Nang, Vietnam',
+  description: 'Portfolio of Trần Đăng Tín, a Unity game developer in Da Nang, Vietnam. Work experience, four personal games with a video walkthrough, skills and CV.',
+  nav: { experience: 'Experience', games: 'Games', skills: 'Skills', contact: 'Contact', label: 'Main menu', skip: 'Skip to content' },
+  hero: {
+    role: 'Unity Game Developer',
+    text: ['I program gameplay, enemy AI and multiplayer in C#, for phones and PC.', 'Since 2023 I have worked with four teams and built three games on my own.'],
+    open: 'Available for game dev roles',
+    place: 'Da Nang, Vietnam',
+    cv: 'Download CV',
+    watch: 'Watch my games, 6:53',
+  },
+  play: {
+    region: 'A small maze game that plays behind the text',
+    title: 'You can play this',
+    click: 'Click the floor and the penguin runs there. Steal three gems before the rats see you.',
+    tap: 'Tap the floor and the penguin runs there. Steal three gems before the rats see you.',
+    lens: "Move the mouse to see it like Unity's Scene view.",
+    start: 'Play',
+    view: 'Scene view',
+    game: 'Game view',
+    pause: 'Pause motion',
+    resume: 'Play motion',
+    stop: 'Stop playing',
+    gems: 'Gems',
+    seconds: 's',
+    best: 'Best',
+    caught: 'Caught. The rat took its gem back.',
+    gate: 'All three. Run to the gate!',
+    won: 'You got out.',
+    again: 'Next maze in a moment',
+    keys: 'Arrow keys or WASD also work. Esc stops.',
+  },
+  jobs: {
+    title: 'Work experience',
+    list: [
+      { when: 'May 2026 to now', studio: 'Freelance', role: 'Game Developer', text: [] },
+      {
+        when: 'Mar to Apr 2026',
+        studio: 'DoubleD Studio',
+        role: 'Game Developer, freelance',
+        tools: 'Unity, C#',
+        text: [
+          'Hybrid-casual 3D games for phones.',
+          'Element Hop, a 3D runner: game design, all programming and all audio. The studio made the art.',
+          'Player movement, character switching, enemy AI with line of sight, combat, and the in-game economy for wave modes.',
+        ],
+      },
+      {
+        when: 'Nov 2025 to May 2026',
+        studio: 'HIFIVEPLUS Technology Solutions JSC',
+        role: 'Game Developer',
+        tools: 'Cocos Creator',
+        text: [
+          'New 2D learning mini-games for Beekids (bstories.beekids.edu.vn), for children aged 4 to 10.',
+          'Upgrades and optimization of the games on bkids.edu.vn, code reviews and technical support.',
+        ],
+      },
+      {
+        when: 'Jun to Sep 2025',
+        studio: 'TNT Media & Isocial Co., Ltd',
+        role: 'Game Developer',
+        tools: 'Unity, Cocos Creator',
+        text: ['Put modules, assets and scripts together into playable builds and fixed integration bugs.'],
+      },
+      { when: 'Jul 2023 to May 2025', studio: 'Studying at VKU', role: 'I made my four personal games in these two years.', text: [], quiet: true },
+      {
+        when: 'Jan to Jun 2023',
+        studio: 'Startup Game Team',
+        role: 'Game Developer',
+        tools: 'Unity, C#, Git',
+        text: ['Puzzle mechanics, level features and asset integration for a Unity prototype, in an agile team.'],
+      },
+    ],
+    hop: { text: 'Element Hop, 2026. Design, code and audio by me. Art by DoubleD Studio, which owns the game.', watch: 'Watch on YouTube' },
+  },
+  games: {
+    title: 'Personal games',
+    text: 'I made these four by myself. In the video I walk you through each one, in English.',
+    watch: 'Watch the presentation, 6:53',
+    play: 'Play in browser',
+    code: 'Source code',
+    close: 'Close the video',
+    now: 'Playing',
+    list: [
+      {
+        id: id.demon,
+        name: 'Level Demon',
+        pitch: 'A penguin against a level full of traps',
+        kind: '2D platformer, browser, 2025',
+        text: 'Trap projectiles come from an object pool and are used again and again. Scenes load through Addressables.',
+        start: 16,
+        code: code('level-demon'),
+        play: itch,
+      },
+      {
+        id: id.mam,
+        name: 'MAM Mouse Maze',
+        pitch: 'Three Rat Gods hunt you in the dark',
+        kind: '3D horror, Android, 2024 to 2025',
+        text: 'The monsters chase you with NavMesh. Firebase leaderboard, AdMob, LOD and occlusion culling for weaker phones. It was on Google Play; the page is now closed.',
+        start: 69,
+        code: code('mam-mouse-maze'),
+      },
+      {
+        id: id.quiz,
+        name: 'Web3 Quiz',
+        pitch: 'Bet with a crypto wallet, winner takes all',
+        kind: 'Multiplayer prototype, 2025',
+        text: "Starts from Photon's Fusion quiz sample. I added the betting contract in Solidity, the MetaMask login and a Node.js server that pays the winner.",
+        start: 219,
+        code: code('blockchaingame-photonfusion'),
+      },
+      {
+        id: id.trust,
+        name: 'Trust Maze',
+        pitch: 'Up to five players, one is the monster',
+        kind: '3D online horror, PC, 2023 to 2024',
+        text: 'Photon PUN 2 keeps the players in sync, Photon Voice carries the voice chat. Public rooms, private rooms with a code.',
+        start: 277,
+        code: code('trust-maze-1'),
+      },
+    ],
+  },
+  skills: {
+    title: 'Skills',
+    daily: 'What I work with every day',
+    groups: [
+      { name: 'Gameplay and AI', text: 'NavMesh, pathfinding, state machines, line of sight, combat, game economy, UI', proof: 'DoubleD Studio, MAM Mouse Maze' },
+      { name: 'Multiplayer', text: 'Photon PUN 2, Photon Fusion, Photon Voice, rooms, real-time sync', proof: 'Trust Maze, Web3 Quiz' },
+      { name: 'Performance', text: 'Object pooling, LOD, occlusion culling, Addressables, async loading, memory', proof: 'MAM Mouse Maze, Level Demon' },
+      { name: 'Mobile', text: 'Android and iOS, Google Play release, Firebase, AdMob, in-app purchases', proof: 'MAM Mouse Maze, Element Hop' },
+      { name: 'Cocos Creator', text: 'TypeScript, JavaScript, 2D games, hot update', proof: 'HIFIVEPLUS, TNT Media & Isocial' },
+      { name: 'Web3 and backend', text: 'Solidity, Hardhat, MetaMask, Web3.js, Node.js, REST', proof: 'Web3 Quiz' },
+      { name: 'Code and tools', text: 'OOP, SOLID, design patterns, Git, Sourcetree, Blender' },
+      { name: 'Learning now', text: 'ECS, Job System and Burst, Unreal, C++, Roblox Studio, Lua' },
+    ],
+    ai: 'Programming is my main skill. I use AI tools (Claude Code with Unity, and AI for images, 3D and audio) to work faster, and I review everything they make.',
+  },
+  about: {
+    title: 'About me',
+    text: 'I studied software engineering, got my first Unity job in January 2023, and have a background in art and drawing. I want to join a studio, make high-quality games with its team, and keep getting better at it.',
+    study: {
+      title: 'Education',
+      school: 'Vietnam-Korea University of Information and Communication Technology (VKU), Da Nang',
+      course: 'Software Engineering, 2021 to 2026. Academic program completed.',
+      grade: 'GPA 3.03 / 4.0',
     },
-    {
-      place: 'DoubleD Studio',
-      role: 'Freelance game developer',
-      when: 'March to April 2026',
-      text: 'Element Hop, plus enemy AI, combat and in-game economy for hybrid-casual 3D mobile games in Unity.',
+    facts: {
+      title: 'Personal details',
+      list: [
+        ['Born', '13 March 2003'],
+        ['Gender', 'Male'],
+        ['Lives in', 'Da Nang, Vietnam (UTC+7)'],
+        ['Languages', 'Vietnamese (native), English (conversational)'],
+      ],
     },
-    {
-      place: 'HIFIVEPLUS Technology Solutions',
-      role: 'Game developer',
-      when: 'November 2025 to May 2026',
-      text: 'Built 2D educational mini-games in Cocos Creator for Bkids, a learning platform for children aged 4 to 10. Upgraded and optimized older games, and reviewed code.',
-      link: { text: 'bkids.edu.vn', href: 'https://bkids.edu.vn/' },
-    },
-    {
-      place: 'TNT Media & Isocial',
-      role: 'Game developer',
-      when: 'June to September 2025',
-      text: 'Assembled modules, assets and scripts into playable Unity and Cocos builds, and fixed the integration bugs.',
-    },
-    {
-      place: 'Startup Game Team',
-      role: 'Game developer',
-      when: 'January to June 2023',
-      text: 'Puzzle game prototype in Unity: mechanics, level features and asset integration.',
-    },
-  ],
-  school: {
-    place: 'Education',
-    role: 'Software Engineering',
-    when: '2021 to 2026',
-    text: 'Vietnam-Korea University of Information and Communication Technology, Da\u00a0Nang. Coursework completed alongside the jobs above.',
+  },
+  contact: { title: 'Need a Unity developer?', phone: 'Phone', cv: 'Download CV' },
+  credit: {
+    text: 'The light, the maze and the rats on this page run live in your browser. Built with three.js and TypeScript, with help from Claude Code.',
+    source: 'Source code of this page',
+  },
+  cv: {
+    title: 'CV of Trần Đăng Tín, Unity Game Developer',
+    summary: 'Unity developer who programs gameplay, enemy AI and multiplayer in C# for mobile and PC. Has worked with four teams since 2023 and built three games alone, one of them released on Google Play.',
+    skills: 'Skills',
+    skillList: [
+      ['Every day', 'Unity, C#, Git'],
+      ['Gameplay', 'NavMesh enemy AI, pathfinding, state machines, combat, game economy, UI, 2D and 3D'],
+      ['Multiplayer', 'Photon PUN 2, Photon Fusion, Photon Voice'],
+      ['Performance', 'Object pooling, LOD, occlusion culling, Addressables, async loading'],
+      ['Mobile', 'Android, iOS, Google Play, Firebase, AdMob'],
+      ['Code', 'OOP, SOLID, design patterns'],
+      ['Also used', 'Cocos Creator, TypeScript, JavaScript, Solidity, Node.js, Blender, AI tools'],
+      ['Learning', 'ECS, Job System, Burst, Unreal, C++, Roblox Studio'],
+    ],
+    jobs: 'Work experience',
+    games: 'Personal games',
+    study: 'Education',
+    about: 'Personal details',
+    languages: 'Languages: Vietnamese (native), English (conversational)',
+    site: 'Portfolio with videos',
+    print: 'Download PDF',
+    back: 'Back to the portfolio',
   },
 };
 
-/** Every tool is listed with the place it was used, so nothing here is just a keyword. */
-export const tools = {
-  title: 'Tools, and where I used them',
-  list: [
-    ['Unity (6, 2022, 2021) and C#', 'Every game on this page'],
-    ['Photon PUN 2 and Voice', 'Trust Maze'],
-    ['Firebase and AdMob', 'MAM Mouse Maze'],
-    ['WebGL', 'Client game, Level Demon'],
-    ['Addressables, object pooling', 'Level Demon'],
-    ['Cocos Creator', 'HIFIVEPLUS, TNT Media & Isocial'],
-    ['Solidity, Hardhat, Node.js', 'Web3 quiz'],
-    ['Claude Code with Unity MCP', 'Client game'],
-    ['Git', 'Four projects on GitLab'],
-  ],
-  also: 'I also work with TypeScript, JavaScript and Blender.',
-};
-
-export const contact = {
-  title: 'Need\u00a0a Unity developer?',
-  text: 'Hire me for a whole game, one part of it, or a role at your studio. A rough idea is enough to start.',
-  person: 'Trần Đăng Tín (Dang)',
-  where: 'Da\u00a0Nang, Vietnam, UTC+7. Vietnamese (native), English (conversational).',
-};
-
-/** The CV page (/cv/) and the PDF that is made from it. Keep it to one printed page. */
-export const cv = {
-  title: 'Tran Dang Tin, Unity game developer: CV',
-  name: 'Tran Dang Tin (Dang)',
-  role: 'Unity Game Developer',
-  where: 'Da Nang, Vietnam (UTC+7)',
-  summary:
-    "Unity developer making games since 2023, from first idea to release build. Built and released a mobile game alone, completed a 14-milestone client contract with every deadline met (rated 5.0), and made children's educational mini-games at HIFIVEPLUS. Open to studio roles and freelance projects.",
-  jobs: [
-    {
-      role: 'Freelance Game Developer',
-      place: 'via Upwork',
-      when: 'May 2026 to present',
-      did: [
-        "Built a casual browser game (Unity 6, C#, WebGL) alone from the client's design document: architecture, editor, missions, mini-campaign, player skills and balance.",
-        'Completed 14 milestones in four months and met all nine deadlines. Client rating: 5.0, “Fast and adaptable.”',
-        'Delivered playable builds with walkthrough videos and written reports.',
+const vi: Content = {
+  title: 'Trần Đăng Tín, Unity Game Developer tại Đà Nẵng',
+  description: 'Portfolio của Trần Đăng Tín, Unity Game Developer tại Đà Nẵng. Kinh nghiệm làm việc, bốn game cá nhân kèm video thuyết trình, kỹ năng và CV.',
+  nav: { experience: 'Kinh nghiệm', games: 'Game', skills: 'Kỹ năng', contact: 'Liên hệ', label: 'Menu chính', skip: 'Đến nội dung chính' },
+  hero: {
+    role: 'Unity Game Developer',
+    text: ['Mình lập trình gameplay, AI kẻ địch và multiplayer bằng C#, cho mobile và PC.', 'Từ 2023 đến nay mình đã làm việc với bốn team và tự làm ba game.'],
+    open: 'Đang tìm việc Game Developer',
+    place: 'Đà Nẵng, Việt Nam',
+    cv: 'Tải CV',
+    watch: 'Xem game mình làm, 6:53',
+  },
+  play: {
+    region: 'Một game mê cung nhỏ chạy phía sau phần chữ',
+    title: 'Cảnh này chơi được',
+    click: 'Bấm xuống sàn, chim cánh cụt sẽ chạy tới đó. Lấy đủ ba viên ngọc, đừng để chuột nhìn thấy.',
+    tap: 'Chạm xuống sàn, chim cánh cụt sẽ chạy tới đó. Lấy đủ ba viên ngọc, đừng để chuột nhìn thấy.',
+    lens: 'Rê chuột để xem cảnh này như Scene view của Unity.',
+    start: 'Chơi',
+    view: 'Scene view',
+    game: 'Game view',
+    pause: 'Dừng chuyển động',
+    resume: 'Bật chuyển động',
+    stop: 'Thôi chơi',
+    gems: 'Ngọc',
+    seconds: 'giây',
+    best: 'Nhanh nhất',
+    caught: 'Bị bắt rồi. Chuột lấy lại viên ngọc của nó.',
+    gate: 'Đủ ba viên. Chạy tới cổng!',
+    won: 'Thoát rồi!',
+    again: 'Mê cung tiếp theo sắp mở',
+    keys: 'Dùng phím mũi tên hoặc WASD cũng được. Esc để thôi.',
+  },
+  jobs: {
+    title: 'Kinh nghiệm làm việc',
+    list: [
+      { when: '05/2026 đến nay', studio: 'Freelance', role: 'Game Developer', text: [] },
+      {
+        when: '03/2026 đến 04/2026',
+        studio: 'DoubleD Studio',
+        role: 'Game Developer, freelance',
+        tools: 'Unity, C#',
+        text: [
+          'Game mobile 3D thể loại hybrid-casual.',
+          'Element Hop, game 3D runner: game design, toàn bộ lập trình và toàn bộ âm thanh. Studio làm art.',
+          'Di chuyển, đổi nhân vật, AI kẻ địch có tầm nhìn, combat và economy cho chế độ wave.',
+        ],
+      },
+      {
+        when: '11/2025 đến 05/2026',
+        studio: 'HIFIVEPLUS Technology Solutions JSC',
+        role: 'Game Developer',
+        tools: 'Cocos Creator',
+        text: [
+          'Làm mini-game học tập 2D mới cho Beekids (bstories.beekids.edu.vn), dành cho trẻ 4 đến 10 tuổi.',
+          'Nâng cấp và tối ưu các game trên bkids.edu.vn, review code, hỗ trợ kỹ thuật.',
+        ],
+      },
+      {
+        when: '06/2025 đến 09/2025',
+        studio: 'TNT Media & Isocial Co., Ltd',
+        role: 'Game Developer',
+        tools: 'Unity, Cocos Creator',
+        text: ['Ghép module, asset và script thành bản build chơi được, sửa bug tích hợp.'],
+      },
+      { when: '07/2023 đến 05/2025', studio: 'Học tại VKU', role: 'Bốn game cá nhân của mình ra đời trong hai năm này.', text: [], quiet: true },
+      {
+        when: '01/2023 đến 06/2023',
+        studio: 'Startup Game Team',
+        role: 'Game Developer',
+        tools: 'Unity, C#, Git',
+        text: ['Cơ chế giải đố, tính năng màn chơi và ghép asset cho một prototype Unity, trong team làm việc theo agile.'],
+      },
+    ],
+    hop: { text: 'Element Hop, 2026. Design, code và âm thanh do mình làm. Art và quyền sở hữu thuộc DoubleD Studio.', watch: 'Xem trên YouTube' },
+  },
+  games: {
+    title: 'Game cá nhân',
+    text: 'Bốn game này mình tự làm một mình. Trong video mình giới thiệu từng game, bằng tiếng Anh.',
+    watch: 'Xem video thuyết trình, 6:53',
+    play: 'Chơi ngay trên web',
+    code: 'Mã nguồn',
+    close: 'Đóng video',
+    now: 'Đang phát',
+    list: [
+      {
+        id: id.demon,
+        name: 'Level Demon',
+        pitch: 'Chim cánh cụt giữa màn chơi đầy bẫy',
+        kind: 'Platformer 2D, chơi trên web, 2025',
+        text: 'Đạn của bẫy lấy từ object pool và được dùng lại liên tục. Scene tải bằng Addressables.',
+        start: 16,
+        code: code('level-demon'),
+        play: itch,
+      },
+      {
+        id: id.mam,
+        name: 'MAM Mouse Maze',
+        pitch: 'Ba Thần Chuột săn bạn trong bóng tối',
+        kind: 'Kinh dị 3D, Android, 2024 đến 2025',
+        text: 'Quái đuổi theo bằng NavMesh. Có bảng xếp hạng Firebase, AdMob, LOD và occlusion culling cho máy yếu. Từng phát hành trên Google Play, trang nay đã đóng.',
+        start: 69,
+        code: code('mam-mouse-maze'),
+      },
+      {
+        id: id.quiz,
+        name: 'Web3 Quiz',
+        pitch: 'Đặt cược bằng ví crypto, ai thắng lấy hết',
+        kind: 'Prototype multiplayer, 2025',
+        text: 'Bắt đầu từ game mẫu Fusion quiz của Photon. Mình viết thêm hợp đồng cược bằng Solidity, đăng nhập MetaMask và server Node.js trả thưởng cho người thắng.',
+        start: 219,
+        code: code('blockchaingame-photonfusion'),
+      },
+      {
+        id: id.trust,
+        name: 'Trust Maze',
+        pitch: 'Tối đa năm người, một người là quái vật',
+        kind: 'Kinh dị 3D online, PC, 2023 đến 2024',
+        text: 'Photon PUN 2 đồng bộ người chơi, Photon Voice lo voice chat. Có phòng công khai và phòng riêng dùng mã.',
+        start: 277,
+        code: code('trust-maze-1'),
+      },
+    ],
+  },
+  skills: {
+    title: 'Kỹ năng',
+    daily: 'Mình dùng mỗi ngày',
+    groups: [
+      { name: 'Gameplay và AI', text: 'NavMesh, tìm đường, state machine, tầm nhìn của kẻ địch, combat, economy, UI', proof: 'DoubleD Studio, MAM Mouse Maze' },
+      { name: 'Multiplayer', text: 'Photon PUN 2, Photon Fusion, Photon Voice, phòng chơi, đồng bộ thời gian thực', proof: 'Trust Maze, Web3 Quiz' },
+      { name: 'Tối ưu', text: 'Object pooling, LOD, occlusion culling, Addressables, async loading, bộ nhớ', proof: 'MAM Mouse Maze, Level Demon' },
+      { name: 'Mobile', text: 'Android và iOS, phát hành Google Play, Firebase, AdMob, in-app purchase', proof: 'MAM Mouse Maze, Element Hop' },
+      { name: 'Cocos Creator', text: 'TypeScript, JavaScript, game 2D, hot update', proof: 'HIFIVEPLUS, TNT Media & Isocial' },
+      { name: 'Web3 và backend', text: 'Solidity, Hardhat, MetaMask, Web3.js, Node.js, REST', proof: 'Web3 Quiz' },
+      { name: 'Code và công cụ', text: 'OOP, SOLID, design pattern, Git, Sourcetree, Blender' },
+      { name: 'Đang học thêm', text: 'ECS, Job System và Burst, Unreal, C++, Roblox Studio, Lua' },
+    ],
+    ai: 'Thế mạnh chính của mình là lập trình. Mình dùng công cụ AI (Claude Code với Unity, AI cho hình ảnh, 3D và âm thanh) để làm nhanh hơn, và kiểm tra lại mọi thứ AI làm ra.',
+  },
+  about: {
+    title: 'Giới thiệu',
+    text: 'Mình học Kỹ thuật phần mềm, có công việc Unity đầu tiên từ tháng 1/2023 và có nền tảng mỹ thuật, hội họa. Mình muốn vào một studio, cùng team làm ra những game chất lượng và ngày càng giỏi nghề hơn.',
+    study: {
+      title: 'Học vấn',
+      school: 'Trường Đại học Công nghệ Thông tin và Truyền thông Việt - Hàn (VKU), Đà Nẵng',
+      course: 'Kỹ thuật phần mềm, 2021 đến 2026. Đã hoàn thành chương trình học.',
+      grade: 'GPA 3.03 / 4.0',
+    },
+    facts: {
+      title: 'Thông tin cá nhân',
+      list: [
+        ['Ngày sinh', '13/03/2003'],
+        ['Giới tính', 'Nam'],
+        ['Nơi ở', 'Đà Nẵng, Việt Nam (UTC+7)'],
+        ['Ngôn ngữ', 'Tiếng Việt (bản ngữ), tiếng Anh (giao tiếp)'],
       ],
     },
-    {
-      role: 'Freelance Game Developer',
-      place: 'DoubleD Studio',
-      when: 'Mar 2026 to Apr 2026',
-      did: [
-        'Element Hop ([video](https://youtu.be/K7jHdl69-60)), a hybrid-casual 3D runner for mobile (Unity, C#): game design, all programming and all audio.',
-        'Player movement, character switching, tutorials, enemy AI, combat and in-game economy for hybrid-casual 3D games.',
-      ],
-    },
-    {
-      role: 'Game Developer',
-      place: 'HIFIVEPLUS Technology Solutions JSC',
-      when: 'Nov 2025 to May 2026',
-      did: [
-        'Built 2D educational mini-games in Cocos Creator for Bkids, a learning platform for children aged 4 to 10.',
-        'Upgraded and optimized older games, reviewed code and gave technical support.',
-      ],
-    },
-    {
-      role: 'Game Developer',
-      place: 'TNT Media & Isocial Co., Ltd',
-      when: 'Jun 2025 to Sep 2025',
-      did: ['Assembled modules, assets and scripts into playable Unity and Cocos Creator builds and fixed integration bugs.'],
-    },
-    {
-      role: 'Game Developer',
-      place: 'Startup Game Team',
-      when: 'Jan 2023 to Jun 2023',
-      did: ['Built mechanics and level features and integrated assets for a Unity puzzle prototype.'],
-    },
-  ],
-  games: [
-    {
-      game: 'mam',
-      name: 'MAM Mouse Maze, Android',
-      when: 'Dec 2024 to Jan 2025',
-      text: '3D horror maze, released on Google Play (store page since closed). NavMesh chase AI for three monsters, radar, Firebase leaderboard, AdMob rewarded ads, LOD and occlusion culling.',
-    },
-    {
-      game: 'trustMaze',
-      name: 'Trust Maze, PC',
-      when: 'Nov 2023 to Jan 2024',
-      text: 'Online horror maze for up to five players. Public and private rooms with Photon PUN 2, live voice chat, synced round settings, and one player who turns into the monster.',
-    },
-    {
-      game: 'levelDemon',
-      name: 'Level Demon, browser',
-      when: 'Early 2025',
-      text: '2D platformer. Object pooling for traps, keyboard and touch controls, Addressables.',
-    },
-    {
-      game: 'quiz',
-      name: 'Web3 quiz, prototype',
-      when: 'Mar 2025 to Apr 2025',
-      text: "Added MetaMask wallets, a Solidity betting contract and a Node.js payout server to Photon's Fusion quiz sample.",
-    },
-  ],
-  skills: [
-    ['Engines', 'Unity (6, 2022, 2021), Cocos Creator'],
-    ['Languages', 'C#, TypeScript, JavaScript, Solidity'],
-    ['Multiplayer', 'Photon PUN 2, Photon Voice'],
-    ['Mobile and web', 'Android, WebGL, Firebase, AdMob, Addressables, object pooling, LOD, occlusion culling'],
-    ['Tools', 'Git (GitLab), Blender, Claude Code with Unity MCP, AI tools for images, 3D models and audio'],
-    ['Spoken languages', 'Vietnamese (native), English (conversational)'],
-  ],
-  school: {
-    name: 'Software Engineering',
-    when: '2021 to 2026',
-    text: 'Vietnam-Korea University of Information and Communication Technology (VKU), Da Nang. Coursework completed alongside the jobs above.',
+  },
+  contact: { title: 'Team bạn cần một Unity developer?', phone: 'Điện thoại', cv: 'Tải CV' },
+  credit: {
+    text: 'Ánh sáng, mê cung và lũ chuột trên trang này chạy trực tiếp trong trình duyệt của bạn. Làm bằng three.js và TypeScript, có Claude Code hỗ trợ.',
+    source: 'Mã nguồn của trang này',
+  },
+  cv: {
+    title: 'CV của Trần Đăng Tín, Unity Game Developer',
+    summary: 'Unity developer lập trình gameplay, AI kẻ địch và multiplayer bằng C# cho mobile và PC. Từ 2023 đến nay đã làm việc với bốn team và tự làm ba game, một game từng phát hành trên Google Play.',
+    skills: 'Kỹ năng',
+    skillList: [
+      ['Mỗi ngày', 'Unity, C#, Git'],
+      ['Gameplay', 'AI kẻ địch với NavMesh, tìm đường, state machine, combat, economy, UI, 2D và 3D'],
+      ['Multiplayer', 'Photon PUN 2, Photon Fusion, Photon Voice'],
+      ['Tối ưu', 'Object pooling, LOD, occlusion culling, Addressables, async loading'],
+      ['Mobile', 'Android, iOS, Google Play, Firebase, AdMob'],
+      ['Code', 'OOP, SOLID, design pattern'],
+      ['Đã dùng thêm', 'Cocos Creator, TypeScript, JavaScript, Solidity, Node.js, Blender, công cụ AI'],
+      ['Đang học', 'ECS, Job System, Burst, Unreal, C++, Roblox Studio'],
+    ],
+    jobs: 'Kinh nghiệm làm việc',
+    games: 'Game cá nhân',
+    study: 'Học vấn',
+    about: 'Thông tin cá nhân',
+    languages: 'Ngôn ngữ: tiếng Việt (bản ngữ), tiếng Anh (giao tiếp)',
+    site: 'Portfolio có video',
+    print: 'Tải file PDF',
+    back: 'Về trang portfolio',
   },
 };
+
+export const content: Record<Lang, Content> = { en, vi };

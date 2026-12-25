@@ -1,173 +1,177 @@
 @import './fonts.css';
 
-@page {
-  size: A4;
-  margin: 11mm 14mm;
+/* One A4 page, one column: people skim it, and job sites read it by machine. */
+:root {
+  --ink: #16070f;
+  --paint: #c22f12;
+  --display: 'Big Shoulders', 'Arial Narrow', Impact, sans-serif;
 }
-
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+html {
+  background: #0c171b;
+}
+body {
+  margin: 0;
+  padding: 20px 12px 60px;
+  color: var(--ink);
+  font: 400 9.6pt/1.46 'Be Vietnam Pro', Arial, sans-serif;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
   margin: 0;
   padding: 0;
 }
-
-html {
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  background: #8fd5f7;
-  color: #0f2438;
-  font: 400 9.6pt/1.42 Archivo, 'Helvetica Neue', Arial, sans-serif;
-}
-
 a {
   color: inherit;
-  text-decoration-thickness: 0.06em;
   text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.6px;
 }
-
-:focus-visible {
-  outline: 3px solid #0f2438;
-  outline-offset: 3px;
+.icon {
+  width: 1.2em;
+  height: 1.2em;
 }
-
-.bar {
+.cv-bar {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  width: min(210mm, 100% - 2rem);
-  margin: 1.25rem auto;
+  max-width: 210mm;
+  margin: 0 auto 16px;
+  color: #fff3e6;
   font-size: 1rem;
-  font-weight: 700;
 }
-
+.cv-bar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+}
+.cv-bar .button {
+  padding: 0 18px;
+  color: var(--ink);
+  background: #ffe3bc;
+  font-weight: 600;
+  text-decoration: none;
+}
 .sheet {
-  width: min(210mm, 100% - 2rem);
-  margin: 0 auto 2.5rem;
-  padding: 11mm 14mm;
+  max-width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 12.5mm 15mm 10mm;
   background: #fff;
 }
-
 h1 {
-  font: 900 23pt/1.1 Anybody, 'Arial Black', sans-serif;
+  font: 800 33pt/1.1 var(--display);
 }
-
-.role {
-  margin-top: 1mm;
-  font-size: 12pt;
-  font-weight: 700;
+.cv-role {
+  color: var(--paint);
+  font: 700 17pt/1.2 var(--display);
 }
-
-header ul {
+.cv-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4mm 5mm;
-  margin: 2mm 0 3.2mm;
-  list-style: none;
+  gap: 0 16px;
+  margin-top: 3px;
 }
-
+.cv-summary {
+  margin-top: 8px;
+}
 h2 {
-  margin: 4mm 0 1.8mm;
-  padding-bottom: 0.9mm;
-  border-bottom: 1.6pt solid #0f2438;
-  font: 800 12.5pt/1.2 Anybody, 'Arial Black', sans-serif;
+  margin: 10px 0 4px;
+  padding-bottom: 1px;
+  border-bottom: 1.6px solid var(--paint);
+  font: 800 14.5pt/1.25 var(--display);
 }
-
-article {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: 5mm;
-  margin-top: 1.9mm;
-}
-
 h3 {
   font-size: 10pt;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.4;
 }
-
-.links {
+h3 small {
+  margin-left: 10px;
+  color: #6b4a3f;
+  font-size: 9.2pt;
   font-weight: 400;
 }
-
-.when {
-  text-align: right;
-  white-space: nowrap;
+b {
+  font-weight: 600;
 }
-
-article ul,
-.game {
-  grid-column: 1 / -1;
+article {
+  position: relative;
+  break-inside: avoid;
 }
-
-article li {
-  margin-left: 3.6mm;
-  padding-left: 0.4mm;
+article + article {
+  margin-top: 5px;
 }
-
+.cv-when {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-weight: 600;
+}
+article ul {
+  margin-top: 1px;
+  padding-left: 13px;
+}
+article li::marker {
+  color: var(--paint);
+}
+.cv-game + .cv-game {
+  margin-top: 2.5px;
+}
 dl div {
   display: grid;
-  grid-template-columns: 34mm 1fr;
-  gap: 3mm;
-  margin-top: 0.8mm;
+  grid-template-columns: 27mm 1fr;
 }
-
 dt {
-  font-weight: 700;
+  font-weight: 600;
 }
 
-@media print {
+@media (max-width: 700px) {
   body {
-    background: none;
+    font-size: 11pt;
   }
-
-  .bar {
-    display: none;
-  }
-
   .sheet {
-    width: auto;
-    margin: 0;
-    padding: 0;
+    min-height: 0;
+    padding: 26px 18px;
   }
-
-  a[href^='mailto'] {
-    text-decoration: none;
+  .cv-when {
+    position: static;
   }
-}
-
-@media screen and (max-width: 40rem) {
-  body {
-    font-size: 1rem;
+  .cv-links a,
+  .cv-game > a {
+    padding: 4px 0;
   }
-
-  .sheet {
-    padding: 1.25rem;
-  }
-
-  h1 {
-    font-size: 1.75rem;
-  }
-
-  h3 {
-    font-size: 1.0625rem;
-  }
-
-  article {
-    margin-top: 1rem;
-  }
-
-  article,
   dl div {
     grid-template-columns: 1fr;
-    gap: 0;
+    margin-bottom: 6px;
   }
-
-  dl div {
-    margin-top: 0.6rem;
+}
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  html,
+  body {
+    padding: 0;
+    background: #fff;
   }
-
-  .when {
-    text-align: left;
+  .cv-bar {
+    display: none;
+  }
+  .sheet {
+    width: 210mm;
+    height: 297mm;
+    min-height: 0;
+    overflow: hidden;
   }
 }
