@@ -107,6 +107,12 @@ const drop = () => {
     return Math.sin(ph) * Math.exp(-t / 0.035) * Math.min(1, t / 0.003);
   });
 };
+/** a card slides off the pile */
+const flick = () => {
+  let l = 0;
+  return make(0.16, (t) => { const n = noise(); l += 0.35 * (n - l); return (n - l) * Math.exp(-t / 0.022) * Math.min(1, t / 0.004) + 0.5 * Math.sin(TAU * 170 * t) * Math.exp(-t / 0.026) + (n - l) * 0.35 * Math.exp(-(((t - 0.07) / 0.02) ** 2)); });
+};
+const press = () => make(0.12, (t) => Math.sin(TAU * 260 * t) * Math.exp(-t / 0.024) + 0.35 * Math.sin(TAU * 1500 * t) * Math.exp(-t / 0.006));
 const splash = () => make(0.7, (t) => noise() * Math.exp(-t / 0.11) * Math.min(1, t / 0.01));
 const pink = () => {
   const b = [0, 0, 0];
@@ -156,9 +162,10 @@ const CHORDS = [D, D, G, G, Bb, Bb, A, A, F, F, Bb, Bb, G, A, D, D];
 const dawn = (n: string) => n.replace(/^F/, 'E').replace(/^C/, 'B').replace(/^Bb2/, 'C3').replace(/^B(\d)$/, (_, o) => (o === '5' ? 'B4' : o === '4' ? 'B3' : `B${o}`));
 /* C5 becomes B4, C4 becomes B3: the note below, not the one a seventh above */
 
-export type Voice = 'lantern' | 'water' | 'firefly' | 'boy' | 'hat' | 'boat' | 'bird' | 'fish' | 'junk' | 'cliff' | 'moon' | 'sky' | 'slab';
+export type Voice = 'lantern' | 'water' | 'firefly' | 'boy' | 'hat' | 'boat' | 'bird' | 'fish' | 'junk' | 'cliff' | 'moon' | 'sky' | 'slab' | 'card' | 'press' | 'light' | 'paper';
 
-export const createMusic = () => {
+/** `live` is called when the browser lets the sound out, or takes it back */
+export const createMusic = (o: { live?: () => void } = {}) => {
   const audio = new AudioContext({ latencyHint: 'interactive' });
   const out = audio.createDynamicsCompressor();
   out.threshold.value = -9;
@@ -172,6 +179,11 @@ export const createMusic = () => {
   veil.frequency.value = 16000;
   veil.Q.value = -3;
   veil.connect(master).connect(out).connect(audio.destination);
+  /* cards, buttons and lanterns lie close to the ear, in front of the veil */
+  const close = audio.createGain();
+  close.gain.value = 1.3;
+  close.connect(out);
+  audio.onstatechange = () => o.live?.();
   /* a wide room out of four echoes that feed each other: lighter for phones than a recorded one */
   const room = audio.createGain();
   const wet = audio.createGain();
@@ -196,7 +208,7 @@ export const createMusic = () => {
   const store = new Map<string, AudioBuffer>();
   const recipe: Record<string, (arg: string) => Float32Array<ArrayBuffer>> = {
     pluck: (n) => pluck(hz(n)), felt: (n) => felt(hz(n)), bau: (n) => { const [a, b] = n.split('<'); return bau(hz(a), hz(b ?? a)); },
-    wood, boom, drop, splash, pink, cricket, egret, chirp: (n) => chirp(Number(n)),
+    wood, boom, drop, splash, flick, press, pink, cricket, egret, chirp: (n) => chirp(Number(n)),
   };
   const sound = (kind: string, arg = '') => {
     const key = `${kind}:${arg}`;
@@ -209,7 +221,7 @@ export const createMusic = () => {
     }
     return b;
   };
-  const play = (kind: string, arg: string, volume: number, when = 0, o: { pan?: number; room?: number; rate?: number } = {}) => {
+  const play = (kind: string, arg: string, volume: number, when = 0, o: { pan?: number; room?: number; rate?: number; near?: boolean } = {}) => {
     const s = audio.createBufferSource();
     s.buffer = sound(kind, arg);
     s.playbackRate.value = o.rate ?? 1;
@@ -217,7 +229,7 @@ export const createMusic = () => {
     g.gain.value = db(volume);
     const p = audio.createStereoPanner();
     p.pan.value = o.pan ?? 0;
-    s.connect(g).connect(p).connect(veil);
+    s.connect(g).connect(p).connect(o.near ? close : veil);
     if (o.room !== 0) {
       const r = audio.createGain();
       r.gain.value = o.room ?? 0.5;
@@ -333,12 +345,16 @@ export const createMusic = () => {
   let ready = false;
   return {
     get on() { return on; },
+    /** it can be heard */
+    get live() { return on && audio.state === 'running'; },
     /** how far the bar has gone, 0 to 1; -1 when it is quiet */
     beat: () => (on && began ? ((((audio.currentTime - began) / BAR) % 1) + 1) % 1 : -1),
     async set(want: boolean) {
       on = want;
       if (want) {
+        /* this waits until the visitor has clicked, if the browser wants it so */
         if (audio.state !== 'running') await audio.resume();
+        if (!on) return;
         if (!ready) {
           ready = true;
           bed(480, 0.6, -27, 0.35, 7.7);
@@ -367,13 +383,13 @@ export const createMusic = () => {
       if (on) master.gain.setTargetAtTime(yes ? 0.5 : 1.3, audio.currentTime, 0.3);
     },
     stroke(kind: 'catch' | 'exit', power: number) {
-      if (!on) return;
+      if (!on || audio.state !== 'running') return;
       if (kind === 'catch') play('splash', '', -24 + power * 3, 0, { pan: -0.1, rate: 0.55 + Math.random() * 0.12 });
       else for (let i = 0; i < 4; i++) play('drop', '', -29 - i * 1.8, audio.currentTime + 0.05 + i * (0.11 + Math.random() * 0.08), { rate: 0.8 + Math.random() * 0.7 });
     },
     /** a stone comes up: a climbing row of plucks, a deep tone, then three notes for the letters */
     rise() {
-      if (!on) return;
+      if (!on || audio.state !== 'running') return;
       const t = audio.currentTime;
       ['D4', 'F4', 'G4', 'A4', 'C5', 'D5'].forEach((n, i) => play('pluck', say(n), -27 + i, t + i * 0.075, { pan: 0.3 }));
       play('boom', '', -13, t + 0.42, { pan: 0.15 });
@@ -381,10 +397,14 @@ export const createMusic = () => {
       ['A3', 'D4', 'A4'].forEach((n, i) => play('felt', n, -19, t + 1.5 + i * 0.28, { pan: 0.2 }));
     },
     touch(v: Voice, far = 0, i = 0) {
-      if (!on) return;
+      if (!on || audio.state !== 'running') return;
       const t = audio.currentTime;
       const pan = 0.25;
-      if (v === 'lantern') { play('pluck', say(['A4', 'D5', 'F5', 'G5', 'C5'][i % 5]), -15, 0, { pan, room: 0.9 }); play('pluck', say('D5'), -26, t + 0.22, { room: 1 }); }
+      if (v === 'card') play('flick', '', -13, t, { near: true, room: 0.12, pan: i ? -0.15 : -0.3, rate: 0.88 + (i % 5) * 0.06 });
+      else if (v === 'press') play('press', '', -15, t, { near: true, room: 0.1 });
+      else if (v === 'paper') { play('flick', '', -15, t, { near: true, room: 0.2, rate: 0.55 }); play('flick', '', -18, t + 0.12, { near: true, room: 0.2, rate: 0.7 }); ['D5', 'A4', 'D5'].forEach((n, k) => play('pluck', say(n), -20, t + 0.25 + k * 0.12, { near: true, room: 0.9 })); }
+      else if (v === 'light') play('pluck', say(['D4', 'F4', 'G4', 'A4', 'C5', 'D5', 'F5', 'G5', 'A5', 'G5', 'F5', 'D5'][i % 12]), -17, t, { near: true, room: 0.8 });
+      else if (v === 'lantern') { play('pluck', say(['A4', 'D5', 'F5', 'G5', 'C5'][i % 5]), -15, 0, { pan, room: 0.9 }); play('pluck', say('D5'), -26, t + 0.22, { room: 1 }); }
       else if (v === 'water') { play('pluck', say(far > 0.4 ? 'D5' : ['D4', 'G4', 'A4', 'F4'][turn++ % 4]), -18, 0, { room: 0.8 }); play('drop', '', -24, 0, { rate: 0.8 + Math.random() * 0.4 }); }
       else if (v === 'firefly') ['G5', 'A5', 'D5'].forEach((n, k) => play('pluck', say(n), -24, t + k * 0.09, { pan: k * 0.4 - 0.4, room: 1 }));
       else if (v === 'boy') ['D4', 'G4', 'A4'].forEach((n, k) => play('felt', say(n), -17, t + k * 0.16));

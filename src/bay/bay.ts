@@ -447,12 +447,19 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       const ys = box.map((b) => ((1 - b.y) / 2) * size.h);
       return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys), up: slabs[i].state.up };
     },
+    /** the boy's head on the screen, and the place of the next stone */
+    seat() { craft.head.getWorldPosition(head); aim.copy(head).setY(head.y + 0.7).project(camera); return { x: ((aim.x + 1) / 2) * size.w, y: ((1 - aim.y) / 2) * size.h }; },
+    spot(i: number) { aim.set(whirls[i].x, 1.5, whirls[i].y).project(camera); return { x: ((aim.x + 1) / 2) * size.w, y: ((1 - aim.y) / 2) * size.h }; },
+    /** let some time pass before the first picture, so that a stone already stands */
+    settle(seconds: number) { ripen(seconds); place(true, 0); },
     parts: { world, water, rockery, slabs, renderer },
     stops: STOPS,
     /** let time pass without the loop, then paint one picture (tests) */
     advance(seconds: number) { ripen(seconds); place(true, 0); draw(); },
     /** the same with the camera as it moves in the loop */
     film(seconds: number) { for (let t = 0; t < seconds - 0.001; t += 1 / 60) { step(1 / 60); place(false, 1 / 60); } draw(); },
+    /** one picture of a film, with a camera of its own (lab) */
+    shoot(dt: number, aimAt: (c: PerspectiveCamera, frame: { p: Vector3; dir: Vector3; right: Vector3 }) => void) { step(dt); place(true, dt); aimAt(camera, { p: boat.p, dir: boat.dir, right }); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); eye.copy(camera.position); air.uEye.value.copy(eye); draw(); },
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: size.ratio, mirror: [mirror.width, mirror.height] }),
     /** one picture without the loop, for tests and for the still in front of the bay */
     still(k: number, ratio = 1, seconds = 4, view?: number[], act?: string | null) {

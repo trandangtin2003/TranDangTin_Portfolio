@@ -34,10 +34,10 @@ vec3 celPaint(vec3 al, vec3 n, vec3 p, float grain, float soft) {
   float two = smoothstep(.16, .2, warm + grain * .05) * .5 + smoothstep(.42, .48, warm + grain * .08) * .5; return mix(c, al * mix(vec3(1.02, .74, .5), vec3(1.16, .92, .66), two), two * .82);
 }`;
 
-const vertex = (o: { line?: boolean; ribbon?: boolean }) => `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uFlip, uTime; uniform vec2 uRes; uniform vec3 uWind; in vec3 position, normal; in vec4 color; out vec3 vP, vN; out vec4 vC;
+const vertex = (o: { line?: boolean; ribbon?: boolean }) => `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uFlip, uTime, uLine; uniform vec2 uRes; uniform vec3 uWind; in vec3 position, normal; in vec4 color; out vec3 vP, vN; out vec4 vC;
 void main() { vec3 q = position, m = normal; ${o.ribbon ? 'float k = color.a, still = 1. - uWind.z; q.x += (sin(uTime * 4.4 - k * 6.5) * .13 + sin(uTime * 1.7 - k * 3.) * .1) * k; q.y += sin(uTime * 5.1 - k * 7.5 + 1.) * .1 * k - k * k * .42 * still; q.z *= 1. - .35 * still * k;' : ''}
   vec4 w = modelMatrix * vec4(q, 1.); vN = normalize(mat3(modelMatrix) * m); vC = color; vP = vec3(w.x, w.y * uFlip, w.z); vec4 c = projectionMatrix * viewMatrix * w;
-  ${o.line ? 'vec4 d = projectionMatrix * viewMatrix * vec4(w.xyz + vN * .1, 1.); vec2 e = normalize((d.xy / d.w - c.xy / c.w) * vec2(uRes.x / uRes.y, 1.) + 1e-6); c.xy += e * vec2(uRes.y / uRes.x, 1.) * c.w * .0021;' : ''} vN.y *= uFlip; gl_Position = c; }`;
+  ${o.line ? 'vec4 d = projectionMatrix * viewMatrix * vec4(w.xyz + vN * .1, 1.); vec2 e = normalize((d.xy / d.w - c.xy / c.w) * vec2(uRes.x / uRes.y, 1.) + 1e-6); c.xy += e * vec2(uRes.y / uRes.x, 1.) * c.w * .0021 * uLine;' : ''} vN.y *= uFlip; gl_Position = c; }`;
 
 const shared = new Map<string, RawShaderMaterial>();
 const material = (kind: 'cel' | 'line' | 'ribbon' | 'ribbonLine') => {

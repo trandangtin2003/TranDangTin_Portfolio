@@ -49,6 +49,8 @@ export const air = {
   uTime: { value: 0 }, uSun: { value: new Vector3(0, 0, -1) }, uGlow: { value: 1 }, uDirect: { value: 1 }, uKey: { value: new Vector3() }, uStars: { value: 0 }, uLamps: { value: 1 }, uMist: { value: 0 }, uFlip: { value: 1 }, uEye: { value: new Vector3() }, uRes: { value: new Vector2(1, 1) }, uWind: { value: new Vector3(0, 0, 0.4) },
   uMoon: { value: new Vector3(0.35, 0.3, -1).normalize() },
   uStroke: { value: null as Texture | null },
+  /** how thick the drawn line is; pictures of single things (lab) need a thicker one */
+  uLine: { value: 1 },
   uLight: { value: Array.from({ length: 8 }, () => new Vector4()) },
 };
 

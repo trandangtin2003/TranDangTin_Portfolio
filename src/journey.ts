@@ -15,7 +15,10 @@ export async function createJourney(o: JourneyOptions) {
   const way = $('[data-way]');
   const raft = $('[data-raft]');
   const veil = $('[data-veil]');
-  const button = $<HTMLButtonElement>('[data-open]');
+  const door = $('[data-open]');
+  const button = $<HTMLButtonElement>('button', door);
+  const bubble = $('[data-bubble]');
+  const beacon = $('[data-beacon]');
   const hint = $('[data-hint]');
   const links = $$<HTMLAnchorElement>('[data-stop]');
   const ids = links.map((a) => a.dataset.stop!);
@@ -73,16 +76,16 @@ export async function createJourney(o: JourneyOptions) {
   const carvings = links.map((a) => ({ icon: icons[a.dataset.stop!], title: a.textContent!, line: a.dataset.carved!, font: 'Arima' }));
   let stop = -1;
   let lost = 0;
-  const say = (text: string) => ($('[data-label]', hint).textContent = text);
   const bay: Bay = await createBay(host, {
     carvings,
     onStop(i) {
       stop = i;
       links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
-      if (i < 0) button.classList.remove('is-up');
+      if (i < 0) door.classList.remove('is-up');
       else {
         links[i].classList.add('is-seen');
         $('[data-label]', button).textContent = `: ${carvings[i].title}`;
+        $('[data-rest]', door).hidden = i === ids.length - 1;
       }
     },
     onRise: () => o.music()?.rise(),
@@ -118,6 +121,45 @@ export async function createJourney(o: JourneyOptions) {
   if (import.meta.env.DEV) Object.assign(window, { bay });
 
   /* ---------- what follows the boat on the page ---------- */
+  const touch = matchMedia('(hover: none) and (pointer: coarse)');
+  let idle = 0; /* how long nobody has scrolled */
+  let asked = ''; /* what the boy is saying */
+  /** the boy says how to go on, whenever nobody rows and no stone is there to be read */
+  const guide = (dt: number) => {
+    idle = Math.abs(bay.boat.speed) > 0.5 ? 0 : idle + dt;
+    const start = bay.boat.s < 1.5;
+    const done = bay.boat.s > STOPS[STOPS.length - 1].s - 2;
+    const says = stop >= 0 || done ? '' : start ? (idle > 5.5 || innerWidth < innerHeight ? 'call' : idle > 0.7 ? 'hello' : '') : idle > 1.9 ? 'more' : '';
+    if (says !== asked) {
+      asked = says;
+      if (says) $('[data-label]', bubble).textContent = (touch.matches && bubble.dataset[`${says}Touch`]) || bubble.dataset[says]!;
+      if (says) bubble.classList.toggle('is-plain', says === 'hello');
+      bubble.classList.toggle('is-up', !!says);
+    }
+    if (says) {
+      const h = bay.seat();
+      const [w, t] = [bubble.offsetWidth, bubble.offsetHeight];
+      const x = clamp(h.x - w * (innerWidth > innerHeight ? 0.8 : 0.4), 10, innerWidth - w - 10);
+      bubble.style.transform = `translate(${x.toFixed(1)}px, ${Math.max(64, h.y - t - 16).toFixed(1)}px)`;
+      bubble.style.setProperty('--tail', `${clamp(h.x - x, 26, w - 26).toFixed(1)}px`);
+    }
+    /* the sign over the next whirlpool: which part comes, and how far it still is */
+    const next = STOPS.findIndex((p) => p.s > bay.boat.s + 2.4);
+    const far = next < 0 ? 0 : STOPS[next].s - bay.boat.s;
+    const shows = next >= 0 && scrollY > innerHeight * 0.35 && (stop < 0 || stop === next) && !(stop === next && bay.where(next).up > 0.05);
+    beacon.classList.toggle('is-up', shows);
+    if (!shows) return;
+    const at = bay.spot(next);
+    const [name, metres] = [$('[data-label]', beacon), $('[data-far]', beacon)];
+    if (name.textContent !== carvings[next].title) name.textContent = carvings[next].title;
+    metres.textContent = `${Math.max(1, Math.round(far))} m`;
+    const [w, t] = [beacon.offsetWidth, beacon.offsetHeight];
+    const [x, low] = [clamp(at.x - w / 2, 10, innerWidth - w - 10), clamp(at.y - t, 70, innerHeight - t - 130)];
+    /* the sign makes room for what the boy says */
+    const talk = says ? bubble.getBoundingClientRect() : null;
+    const y = talk && x < talk.right + 8 && x + w > talk.left - 8 && low + t + 30 > talk.top && low < talk.bottom ? talk.top - t - 30 : low;
+    beacon.style.transform = `translate(${x.toFixed(1)}px, ${Math.max(62, y).toFixed(1)}px)`;
+  };
   let running = false;
   let wanted = -1; /* a stone that should open by itself when it stands */
   let then = 0;
@@ -127,6 +169,7 @@ export async function createJourney(o: JourneyOptions) {
     const dt = Math.min(0.1, Math.max(0, now - then) / 1000);
     then = now;
     if (shown >= 0) return;
+    guide(dt);
     if (stop >= 0 && !seen[stop] && bay.where(stop).up > 0.9) {
       stood += dt;
       if (stood > 1.2) {
@@ -152,13 +195,13 @@ export async function createJourney(o: JourneyOptions) {
     const on = stop >= 0 && bay.where(stop).up > 0.86;
     if (on) {
       const w = bay.where(stop);
-      const [bw, bh] = [button.offsetWidth || 190, 48];
+      const [bw, bh] = [door.offsetWidth || 220, door.offsetHeight || 78];
       const x = clamp((w.left + w.right) / 2 - bw / 2, 12, innerWidth - bw - 12);
-      const y = innerHeight < 500 ? clamp(w.bottom - 16, 60, innerHeight - bh - 46) : clamp(w.bottom - bh * (innerWidth > innerHeight ? 0.35 : 0.85), 80, innerHeight - bh - 92);
-      button.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      const y = innerHeight < 500 ? clamp(w.bottom - 16, 60, innerHeight - bh - 8) : clamp(w.bottom - (innerWidth > innerHeight ? 17 : 52), 80, innerHeight - bh - 88);
+      door.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
-    if (button.hidden === on) button.hidden = !on;
-    if (on && !button.classList.contains('is-up')) requestAnimationFrame(() => button.classList.add('is-up'));
+    if (door.hidden === on) door.hidden = !on;
+    if (on && !door.classList.contains('is-up')) requestAnimationFrame(() => door.classList.add('is-up'));
   };
 
   /* ---------- the stone as a page ---------- */
@@ -192,8 +235,8 @@ export async function createJourney(o: JourneyOptions) {
     o.music()?.aside(true);
     /* the bay rests while he is read; his video gets the graphics chip for itself */
     grow(leaf, i).then(() => shown === i && bay.stop());
-    if (entry) history.replaceState({ stone: i }, '', `#${ids[i]}`);
-    else if (push && location.hash !== `#${ids[i]}`) { history.pushState({ stone: i }, '', `#${ids[i]}`); entry = true; }
+    if (entry) history.replaceState({ stone: i, view: 'row' }, '', `#${ids[i]}`);
+    else if (push && location.hash !== `#${ids[i]}`) { history.pushState({ stone: i, view: 'row' }, '', `#${ids[i]}`); entry = true; }
     dialog.setAttribute('aria-labelledby', `${ids[i]}-title`);
     dispatchEvent(new Event('leafopen'));
   };
@@ -207,13 +250,15 @@ export async function createJourney(o: JourneyOptions) {
     if (shown < 0) return;
     const i = shown;
     shown = -1;
+    idle = 0;
     dispatchEvent(new Event('leafclose'));
     o.music()?.aside(false);
     if (running) bay.start();
+    asked = '-';
     if (dialog.open) { await grow(document.getElementById(ids[i])!, i, true); dialog.close(); }
     put(i);
     if (!tidy) return;
-    if (entry) { entry = false; history.back(); } else history.replaceState(null, '', location.pathname + location.search);
+    if (entry) { entry = false; history.back(); } else history.replaceState({ view: 'row' }, '', location.pathname + location.search);
   };
   dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target === body) close(); });
@@ -221,14 +266,14 @@ export async function createJourney(o: JourneyOptions) {
   nextButton.addEventListener('click', async () => {
     const i = shown;
     await close(false);
-    history.replaceState(null, '', location.pathname + location.search);
+    history.replaceState({ view: 'row' }, '', location.pathname + location.search);
     go(i + 1);
     wanted = i + 1;
   });
   /* whoever takes the oar again decides for himself */
   for (const type of ['wheel', 'touchstart', 'keydown']) addEventListener(type, () => (wanted = -1), { passive: true });
   addEventListener('popstate', () => {
-    if (!running) return;
+    if (!running || root.dataset.view !== 'row') return;
     const i = ids.indexOf(location.hash.slice(1));
     if (i < 0) { entry = false; close(false); } else if (shown !== i) { go(i, true); open(i, false); }
   });
@@ -286,25 +331,35 @@ export async function createJourney(o: JourneyOptions) {
     bay.paint();
   }, 120); });
   return {
-    start(at?: string, place = 0) {
+    /** `at`: the stop to begin at; `read`: its stone is opened at once */
+    start(at = '', read = false, place = 0) {
       if (running) return;
       running = true;
       history.scrollRestoration = 'manual';
       widthThen = 0;
       measure();
       bay.resize();
-      const i = ids.indexOf(at ?? '');
-      if (i >= 0) { go(i, true); open(i, false); } else {
+      const i = ids.indexOf(at);
+      if (i >= 0) {
+        go(i, true);
+        seen[i] = true;
+        bay.settle(1.6);
+        bay.paint();
+        if (read) open(i, false);
+      } else {
         scrollTo({ top: place * (root.scrollHeight - innerHeight), behavior: 'instant' });
         const goal = clamp(goalAt(scrollY), 0, REACH);
         STOPS.forEach((p, k) => (seen[k] = p.s <= goal + 1));
         bay.put(goal);
-        root.classList.toggle('is-off', scrollY > innerHeight * 0.5);
       }
-      bay.start();
+      root.classList.toggle('is-off', scrollY > innerHeight * 0.5);
+      if (shown < 0) bay.start();
+      asked = '-';
+      idle = 0;
       follow();
       root.classList.add('is-painted');
-      say(matchMedia('(pointer: coarse)').matches || innerWidth < 760 ? hint.dataset.scroll! : `${hint.dataset.scroll}. ${hint.dataset.touch}`);
+      const label = $('[data-label]', hint);
+      label.textContent = label.dataset[touch.matches ? 'swipe' : 'scroll']!;
     },
     async stop() {
       if (!running) return;
@@ -312,9 +367,14 @@ export async function createJourney(o: JourneyOptions) {
       running = false;
       history.scrollRestoration = 'auto';
       bay.stop();
+      bubble.classList.remove('is-up');
+      beacon.classList.remove('is-up');
+      door.hidden = true;
       root.classList.remove('is-painted', 'is-off');
     },
     /** row to the first stone */
     row: () => go(0),
+    /** the part where the boat is, or the last one that it passed */
+    here: () => (stop >= 0 ? ids[stop] : (ids[STOPS.filter((p) => p.s < bay.boat.s).length - 1] ?? '')),
   };
 }
