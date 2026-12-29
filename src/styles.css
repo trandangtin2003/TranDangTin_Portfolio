@@ -97,6 +97,7 @@ b {
 html[data-view='row'] .on-read,
 html:not([data-view='row']) .on-trip,
 html:not(.js) .needs-js,
+.no-trip .views,
 .no-trip [data-view] {
   display: none !important;
 }
