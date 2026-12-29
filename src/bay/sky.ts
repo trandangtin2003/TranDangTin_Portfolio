@@ -13,7 +13,7 @@ void main() { vD = position; vec4 p = viewMatrix * vec4(position * vec3(1., uFli
     fragmentShader: `${glsl}
 uniform sampler2D uClouds; uniform float uDrift; uniform vec4 uMeteor; in vec3 vD; out vec4 O;
 /* rock towers of the horizon: random widths and heights, steep sides, round heads */
-float range(float a, float n, float seed) { float x = a * n, h = 0.; for (float k = -1.; k <= 1.; k++) { float i = floor(x) + k, r = h1(vec2(i, seed)), w = .34 + .5 * h1(vec2(i, seed + 3.)), c = i + .5 + (r - .5) * .7, u = (x - c) / w; h = max(h, (.35 + .65 * r) * pow(max(1. - u * u * u * u, 0.), .55)); } return h; }
+float range(float a, float off, float n, float seed) { float x = (a + off) * n / 6.2831853, i0 = floor((off - 3.14159265) * n / 6.2831853), h = 0.; for (float k = -1.; k <= 1.; k++) { float i = floor(x) + k, j = i - n * floor((i - i0) / n) /* the ring closes behind the visitor */, r = h1(vec2(j, seed)), w = .34 + .5 * h1(vec2(j, seed + 3.)), c = i + .5 + (r - .5) * .7, u = (x - c) / w; h = max(h, (.35 + .65 * r) * pow(max(1. - u * u * u * u, 0.), .55)); } return h; }
 void main() {
   vec3 d = normalize(vD); float az = atan(d.x, -d.z), el = asin(clamp(d.y, -1., 1.)); vec3 c = skyAt(d);
   /* stars, only where it is dark */
@@ -27,16 +27,16 @@ void main() {
   vec3 moon = mix(mix(vec3(1., .9, .68), vec3(1., .97, .88), uStars), mix(vec3(.98, .74, .5), vec3(.9, .85, .8), uStars), smoothstep(.45, .7, vn(mu * 1.7 + 4.) * .7 + vn(mu * 4.) * .3)); c += mix(vec3(.62, .36, .26), vec3(.34, .4, .56), uStars) * (exp(-mo * 6.) * .5 + exp(-mo * 26.) * .3) * (1. - smoothstep(.75, 1., uMoon.y)); c = mix(c, moon, disc);
   /* the sun */
   vec3 sd = normalize(uSun); float su = acos(clamp(dot(d, sd), -1., 1.)); c = mix(c, mix(sunCol, vec3(1., .988, .92), .9), smoothstep(.05, .046, su + (vn(vec2(az, el) * 60.) - .5) * .003) * uGlow);
-  vec2 br = texture(uStroke, vec2(az * 3.1, el * 5.)).xy - .5;
+  vec2 br = texture(uStroke, vec2(az * 3.1830989, el * 5.)).xy - .5;
   /* clouds */
   float v = clamp((el + .018) / .47, .003, .997); vec2 uv = vec2(az / 3.14159265 + uDrift + uTime * .0002, 0.); vec4 t = vec4(texture(uClouds, vec2(uv.x, .5 + .5 * v)).rgb, texture(uClouds, vec2(uv.x, .5 * v)).r);
-  vec2 n = t.xy * 2. - 1.; float nz = sqrt(max(1. - dot(n, n), 0.)), side = clamp((atan(uSun.x, -uSun.z) - az) * 1.6, -1., 1.), day = smoothstep(.2, .75, uGlow);
+  vec2 n = t.xy * 2. - 1.; float nz = sqrt(max(1. - dot(n, n), 0.)), da = mod(atan(uSun.x, -uSun.z) - az + 3.14159265, 6.2831853) - 3.14159265, side = clamp(da * 1.6, -1., 1.) * smoothstep(3.1, 2., abs(da)), day = smoothstep(.2, .75, uGlow);
   float l = (n.x * side * .62 + n.y * mix(.5, -.12, day) + nz * .3) * .75 + (1. - t.z) * mix(.1, .3, day) + mix(.24, .17, day) + exp(-abs(side) * 2.4) * .16 + .09 * day;
   vec3 k = tones(l, cloudDark, cloudMid, cloudLit, cloudHi); k = mix(k, skyAt(vec3(d.x, max(d.y, 0.), d.z)), smoothstep(.12, -.01, el) * .62 + (1. - smoothstep(.0, .5, uGlow)) * .12);
   /* the low sun burns a hole into the clouds in front of it */
   c = mix(c, k, t.a * smoothstep(-.035, .02, el) * mix(1., smoothstep(.055, .17, su + (br.x + br.y) * .05), uGlow) * mix(1., smoothstep(.062, .2, mo + (br.x + br.y) * .06), .92));
   /* three ranges of far rocks */
-  for (float i = 0.; i < 3.; i++) { float h = range(az + i * 2.3 + br.x * .012, 7. + i * 3.5, i * 17. + 2.) * (.052 + .012 * i) * (1.25 - .28 * i) + br.y * .006; float m = smoothstep(.0012, -.0012, el - h);
+  for (float i = 0.; i < 3.; i++) { float h = range(az + br.x * .012, i * 2.3, 44. + i * 22., i * 17. + 2.) * (.052 + .012 * i) * (1.25 - .28 * i) + br.y * .006; float m = smoothstep(.0012, -.0012, el - h);
     vec3 far = mix(mix(haze, skyAt(vec3(d.x, .05, d.z)), .45), mix(leafMid, rockMid, .5), .16 + .15 * i); far = mix(far, mix(haze, skyLow, .4), smoothstep(h * .8, 0., el) * .7); c = mix(c, far, m * step(0., el + .01)); }
   O = vec4(c, 1.);
 }`,

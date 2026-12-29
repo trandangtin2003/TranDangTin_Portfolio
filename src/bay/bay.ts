@@ -4,6 +4,7 @@ import { createBoat } from './boat';
 import { createKoi } from './koi';
 import { createLife } from './life';
 import { air, setEvening } from './light';
+import { readForms } from './rower';
 import { createSky } from './sky';
 import { createSlab, day, type Carving } from './slab';
 import { createTowers, readTowers, shoreMap } from './towers';
@@ -51,13 +52,14 @@ export type Bay = Awaited<ReturnType<typeof createBay>>;
 
 export async function createBay(host: HTMLElement, o: BayOptions) {
   const base = o.base ?? '/bay/';
-  const [clouds, towers, strokes, leaves, scales, shape] = await Promise.all([
+  const [clouds, towers, strokes, leaves, scales, shape, rower] = await Promise.all([
     picture(`${base}clouds.webp`, { repeat: true }),
     picture(`${base}towers.webp`, { repeat: true, mips: true }),
     picture(`${base}strokes.webp`, { both: true, mips: true }),
     picture(`${base}leaves.webp`, { both: true, mips: true }),
     picture('/media/koi.webp', { mips: true, clear: true }),
     fetch(`${base}towers.bin`).then((r) => r.arrayBuffer()),
+    fetch(`${base}rower.bin`).then((r) => r.arrayBuffer()),
   ]);
   air.uStroke.value = strokes;
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: o.still });
@@ -79,7 +81,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   const drift = { value: 0.854 };
   const meteor = { value: new Vector4(0, 0, 9, 0) };
   world.add(createSky(clouds, drift, meteor), rockery.group);
-  const craft = createBoat();
+  const craft = createBoat(readForms(rower));
   craft.group.scale.setScalar(1.3);
   world.add(craft.group);
   scene.add(world);
@@ -132,7 +134,6 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     const part = Math.min(size.mirror, 720 / (w * ratio));
     mirror.setSize(Math.max(2, Math.round(w * ratio * part)), Math.max(2, Math.round(h * ratio * part)));
     camera.aspect = w / h;
-    camera.fov = size.wide ? 40 : 56;
     camera.updateProjectionMatrix();
     settle();
   };
@@ -143,18 +144,56 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   const aim = new Vector3();
   const right = new Vector3();
   const sway = new Vector2();
+  const him = new Vector3();
+  const across = new Vector3();
+  /** at the start the eye stands before the rower (0); when the boat leaves, it goes round to its place behind (1) */
+  const round = { at: 1, to: 1 };
+  /** where the eye stands: angle from ahead, distance, height; where he sits on the screen; how wide the view is */
+  const FRONT = { wide: { turn: -0.27, far: 6.6, up: 1.85, x: 0.3, aim: 0.86, fov: 23 }, tall: { turn: -0.12, far: 7.4, up: 2, x: 0.5, aim: 2.35, fov: 40 } };
+  const then = new Vector3();
+  const home = () => state.pose || (state.goal < 0.45 && boat.s < 1.6);
+  /** on an upright screen the words stand above him: `top` is where his hair may begin, `low` where the bar begins (parts of the height) */
+  const face = (top: number, low: number) => {
+    const f = FRONT.tall;
+    const view = Math.max(3.3, Math.min(6.2, 1.0 / Math.max(0.08, low - top)));
+    f.far = view / 2 / Math.tan((f.fov * Math.PI) / 360);
+    f.aim = 1.4 + (top - 0.5) * view;
+  };
   const place = (snap: boolean, dt: number) => {
+    then.copy(boat.p);
     at(boat.s, boat.p);
     heading(boat.s, boat.dir);
     right.set(-boat.dir.z, 0, boat.dir.x);
+    if (snap) { round.to = home() ? 0 : 1; round.at = round.to; craft.ready(!round.to); }
     const toward = Math.max(...slabs.map((s) => Math.min(1, s.state.up)));
-    aim.copy(boat.p).addScaledVector(boat.dir, size.wide ? -11 : -12).addScaledVector(right, (size.wide ? 2.7 : 0.5) + sway.x * 0.35);
-    aim.y = (size.wide ? 2.75 : 3.7) + sway.y * 0.18;
-    const k = snap ? 1 : 1 - Math.exp(-dt * 3.2);
+    const f = size.wide ? FRONT.wide : FRONT.tall;
+    const [side, height, back] = size.wide ? [2.7, 2.75, -11] : [0.5, 3.7, -12];
+    const t = round.at;
+    const e = t * t * t * (t * (t * 6 - 15) + 10);
+    const mid = Math.sin(Math.PI * e);
+    /* it passes the boat on the left, a little higher and never too near */
+    const angle = f.turn + (Math.atan2(side, back) - Math.PI * 2 - f.turn) * e;
+    const far = f.far + (Math.hypot(side, back) - f.far) * S(0.1, 1, e) + mid * 0.6;
+    aim.copy(boat.p).addScaledVector(boat.dir, Math.cos(angle) * far).addScaledVector(right, Math.sin(angle) * far);
+    aim.y = f.up + (height - f.up) * e + mid * 0.5 + sway.y * (0.18 - 0.06 * (1 - e));
+    him.copy(boat.p).addScaledVector(boat.dir, -0.39).setY(f.aim);
+    across.subVectors(him, aim).setY(0).normalize();
+    across.set(-across.z, 0, across.x); /* to the right on the screen */
+    aim.addScaledVector(across, sway.x * 0.35);
+    /* before him the eye keeps its distance; behind him the boat may run ahead a little */
+    then.subVectors(boat.p, then).multiplyScalar(snap ? 0 : 1 - S(0.35, 1, e));
+    eye.add(then);
+    look.add(then);
+    const k = snap ? 1 : 1 - Math.exp(-dt * (3.2 + 3 * mid));
     eye.lerp(aim, k);
+    const fov = f.fov + ((size.wide ? 40 : 56) - f.fov) * S(0.15, 0.95, e);
+    if (Math.abs(fov - camera.fov) > 0.001) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    him.addScaledVector(across, f.far * Math.tan((f.fov * Math.PI) / 360) * camera.aspect * (1 - 2 * f.x) * (1 - S(0, 0.6, e)));
     aim.copy(boat.p).addScaledVector(boat.dir, 16).addScaledVector(right, size.wide ? 3 + toward * 0.8 : 0.7);
     aim.y = size.wide ? 3.75 - toward * 0.35 : 4.6;
+    aim.lerpVectors(him, aim, S(0.3, 1, e));
     look.lerp(aim, k);
+    craft.state.eye.copy(eye);
     const surge = craft.state.surge;
     craft.group.position.copy(boat.p).addScaledVector(boat.dir, surge);
     craft.group.rotation.y = Math.atan2(-boat.dir.x, -boat.dir.z);
@@ -172,6 +211,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     /* first the mirrored bay, small, then the bay itself with the water that shows the mirror */
     water.mesh.visible = life.above.visible = false;
     rockery.mirrored(true);
+    craft.lines(false);
     world.scale.y = -1;
     world.updateMatrixWorld(true);
     air.uFlip.value = -1;
@@ -183,6 +223,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     air.uFlip.value = 1;
     water.mesh.visible = life.above.visible = true;
     rockery.mirrored(false);
+    craft.lines(true);
     water.mesh.position.set(eye.x, 0, eye.z);
     renderer.render(scene, camera);
   };
@@ -223,8 +264,8 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     const d = ray(x, y);
     const s = slabUnder();
     craft.head.getWorldPosition(head);
-    if (near(head.setY(head.y + 0.55), d, 0.42)) return { what: 'hat', i: 0, far: 0 };
-    if (near(head.setY(head.y - 0.95), d, 0.62)) return { what: 'boy', i: 0, far: 0 };
+    if (round.to ? near(head.setY(head.y + 0.4), d, 0.42) : false) return { what: 'hat', i: 0, far: 0 };
+    if (near(head.setY(round.to ? head.y - 0.8 : head.y + 0.2), d, round.to ? 0.62 : 0.34) || near(head.setY(head.y - 0.62), d, 0.5)) return { what: 'boy', i: 0, far: 0 };
     const f = life.find(eye, d);
     if (s >= 0 && (!f || f.far > 9)) return { what: 'slab', i: s, far: 0 };
     if (f) return { what: f.kind, i: f.i, far: Math.min(1, f.far / 60) };
@@ -238,7 +279,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   };
 
   /* ---------- time ---------- */
-  const state = { goal: 0, stop: -1, strokes: 0 };
+  const state = { goal: 0, stop: -1, strokes: 0, /** pictures from the lab: he looks at the eye wherever the boat is */ pose: false };
   let clock = 0;
   let shake = Infinity;
   let risen = false;
@@ -254,6 +295,9 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       boat.s += boat.speed * h;
     }
     const k = Math.max(0, Math.min(1, boat.s / REACH));
+    round.to = home() ? 0 : 1;
+    round.at = Math.max(0, Math.min(1, round.at + Math.max(-dt / 2.3, Math.min(dt / 2.9, round.to - round.at))));
+    craft.state.greet = round.to ? 0 : 1;
     setEvening(k);
     /* at the start a tall cloud stands beside the moon, at the end the sky before the sun is open */
     drift.value = 0.854 - 0.224 * k;
@@ -419,12 +463,15 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       if (!life.pointer.on) { life.pointer.at.copy(eye).addScaledVector(d, Math.min(26, onWater(d))).setY(0); life.pointer.on = true; }
       life.pointer.ray.copy(d);
       sway.set((x / size.w) * 2 - 1, 1 - (y / size.h) * 2);
+      /* his eyes follow the pointer */
+      craft.head.getWorldPosition(head).setY(head.y + 0.2).project(camera);
+      craft.state.gaze.set(Math.max(-1, Math.min(1, (sway.x - head.x) * 1.1)), Math.max(-1, Math.min(1, (sway.y - head.y) * 1.1)));
       const h = hit(x, y);
       hot = h.what === 'slab' ? h.i : -1;
       if (h.what === 'water' && h.far < 0.6 && performance.now() - trail > 130 && life.pointer.move.length() > 2) { trail = performance.now(); water.ring(life.pointer.at.x, life.pointer.at.z, 0.35); }
       return h;
     },
-    leave() { life.pointer.on = false; hot = -1; sway.set(0, 0); },
+    leave() { life.pointer.on = false; hot = -1; sway.set(0, 0); craft.state.gaze.set(0, 0); },
     touch(x: number, y: number) {
       const h = hit(x, y);
       const d = ray(x, y).clone();
@@ -452,6 +499,10 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       return h;
     },
     focus(i: number) { focus = i; },
+    face,
+    FRONT,
+    /** he looks at the visitor */
+    facing: () => round.at < 0.5,
     /** where a stone stands on the screen */
     where(i: number) {
       const g = slabs[i].group;
@@ -463,7 +514,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys), up: slabs[i].state.up };
     },
     /** the boy's head on the screen, and the place of the next stone */
-    seat() { craft.head.getWorldPosition(head); aim.copy(head).setY(head.y + 0.7).project(camera); return { x: ((aim.x + 1) / 2) * size.w, y: ((1 - aim.y) / 2) * size.h }; },
+    seat() { craft.head.getWorldPosition(head); aim.copy(head).setY(head.y + (round.at < 0.5 ? 0.48 : 0.7)).project(camera); return { x: ((aim.x + 1) / 2) * size.w, y: ((1 - aim.y) / 2) * size.h }; },
     spot(i: number) { aim.set(whirls[i].x, 2.7, whirls[i].y).project(camera); return { x: ((aim.x + 1) / 2) * size.w, y: ((1 - aim.y) / 2) * size.h }; },
     /** let some time pass before the first picture, so that a stone already stands */
     settle(seconds: number) { ripen(seconds); place(true, 0); },
@@ -480,6 +531,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     still(k: number, ratio = 1, seconds = 4, view?: number[], act?: string | null) {
       resize(ratio);
       state.goal = boat.s = k * REACH;
+      place(true, 0);
       ripen(seconds);
       if (act === 'wave') craft.wave();
       if (act === 'hat') craft.lift();

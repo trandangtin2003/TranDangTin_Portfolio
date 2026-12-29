@@ -133,6 +133,18 @@ export async function createJourney(o: JourneyOptions) {
   const upright = () => innerHeight > innerWidth;
   let idle = 0; /* how long nobody has scrolled */
   let asked = ''; /* what the boy is saying */
+  /* on upright screens he sits between the words and the bar, and speaks above his head if there is room, below it if not */
+  const row = $('.go.on-trip');
+  const bar = $('.river');
+  let below = false;
+  const seat = () => {
+    if (!upright()) return;
+    const from = row.getBoundingClientRect().bottom + scrollY;
+    const to = bar.getBoundingClientRect().top;
+    const talk = bubble.offsetHeight || 66;
+    below = to - from < 262;
+    bay.face((from + (below ? 12 : talk + 40)) / innerHeight, to / innerHeight);
+  };
   /** the boy says how to go on, whenever nobody rows and no stone is there to be read */
   const guide = (dt: number) => {
     idle = Math.abs(bay.boat.speed) > 0.5 ? 0 : idle + dt;
@@ -151,8 +163,10 @@ export async function createJourney(o: JourneyOptions) {
       const x = clamp(h.x - w * (innerWidth > innerHeight ? 0.8 : 0.4), 10, innerWidth - w - 10);
       /* at the end of the way, on a phone, it stands over the stone and the button for another round */
       const over = says === 'end' && stop >= 0 && upright();
-      const y = over ? bay.where(stop).top - again.offsetHeight - t - 22 : h.y - t - 16;
+      const under = start && below && upright();
+      const y = over ? bay.where(stop).top - again.offsetHeight - t - 22 : under ? bar.getBoundingClientRect().top - t - 2 : h.y - t - 16;
       bubble.classList.toggle('is-over', over);
+      bubble.classList.toggle('is-under', under);
       bubble.style.transform = `translate(${x.toFixed(1)}px, ${Math.max(64, y).toFixed(1)}px)`;
       bubble.style.setProperty('--tail', `${clamp(h.x - x, 26, w - 26).toFixed(1)}px`);
     }
@@ -351,6 +365,7 @@ export async function createJourney(o: JourneyOptions) {
     const goal = bay.state.goal;
     measure();
     scrollTo({ top: yAt(goal), behavior: 'instant' });
+    seat();
     bay.resize();
     bay.paint();
   }, 120); });
@@ -362,6 +377,7 @@ export async function createJourney(o: JourneyOptions) {
       history.scrollRestoration = 'manual';
       widthThen = 0;
       measure();
+      seat();
       bay.resize();
       const i = ids.indexOf(at);
       if (i >= 0) {

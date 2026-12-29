@@ -55,5 +55,7 @@ export const rocks = (): Rock[] => {
   add(28, 58, 190, 34, 78);
   /* behind the end of the way the bay goes on */
   for (const [k, x, z, h] of [[1, 58, -280, 56], [0, -52, -296, 48], [3, 84, -372, 50], [2, -96, -330, 54], [4, 116, -350, 46], [1, -74, -400, 60]]) list.push({ k, x, z, h, w: 0.9, a: x });
+  /* and before its beginning, where one looks when he says hello */
+  for (const [k, x, z, h, w, a] of [[1, 42, 104, 40, 0.85, 1.1], [3, 84, 150, 56, 0.9, 2.2], [0, -78, 150, 50, 0.9, 0.4], [2, -118, 210, 58, 0.95, 4], [1, -160, 170, 60, 0.9, 3.4]]) list.push({ k, x, z, h, w, a });
   return list;
 };

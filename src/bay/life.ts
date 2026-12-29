@@ -404,7 +404,7 @@ export const createLife = (whirls: Vector4[], ring: (x: number, z: number, power
       const climb = Math.atan2(5.2 * (1 - 2 * f), 2.1);
       fish.rotation.set(climb, Math.atan2(-cx, -cz), 0, 'YXZ');
       if (was < 0.95 && leap.t >= 0.95) { splash(leap.x + cx * 2.1, leap.z + cz * 2.1, 9, 1); ring(leap.x + cx * 2.1, leap.z + cz * 2.1, 1); }
-    }
+    } else fish.visible = false;
 
     boats.forEach((j, i) => { j.position.y = Math.sin(clock * 0.7 + i) * 0.06; j.rotation.z = Math.sin(clock * 0.55 + i * 2) * 0.018; });
     homes.forEach((h, i) => { h.position.y = Math.sin(clock * 0.8 + i * 1.7) * 0.03; });

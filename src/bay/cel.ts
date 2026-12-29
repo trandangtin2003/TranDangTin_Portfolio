@@ -34,11 +34,12 @@ vec3 celPaint(vec3 al, vec3 n, vec3 p, float grain, float soft) {
   float two = smoothstep(.16, .2, warm + grain * .05) * .5 + smoothstep(.42, .48, warm + grain * .08) * .5; return mix(c, al * mix(vec3(1.02, .74, .5), vec3(1.16, .92, .66), two), two * .82);
 }`;
 
-const vertex = (o: { line?: boolean; ribbon?: boolean }) => `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uFlip, uTime, uLine; uniform vec2 uRes; uniform vec3 uWind; in vec3 position, normal; in vec4 color; out vec3 vP, vN; out vec4 vC;
-void main() { vec3 q = position, m = normal; ${o.ribbon ? 'float k = color.a, still = 1. - uWind.z; q.x += (sin(uTime * 4.4 - k * 6.5) * .13 + sin(uTime * 1.7 - k * 3.) * .1) * k; q.y += sin(uTime * 5.1 - k * 7.5 + 1.) * .1 * k - k * k * .42 * still; q.z *= 1. - .35 * still * k;' : ''}
+const vertex = (o: { line?: boolean; ribbon?: boolean }) => `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uFlip, uTime, uLine; uniform vec2 uRes; uniform vec3 uWind; in vec3 position, normal; in vec4 color; out vec3 vP, vN, vL; out vec4 vC;
+void main() { vec3 q = position, m = normal; vL = position; ${o.ribbon ? 'float k = color.a, still = 1. - uWind.z; q.x += (sin(uTime * 4.4 - k * 6.5) * .13 + sin(uTime * 1.7 - k * 3.) * .1) * k; q.y += sin(uTime * 5.1 - k * 7.5 + 1.) * .1 * k - k * k * .42 * still; q.z *= 1. - .35 * still * k;' : ''}
   vec4 w = modelMatrix * vec4(q, 1.); vN = normalize(mat3(modelMatrix) * m); vC = color; vP = vec3(w.x, w.y * uFlip, w.z); vec4 c = projectionMatrix * viewMatrix * w;
   ${o.line ? 'vec4 d = projectionMatrix * viewMatrix * vec4(w.xyz + vN * .1, 1.); vec2 e = normalize((d.xy / d.w - c.xy / c.w) * vec2(uRes.x / uRes.y, 1.) + 1e-6); c.xy += e * vec2(uRes.y / uRes.x, 1.) * c.w * .0021 * uLine;' : ''} vN.y *= uFlip; gl_Position = c; }`;
 
+export const inkVertex = vertex({ line: true });
 const shared = new Map<string, RawShaderMaterial>();
 const material = (kind: 'cel' | 'line' | 'ribbon' | 'ribbonLine') => {
   const have = shared.get(kind);
@@ -52,7 +53,7 @@ const material = (kind: 'cel' | 'line' | 'ribbon' | 'ribbonLine') => {
     vertexShader: vertex({ line, ribbon }),
     fragmentShader: line
       ? `${glsl}\nin vec3 vP; in vec4 vC; out vec4 O; void main() { if (uFlip < 0. && vP.y < 0.) discard; O = vec4(distant(mix(vC.rgb * figShade * .42, vec3(.16, .09, .16), .45), vP), 1.); }`
-      : `${glsl}${celLight}\nin vec3 vP, vN; in vec4 vC; out vec4 O; void main() { if (uFlip < 0. && vP.y < 0.) discard; vec3 n = ${ribbon ? 'normalize(cross(dFdx(vP), dFdy(vP))); if (dot(n, uEye - vP) < 0.) n = -n' : 'normalize(gl_FrontFacing ? vN : -vN)'}; float g = texture(uStroke, vP.xz * .7 + vP.yy * vec2(.5, .9)).z - .5; vec3 c = ${ribbon ? 'celPaint(vC.rgb, n, vP, g, .02)' : 'mix(celPaint(vC.rgb * (1. + g * .14), n, vP, g, .02), vC.rgb * 1.15, vC.a)'}; O = vec4(distant(c, vP), 1.); }`,
+      : `${glsl}${celLight}\nin vec3 vP, vN, vL; in vec4 vC; out vec4 O; void main() { if (uFlip < 0. && vP.y < 0.) discard; vec3 n = ${ribbon ? 'normalize(cross(dFdx(vP), dFdy(vP))); if (dot(n, uEye - vP) < 0.) n = -n' : 'normalize(gl_FrontFacing ? vN : -vN)'}; float g = texture(uStroke, vL.xz * .7 + vL.yy * vec2(.5, .9)).z - .5; vec3 c = ${ribbon ? 'celPaint(vC.rgb, n, vP, g, .02)' : 'mix(celPaint(vC.rgb * (1. + g * .14), n, vP, g, .02), vC.rgb * 1.15, vC.a)'}; O = vec4(distant(c, vP), 1.); }`,
   });
   shared.set(kind, m);
   return m;
@@ -62,7 +63,7 @@ const material = (kind: 'cel' | 'line' | 'ribbon' | 'ribbonLine') => {
 export const drawn = (parts: BufferGeometry[], o: { line?: boolean; ribbon?: boolean } = {}) => {
   const g = parts.length > 1 ? mergeGeometries(parts)! : parts[0];
   const m = new Mesh(g, material(o.ribbon ? 'ribbon' : 'cel'));
-  if (o.line !== false) m.add(new Mesh(g, material(o.ribbon ? 'ribbonLine' : 'line')));
+  if (o.line !== false) { const l = new Mesh(g, material(o.ribbon ? 'ribbonLine' : 'line')); l.name = 'line'; m.add(l); }
   return m;
 };
 

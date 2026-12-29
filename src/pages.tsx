@@ -190,13 +190,14 @@ const Bar = ({ t, lang }: { t: Content; lang: Lang }) => (
 const Start = ({ t, lang }: { t: Content; lang: Lang }) => (
   <section className="start" id="top">
     <picture className="poster" data-poster>
-      <source media="(max-aspect-ratio: 1/1)" srcSet="/media/bay-tall.webp" width="780" height="1688" />
+      <source media="(max-aspect-ratio: 53/100)" srcSet="/media/bay-tall.webp" width="900" height="1688" />
+      <source media="(max-aspect-ratio: 1/1)" srcSet="/media/bay-low.webp" width="920" height="1328" />
       <img
         src="/media/bay.webp"
-        width="1600"
-        height="900"
+        width="2000"
+        height="860"
         fetchPriority="high"
-        alt={lang === 'vi' ? 'Một cậu bé đội nón lá chèo thuyền nhỏ giữa vịnh đá lúc chập tối, đèn lồng trôi trên mặt nước, trăng vừa lên' : 'A boy in a conical hat rows a small boat through a bay of rock towers at dusk. Lanterns drift on the water and the moon is rising.'}
+        alt={lang === 'vi' ? 'Trần Đăng Tín phiên bản hoạt hình 3D ngồi trên chiếc thuyền gỗ giữa vịnh lúc chập tối, cười tươi và vẫy tay chào' : 'Trần Đăng Tín as a 3D cartoon character: he sits in a wooden boat on a bay at dusk, smiles and waves hello.'}
       />
     </picture>
     <div className="start-text">
