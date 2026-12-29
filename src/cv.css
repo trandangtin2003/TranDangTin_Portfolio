@@ -1,0 +1,197 @@
+/* Whole fonts with fixed weights: this way programs that read the PDF get every Vietnamese word in one piece. */
+@font-face {
+  font-family: 'Big Shoulders CV';
+  src: url(/fonts/big-shoulders-700-cv.woff2) format('woff2');
+  font-weight: 700;
+}
+@font-face {
+  font-family: 'Big Shoulders CV';
+  src: url(/fonts/big-shoulders-800-cv.woff2) format('woff2');
+  font-weight: 800;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro CV';
+  src: url(/fonts/be-vietnam-pro-400-cv.woff2) format('woff2');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro CV';
+  src: url(/fonts/be-vietnam-pro-600-cv.woff2) format('woff2');
+  font-weight: 600;
+}
+
+/* One A4 page, one column: people skim it, and job sites read it by machine. */
+:root {
+  --ink: #16070f;
+  --paint: #c22f12;
+  --display: 'Big Shoulders CV', 'Arial Narrow', Impact, sans-serif;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: #262a5e;
+}
+body {
+  margin: 0;
+  padding: 20px 12px 60px;
+  color: var(--ink);
+  font: 400 9.6pt/1.46 'Be Vietnam Pro CV', Arial, sans-serif;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.6px;
+}
+.icon {
+  width: 1.2em;
+  height: 1.2em;
+}
+.cv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 210mm;
+  margin: 0 auto 16px;
+  color: #fff3e6;
+  font-size: 1rem;
+}
+.cv-bar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+}
+.cv-bar .button {
+  padding: 0 18px;
+  color: var(--ink);
+  background: #ffe3bc;
+  font-weight: 600;
+  text-decoration: none;
+}
+.sheet {
+  max-width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 12.5mm 15mm 10mm;
+  background: #fff;
+}
+h1 {
+  font: 800 33pt/1.1 var(--display);
+}
+.cv-role {
+  color: var(--paint);
+  font: 700 17pt/1.2 var(--display);
+}
+.cv-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-top: 3px;
+}
+.cv-summary {
+  margin-top: 8px;
+}
+h2 {
+  margin: 10px 0 4px;
+  padding-bottom: 1px;
+  border-bottom: 1.6px solid var(--paint);
+  font: 800 14.5pt/1.25 var(--display);
+}
+h3 {
+  font-size: 10pt;
+  font-weight: 600;
+  line-height: 1.4;
+}
+h3 small {
+  margin-left: 10px;
+  color: #6b4a3f;
+  font-size: 9.2pt;
+  font-weight: 400;
+}
+b {
+  font-weight: 600;
+}
+article {
+  position: relative;
+  break-inside: avoid;
+}
+article + article {
+  margin-top: 5px;
+}
+.cv-when {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-weight: 600;
+}
+article ul {
+  margin-top: 1px;
+  padding-left: 13px;
+}
+article li::marker {
+  color: var(--paint);
+}
+.cv-game + .cv-game {
+  margin-top: 2.5px;
+}
+dl div {
+  display: grid;
+  grid-template-columns: 27mm 1fr;
+}
+dt {
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  body {
+    font-size: 11pt;
+  }
+  .sheet {
+    min-height: 0;
+    padding: 26px 18px;
+  }
+  .cv-when {
+    position: static;
+  }
+  .cv-links a,
+  .cv-game > a {
+    padding: 4px 0;
+  }
+  dl div {
+    grid-template-columns: 1fr;
+    margin-bottom: 6px;
+  }
+}
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  html,
+  body {
+    padding: 0;
+    background: #fff;
+  }
+  .cv-bar {
+    display: none;
+  }
+  .sheet {
+    width: 210mm;
+    height: 297mm;
+    min-height: 0;
+    overflow: hidden;
+  }
+}

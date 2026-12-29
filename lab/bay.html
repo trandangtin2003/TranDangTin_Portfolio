@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8" /><meta name="viewport" content="width=device-width" />
+<link rel="stylesheet" href="/src/fonts.css" /><style>*{box-sizing:border-box;margin:0}html,body,#s{height:100%;overflow:hidden;background:#222}canvas{display:block}</style>
+<div id="s"></div>
+<script type="module">
+import { createBay } from '/src/bay/bay.ts';
+const q = new URLSearchParams(location.search), n = (k, d) => (q.has(k) ? +q.get(k) : d);
+const { content } = await import('/src/content.ts'); const C = content[q.get('l') || 'en'].bay.stops, K = { about: 'about', experience: 'work', games: 'games', skills: 'skills', contact: 'contact' };
+await Promise.all(['700 100px Arima', '600 40px Arima'].map((f) => document.fonts.load(f, 'Trần Đăng Kinh nghiệm Giới thiệu')));
+try { const b = await createBay(document.getElementById('s'), { still: true, carvings: Object.entries(C).map(([id, [title, line]]) => ({ icon: K[id], title, line, font: 'Arima' })) }); window.bay = b; await b.warm(); if (q.has('live')) { b.put(n('s', 0)); b.start(); } else { if (q.has('wave')) setTimeout(() => 0); b.state.pose = q.has('pose'); if (q.has('face')) b.face(...q.get('face').split(',').map(Number)); window.__info = b.still(n('k', 0), n('r', 1), n('t', 4), q.has('c') ? q.get('c').split(',').map(Number) : undefined, q.get('do')); } window.__ready = true; } catch (e) { document.title = 'ERR ' + e.message; console.error(e); }
+</script></html>
