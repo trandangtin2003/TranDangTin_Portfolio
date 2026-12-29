@@ -15,13 +15,15 @@ export const createSea = (mirror: Texture) => {
   const uBlack = { value: 0 };
   /** the ring of daylight on the picture, in pixels: centre, radius, softness */
   const uDay = { value: new Vector4(0, 0, 0, 1) };
+  /** where the picture in the page ends, in pixels: left, right, bottom, top. Rings fade out before it */
+  const uHem = { value: new Vector4(-1e6, 1e6, -1e6, 1e6) };
   const plane = new Mesh(
     new PlaneGeometry(90, 60).rotateX(-Math.PI / 2).translate(0, 0.001, -24),
     new RawShaderMaterial({
       glslVersion: GLSL3, transparent: true, premultipliedAlpha: true, depthWrite: false, blending: NormalBlending,
-      uniforms: { ...air, ...dark, uRings, uFeet, uFoam, uKeyGlow, uBlack, uDay, uMirror: { value: mirror } },
+      uniforms: { ...air, ...dark, uRings, uFeet, uFoam, uKeyGlow, uBlack, uDay, uHem, uMirror: { value: mirror } },
       vertexShader: `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; out vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `${glsl}\nuniform vec4 uRings[${RINGS}], uFeet[2], uNight, uBeam, uKeyGlow, uDawn, uDay; uniform float uFoam[2], uBlack; uniform sampler2D uMirror; in vec3 vP; out vec4 O;
+      fragmentShader: `${glsl}\nuniform vec4 uRings[${RINGS}], uFeet[2], uNight, uBeam, uKeyGlow, uDawn, uDay, uHem; uniform float uFoam[2], uBlack; uniform sampler2D uMirror; in vec3 vP; out vec4 O;
 uniform float uDrop;
 float slab(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 void main() {
@@ -35,6 +37,7 @@ void main() {
     vec3 white = mix(vec3(.86, .92, 1.), uNight.rgb * 2.2, night); float a = clamp(foam, 0., 1.) * .88; o = vec4(vec3(.05, .08, .22) * shade, shade); o = o * (1. - a) + vec4(white * a, a);
     float key = uKeyGlow.z * exp(-dot((p - uKeyGlow.xy) * vec2(1.7, 2.3), (p - uKeyGlow.xy) * vec2(1.7, 2.3)) * 2.2); o.rgb += vec3(1., .62, .20) * key * (.10 + .30 * smoothstep(.35, .7, vn(vec2(p.x * 6., p.y * 22. - t))));
     /* beside the computer there are words: no rings over them */ o *= smoothstep(1.5, .95, -p.x) * smoothstep(1.02, .72, p.x) * smoothstep(1.9, 1.3, abs(p.y - .5));
+    vec2 hem = min(gl_FragCoord.xy - uHem.xz, uHem.yw - gl_FragCoord.xy) / (uHem.y - uHem.x); o *= smoothstep(0., .10, hem.x) * smoothstep(0., .06, hem.y);
   }
   if (black > .001) {
     /* the mirror: rows of the picture sway a little, more so near the eye; rings bend it */
@@ -48,7 +51,7 @@ void main() {
   plane.frustumCulled = false;
   let next = 0;
   return {
-    plane, foam: uFoam.value, feet: uFeet.value, glow: uKeyGlow.value, black: uBlack, day: uDay.value,
+    plane, foam: uFoam.value, feet: uFeet.value, glow: uKeyGlow.value, black: uBlack, day: uDay.value, hem: uHem.value,
     ring(x: number, z: number, power: number) { uRings.value[next++ % RINGS].set(x, z, 0, power); },
     step(dt: number) { for (const r of uRings.value) r.z += dt; },
     calm() { for (const r of uRings.value) r.set(0, 0, 9, 0); },

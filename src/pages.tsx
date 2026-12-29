@@ -293,16 +293,10 @@ const About = ({ t, lang }: { t: Content; lang: Lang }) => {
   return (
     <Leaf id="about" t={t} title={t.about.title}>
       <div className="sheet">
-        <div className="desk" data-desk data-words={JSON.stringify(t.about.desk.words)} data-again={t.about.desk.again}>
+        <div className="desk" data-desk data-photo="/media/tin-moon.webp" data-words={JSON.stringify(t.about.desk.words)} data-again={t.about.desk.again}>
           <div className="desk-place" data-place>
-            <figure className="hero-card">
-              <img className="moonlight" src="/media/moonlight.webp" width="760" height="920" alt="" loading="lazy" />
-              <img className="tin" src="/media/tin-moon.webp" width="760" height="860" alt="Trần Đăng Tín" loading="lazy" />
-              <figcaption>
-                <b lang="vi">Trần Đăng Tín</b>
-                <span lang="en">{t.hero.role}</span>
-              </figcaption>
-            </figure>
+            {/* only seen where there is no 3D */}
+            <img className="desk-still" src="/media/desk.webp" width="1096" height="1134" alt={t.about.desk.still} loading="lazy" />
             <button type="button" className="desk-enter" data-enter aria-label={t.about.desk.label} />
             <p className="boo" data-boo role="status">
               <span>{t.about.desk.boo}</span>

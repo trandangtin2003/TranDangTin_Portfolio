@@ -482,7 +482,7 @@ addEventListener('leafclosed', () => {
   };
   addEventListener('scroll', tell, { passive: true });
   addEventListener('leafopen', () => setTimeout(tell, 1300));
-  const THINGS = 'a, button, dialog.haunt, video, iframe, input, .hero-card, .desk, .scroll, .tags, .degree, .card, .hand, .turn, .engines, .lantern, .console, .cases, .features, .postcard, .stone-bar, .bar, .river, .start-text, .cinema';
+  const THINGS = 'a, button, dialog.haunt, video, iframe, input, .desk, .scroll, .tags, .degree, .card, .hand, .turn, .engines, .lantern, .console, .cases, .features, .postcard, .stone-bar, .bar, .river, .start-text, .cinema';
   document.addEventListener('click', (e) => {
     const at = e.target as HTMLElement;
     if (!pool || reduced.matches || !(stone.open || (reads() && scrollY + e.clientY > innerHeight)) || at.closest(THINGS) || getSelection()?.toString()) return;
@@ -521,10 +521,18 @@ addEventListener('leafclosed', () => {
         }),
       )
       .then((h) => import.meta.env.DEV && Object.assign(window, { haunt: h }))
-      /* no 3D here: the portrait stays */
-      .catch((e) => (console.warn(e), desk.classList.remove('is-expected', 'is-live'))));
+      /* no 3D here: a picture of the computer takes its place */
+      .catch((e) => (console.warn(e), desk.classList.remove('is-expected', 'is-awaited', 'is-slow', 'is-coming', 'is-live'))));
   if (!reduced.matches && 'WebGL2RenderingContext' in window && !!Element.prototype.animate) {
     desk.classList.add('is-expected');
+    /* the boat comes near: fetch the files, build nothing yet */
+    addEventListener('leafnear', (e) => (e as CustomEvent<string>).detail === 'about' && void import('./haunt').catch(() => undefined));
+    let late = 0;
+    watch(desk, (seen) => {
+      if (!seen || late) return;
+      desk.classList.add('is-awaited');
+      late = window.setTimeout(() => desk.matches('.is-expected:not(.is-coming, .is-live)') && desk.classList.add('is-slow'), 7000);
+    }, { threshold: 0.35 });
     /* a stone opens first, then the computer is built */
     watch(desk, (seen) => seen && setTimeout(make, root.dataset.view === 'row' ? 950 : 0), { rootMargin: '260px' });
   }

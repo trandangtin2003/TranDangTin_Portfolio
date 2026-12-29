@@ -20,6 +20,8 @@ const WHITE = new Color(1, 1, 1);
 const S = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** the picture in the page is this much wider than the place of the computer, on each side */
+export const BLEED = 0.12;
 /** the place from which the scene is seen while nothing happens: a little from the left and from above */
 export const REST = { turn: -23, rise: 18, far: 5.2, aim: [0.0, 0.45, 0.36] as V3, wide: 1.54, tall: 478 / 460, x: 0.457, y: 0.471 };
 export const FALL = 4.6; /* seconds until his picture is open */
@@ -118,6 +120,8 @@ export const createStage = async (o: { base?: string; photo: HTMLImageElement; w
     const m = b.width / REST.wide;
     return { eye: [REST.aim[0] + Math.sin(a) * Math.cos(e) * REST.far, REST.aim[1] + Math.sin(e) * REST.far, REST.aim[2] + Math.cos(a) * Math.cos(e) * REST.far], aim: REST.aim, lens: m * REST.far, x: b.left + b.width * REST.x, y: b.top + b.height * REST.y, roll: 0 };
   };
+  /** the quiet picture reaches this far around the place of the computer, as parts of its width */
+  const hem = (b: Box) => { const w = b.width; const [l, y] = [b.left - box.left, box.height - (b.top - box.top)]; sea.hem.set((l - w * BLEED) * ratio, (l + w * (1 + BLEED)) * ratio, (y - b.height - w * BLEED) * ratio, (y + w * 0.2) * ratio); };
   const at = new Vector3();
   /** where a point of the scene is in the window */
   const where = (p: V3) => { at.set(p[0], p[1] - drop, p[2]).project(camera); return { x: box.left + ((at.x + 1) / 2) * box.width, y: box.top + ((1 - at.y) / 2) * box.height }; };
@@ -216,7 +220,7 @@ export const createStage = async (o: { base?: string; photo: HTMLImageElement; w
   let pushes = 0;
   return {
     canvas, renderer, scene, camera, monitor, board, screen, sea, spray, he, desk, mood, dark, air, done, once,
-    world, sink, narrow, ring, cover, look, rest, where, ground, arrive, still, put, lay, bob, shine, paint, flow, own,
+    world, sink, narrow, ring, cover, hem, look, rest, where, ground, arrive, still, put, lay, bob, shine, paint, flow, own,
     /** the glass moves where something touches it */
     push(x: number, y: number, power: number) { u.uPush.value[pushes++ % u.uPush.value.length].set(x, y - GLASS.y, 0, power); },
     /** all shaders are built before the first picture, without holding up the page */

@@ -130,7 +130,7 @@ export type Content = {
     study: { title: string; school: string; course: string; when: string; done: string; grade: string; seal: string };
     facts: { title: string; list: [FactId, string, string][] };
     /** the old computer that he crawls out of */
-    desk: { label: string; dare: string; note: string; again: string; room: string; skip: string; quiet: string; boo: string; words: Words };
+    desk: { still: string; label: string; dare: string; note: string; again: string; room: string; skip: string; quiet: string; boo: string; words: Words };
   };
   contact: {
     title: string;
@@ -483,6 +483,7 @@ const en: Content = {
       ],
     },
     desk: {
+      still: 'An old computer floats on the water. A game editor on its screen shows the portrait of Trần Đăng Tín.',
       label: 'Press Enter: a 15-second horror scene with sound and flickering light',
       dare: 'Dare to press Enter?',
       note: 'A 15-second horror scene: sound, flickering light, skip any time.',
@@ -839,6 +840,7 @@ const vi: Content = {
       ],
     },
     desk: {
+      still: 'Chiếc máy tính cũ nổi trên mặt nước, màn hình mở ảnh Trần Đăng Tín trong một trình làm game.',
       label: 'Nhấn Enter: cảnh kinh dị 15 giây, có tiếng động và ánh sáng chớp',
       dare: 'Dám nhấn Enter không?',
       note: 'Cảnh kinh dị 15 giây: có tiếng, ánh sáng chớp, bỏ qua được.',
