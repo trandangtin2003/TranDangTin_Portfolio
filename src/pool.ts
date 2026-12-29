@@ -1,5 +1,5 @@
 /** The water under the pages: light on the ground of a clear pool, and koi that swim below everything that is written. Fish that pass below words dive, so that the words stay easy to read. */
-import { createSchool, NUMBERS, scales, stars, swim, type Food, type Place, type School } from './school';
+import { createSchool, NUMBERS, scales, stars, swim, type Box, type Food, type Place, type School } from './school';
 
 export type Tone = { deep: string; mid: string; light: string; glow: string };
 /** the water has the colour of the hour at which the boat passes each part */
@@ -182,6 +182,7 @@ export const createPool = async (host: HTMLElement, o: PoolOptions) => {
   const food: (Food & { id: number })[] = [];
   const hand = { x: -999, y: -999, vx: 0, vy: 0, on: false, t: 0 };
   let maskAt = NaN;
+  let quiet: Box[] = [];
   let wait = 0;
   /** where words are, the water is deep */
   const sound = () => {
@@ -190,9 +191,11 @@ export const createPool = async (host: HTMLElement, o: PoolOptions) => {
     pen.fillRect(0, 0, mask.width, mask.height);
     const [kx, ky] = [mask.width / size.w, mask.height / size.h];
     pen.fillStyle = '#fff';
+    quiet = [];
     for (const e of o.words()) {
       const r = e.getBoundingClientRect();
       if (r.bottom < -20 || r.top > size.h + 20 || !r.width) continue;
+      quiet.push({ l: r.left - 24, t: r.top - 18, r: r.right + 24, b: r.bottom + 18 });
       pen.fillRect((r.left - 26) * kx, (r.top - 20) * ky, (r.width + 52) * kx, (r.height + 40) * ky);
     }
     gl.activeTexture(gl.TEXTURE1);
@@ -279,7 +282,7 @@ export const createPool = async (host: HTMLElement, o: PoolOptions) => {
     const swift = Math.hypot(hand.vx, hand.vy);
     hand.vx *= Math.exp(-dt * 6);
     hand.vy *= Math.exp(-dt * 6);
-    school!.step(dt, { goals: goals(clock), fears: hand.on && swift > 420 ? [{ x: hand.x, y: hand.y, r: 150 }] : undefined, food });
+    school!.step(dt, { goals: goals(clock), fears: hand.on && swift > 420 ? [{ x: hand.x, y: hand.y, r: 150 }] : undefined, food, quiet });
     /* who leaves on one side comes back on the other */
     const [mx, my] = [260, 240];
     for (const f of school!.fish) {
@@ -366,6 +369,10 @@ export const createPool = async (host: HTMLElement, o: PoolOptions) => {
       paint();
     },
     ring,
+    /** the words have moved */
+    look() {
+      maskAt = NaN;
+    },
     /** a handful of food falls into the water */
     feed(x: number, y: number) {
       if (food.length >= MEALS) food.shift();

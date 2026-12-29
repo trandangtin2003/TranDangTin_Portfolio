@@ -871,6 +871,11 @@ html[data-view='row'] body > .pool {
   transform: translate(-50%, 0);
 }
 
+.stone .feed-tip {
+  top: 11px;
+  z-index: 13;
+}
+
 /* ---------- the parts of the portfolio: everything floats on the water ---------- */
 
 .leaf {
@@ -922,6 +927,7 @@ html[data-view='row'] body > .pool {
   right: auto;
   bottom: calc(var(--lw) * -0.76);
   left: calc(-1 * clamp(26px, 50vw - 610px, var(--lw) * 0.95));
+  transform-origin: 50% 50%;
   scale: -1 1;
   animation-duration: 17s;
 }
@@ -2837,6 +2843,7 @@ html:not([data-view='row']) .river svg:not(.mark) {
     bottom: 116px;
   }
   .stone .feed-tip {
+    top: auto;
     bottom: 20px;
   }
 }

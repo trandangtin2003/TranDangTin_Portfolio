@@ -6,7 +6,16 @@ export type Place = { x: number; y: number };
 export type Fish = Place & { a: number; v: number; bend: number; phase: number; size: number; kind: number; deep: number; group: number; fright: number; pace: number };
 /** a handful of food: how much is left, how long it has been there */
 export type Food = Place & { left: number; t: number };
-export type Around = { goals: Place[]; fears?: (Place & { r: number })[]; food?: Food[] };
+export type Box = { l: number; t: number; r: number; b: number };
+export type Around = {
+  goals: Place[];
+  fears?: (Place & { r: number })[];
+  food?: Food[];
+  /** places where they would rather not stay */
+  quiet?: Box[];
+  /** the way each group travels as a whole, on top of its own swimming */
+  travel?: Place[];
+};
 /** how many numbers `write` gives for one fish */
 export const NUMBERS = 8;
 
@@ -60,6 +69,22 @@ export const createSchool = (o: { count: number; groups: number; unit: number; s
         }
         dx += Math.cos(f.phase * 0.11 + f.kind) * 0.25;
         dy += Math.sin(f.phase * 0.13 + f.kind * 2) * 0.25;
+        /* out from under the words, by the shortest way */
+        for (const b of s.quiet ?? []) {
+          if (f.x < b.l || f.x > b.r || f.y < b.t || f.y > b.b) continue;
+          const [l1, r1, t1, b1] = [f.x - b.l, b.r - f.x, f.y - b.t, b.b - f.y];
+          const m1 = Math.min(l1, r1, t1, b1);
+          if (m1 === t1) dy -= 1.5;
+          else if (m1 === b1) dy += 1.5;
+          else dx += m1 === l1 ? -1.5 : 1.5;
+        }
+        const along = s.travel?.[f.group];
+        const going = along ? Math.hypot(along.x, along.y) / speed : 0;
+        if (along && going > 0.2) {
+          const w = Math.min(2.4, going * 0.9) / (going * speed);
+          dx += along.x * w;
+          dy += along.y * w;
+        }
         let hurry = 1 + late;
         let quick = 0;
         for (const c of s.fears ?? []) {
@@ -95,9 +120,9 @@ export const createSchool = (o: { count: number; groups: number; unit: number; s
         /* a stroke, then a glide */
         const want = speed * f.pace * hurry * (0.84 + 0.2 * Math.sin(f.phase * 0.09 + f.kind * 2));
         f.v += (want - f.v) * Math.min(1, dt * (f.fright > 0.2 || late > 1 ? 6 : 1.7));
-        f.x += Math.cos(f.a) * f.v * dt;
-        f.y += Math.sin(f.a) * f.v * dt;
-        f.phase += dt * (2.1 + (4.4 * f.v) / speed) * (1.25 - 0.2 * (f.size / unit));
+        f.x += (Math.cos(f.a) * f.v + (along?.x ?? 0)) * dt;
+        f.y += (Math.sin(f.a) * f.v + (along?.y ?? 0)) * dt;
+        f.phase += dt * (2.1 + 4.4 * (f.v / speed + Math.min(3, going) * 0.5)) * (1.25 - 0.2 * (f.size / unit));
       }
     },
     /** x, y, direction, length, phase, bend, colour, depth */

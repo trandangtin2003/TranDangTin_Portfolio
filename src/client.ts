@@ -434,6 +434,7 @@ const fill = () =>
     .catch((e) => (console.warn(e), null))
     .then((p) => {
       pool = p;
+      if (import.meta.env.DEV) Object.assign(window, { pool });
       basin.classList.toggle('is-still', !p);
       flow();
     }));
@@ -442,6 +443,7 @@ document.addEventListener('visibilitychange', flow);
 /* no motion wanted: the picture still follows the page */
 if (reduced.matches) addEventListener('scroll', () => pool?.once(), { passive: true, capture: true });
 addEventListener('leafnear', fill);
+addEventListener('leafopen', () => setTimeout(() => pool?.look(), 480));
 let spread: Animation | undefined;
 addEventListener('leafopening', (e) => {
   const { x, y } = (e as CustomEvent<{ x: number; y: number }>).detail;

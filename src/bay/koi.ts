@@ -14,6 +14,7 @@ export const createKoi = (skin: Texture, sea: { value: number }, ring: (x: numbe
   let seed = 90210;
   const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const goals: Place[] = Array.from({ length: GROUPS }, (_, i) => ({ x: i * 3 - 4, y: 14 - i * 5 }));
+  const travel: Place[] = goals.map(() => ({ x: 0, y: 0 }));
   const school = createSchool({ count, groups: GROUPS, unit: 1.36, speed: 0.95, chance, chase: 1, colours: [[0, 1, 5, 0, 1], [4, 7, 6, 4, 2], [2, 1, 3, 0, 2], [6, 7, 5, 4, 0]], at: (g) => goals[g] });
   const numbers = new Float32Array(count * NUMBERS);
   const shown = new Float32Array(count);
@@ -106,16 +107,20 @@ void main() { vec2 a = abs(vQ); float r = length(vQ), ray = max(0., 1. - a.x) * 
       clock += dt;
       const [dx, dz] = [boat.dir.x, boat.dir.z];
       const put = (i: number, ahead: number, side: number) => Object.assign(goals[i], { x: boat.p.x + dx * ahead - dz * side, y: boat.p.z + dz * ahead + dx * side });
-      const lead = Math.min(6, Math.max(-2, boat.speed * 0.8));
-      put(0, 2.6 + lead + 3.4 * Math.sin(clock * 0.33), -3.9 + 1.7 * Math.sin(clock * 0.27));
-      put(1, 3.8 + lead + 3.8 * Math.sin(clock * 0.29 + 2), 4.4 + 2 * Math.sin(clock * 0.24 + 1));
-      put(2, 12 + lead * 1.5 + 4 * Math.sin(clock * 0.21), 5.5 * Math.sin(clock * 0.26 + 0.6));
+      const lead = Math.min(4, Math.max(-1, boat.speed * 0.5));
+      /* they travel with the boat; the ones at the stone stay there */
+      const [vx, vz] = [dx * boat.speed * 0.96, dz * boat.speed * 0.96];
+      for (let i = 0; i < GROUPS; i++) Object.assign(travel[i], { x: vx, y: vz });
+      put(0, 3 + lead + 2.8 * Math.sin(clock * 0.33), -3.9 + 1.5 * Math.sin(clock * 0.27));
+      put(1, 4 + lead + 3.2 * Math.sin(clock * 0.29 + 2), 4.8 + 2 * Math.sin(clock * 0.24 + 1));
+      put(2, 11 + lead + 3.6 * Math.sin(clock * 0.21), 2.5 + 5 * Math.sin(clock * 0.26 + 0.6));
       /* the last group turns round the stone, or crosses the river farther ahead */
       const [wx, wz] = [whirl.x - boat.p.x, whirl.y - boat.p.z];
       const far = wx * dx + wz * dz;
       if (whirl.z > 0.05 && far > -6 && far < 34) {
         const a = clock * 0.42;
         Object.assign(goals[3], { x: whirl.x + Math.cos(a) * 6.4, y: whirl.y + Math.sin(a) * 6.4 });
+        Object.assign(travel[3], { x: 0, y: 0 });
       } else put(3, 19 + 5 * Math.sin(clock * 0.16), 9 * Math.sin(clock * 0.2 + 3));
       for (const f of food) {
         f.t += dt;
@@ -125,7 +130,7 @@ void main() { vec2 a = abs(vQ); float r = length(vQ), ray = max(0., 1. - a.x) * 
       for (const f of fears) f.t -= dt;
       if (fears.length && fears[0].t <= 0) fears.shift();
       /* the hull itself is given some room */
-      school.step(dt, { goals, food, fears });
+      school.step(dt, { goals, food, fears, travel });
       school.fish.forEach((f, i) => {
         const [x, z] = [f.x - boat.p.x, f.y - boat.p.z];
         const ahead = x * dx + z * dz;
