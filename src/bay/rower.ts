@@ -1,5 +1,5 @@
-import { BackSide, BufferAttribute, BufferGeometry, Color, DataTexture, FrontSide, GLSL3, Group, LinearFilter, Mesh, RawShaderMaterial, RedFormat, Vector2, type Matrix4 } from 'three';
-import { celLight } from './cel';
+import { BackSide, BufferAttribute, BufferGeometry, Color, DataTexture, FrontSide, GLSL3, Group, LinearFilter, Mesh, RawShaderMaterial, RedFormat, Vector2, Vector3, type Matrix4 } from 'three';
+import { celLight, type Last } from './cel';
 import { air, glsl } from './light';
 
 /*
@@ -44,13 +44,14 @@ export const readForms = (buffer: ArrayBuffer): Forms => {
 };
 
 /** what his face does */
-export const mood = { uLook: { value: new Vector2() }, uBlink: { value: 0 }, uJoy: { value: 1 }, uOpen: { value: 1 }, uBangs: { value: null as DataTexture | null } };
+export const mood = { uLook: { value: new Vector2() }, uBlink: { value: 0 }, uJoy: { value: 1 }, uOpen: { value: 1 }, uBangs: { value: null as DataTexture | null }, /** wide awake: small pupils, no light in the eyes, dark hollows */ uDread: { value: 0 }, /** one eye shut: the one on the visitor's left, on his right */ uWink: { value: new Vector2() }, /** the hair hangs: where to and how far */ uSag: { value: new Vector3() } };
 /** height of his head, and where the chin is above the joint of the neck */
 export const HEAD = 0.315;
 export const CHIN = 0.02;
 
 const FACE = /* glsl */ `
-uniform vec2 uLook; uniform float uBlink, uJoy, uOpen; uniform sampler2D uBangs;
+uniform vec2 uLook, uWink; uniform float uBlink, uJoy, uOpen, uDread; uniform sampler2D uBangs;
+float eyeWhite = 0.;
 float seg(vec2 p, vec2 a, vec2 b) { vec2 e = b - a; return length(p - a - e * clamp(dot(p - a, e) / dot(e, e), 0., 1.)); }
 float ink(float d, float px) { return smoothstep(px, -px, d); }
 /* Measured in heads on his portrait: x to the right of whoever looks at him, y from the chin (0) to the crown (1). */
@@ -65,15 +66,15 @@ vec3 face(vec3 c, vec2 q, float px, vec3 shade, vec3 light) {
   /* the two small moles */
   { float d = min(length(q - vec2(-.214, .346)) - .0042, length(q - vec2(.098, .398)) - .0036); c = mix(c, vec3(.36, .20, .19) * mix(vec3(1.), light, .5), ink(d, px) * .85); }
   /* eyes: t runs from the inner to the outer corner */
-  vec2 E = vec2(.136, .462); float open = 1. - uBlink, w = .0840; vec2 e = m - E; float t = e.x / w, tt = clamp(t, -1., 1.), base = mix(-.0110, .0060, tt * .5 + .5);
-  float up = base + (.0462 * open - .006 * (1. - open)) * pow(max(1. - pow(abs(tt * .97 - .05), 2.3), 0.), .72) - .009 * (1. - open) * (1. - tt * tt), low = base - mix(.0310, .0165, uJoy * .8) * mix(.45, 1., open) * pow(max(1. - pow(abs(tt * .97 + .06), 2.3), 0.), .85);
+  vec2 E = vec2(.136, .462); float open = 1. - max(uBlink, s < 0. ? uWink.x : uWink.y), w = .0840; vec2 e = m - E; float t = e.x / w, tt = clamp(t, -1., 1.), base = mix(-.0110, .0060, tt * .5 + .5);
+  float up = base + ((.0462 + .0080 * uDread) * open - .006 * (1. - open)) * pow(max(1. - pow(abs(tt * .97 - .05), 2.3), 0.), .72) - .009 * (1. - open) * (1. - tt * tt), low = base - mix(.0310 + .0050 * uDread, .0165, uJoy * .8 * (1. - uDread)) * mix(.45, 1., open) * pow(max(1. - pow(abs(tt * .97 + .06), 2.3), 0.), .85);
   float hole = max(max(e.y - up, low - e.y), (abs(t) - 1.) * w);
   /* the socket is a little warmer, the lid folds twice */
-  c = mix(c, shade, smoothstep(1., .2, length((e - vec2(-.004, .038)) / vec2(.108, .040))) * .30);
+  c = mix(c, shade, smoothstep(1., .2, length((e - vec2(-.004, .038)) / vec2(.108, .040))) * .30); c = mix(c, c * vec3(.36, .30, .36), smoothstep(1.25, .35, length((e - vec2(.0, -.004)) / vec2(.118, .078))) * .78 * uDread);
   if (hole < px * 2.) {
-    vec3 k = mix(vec3(.985, .972, .965), vec3(.70, .64, .74), smoothstep(.0175, .003, up - e.y)); k *= mix(vec3(1.), light, .55); vec2 g = vec2(q.x - s * E.x, e.y) - vec2(uLook.x * .024 - s * .002, .0050 + uLook.y * .011); float R = .0425, r = length(g);
+    vec3 k = mix(vec3(.985, .972, .965), vec3(.70, .64, .74), smoothstep(.0175, .003, up - e.y)); k *= mix(vec3(1.), light, .55); vec2 g = vec2(q.x - s * E.x, e.y) - vec2(uLook.x * .024 - s * .002, .0050 + uLook.y * .011); float R = .0425 * (1. - .46 * uDread), r = length(g);
     vec3 iris = mix(vec3(.085, .045, .045), vec3(.36, .185, .115), smoothstep(.022, -.040, g.y)); iris = mix(iris, vec3(.62, .36, .20), smoothstep(1., .3, length((g - vec2(0., -.0200)) / vec2(.0255, .0140))) * .75); iris = mix(iris, vec3(.040, .020, .028), ink(r - R * .44, px)); iris = mix(iris, vec3(.055, .028, .035), smoothstep(R * .80, R * .97, r)); iris *= mix(vec3(1.), light, .35); iris = mix(iris, iris * .35, smoothstep(.0235, .006, up - e.y));
-    k = mix(k, iris, ink(r - R, px)); k = mix(k, vec3(1.), ink(length((g - vec2(-.0125, .0135)) * vec2(1., .92)) - .0108, px)); k = mix(k, vec3(1., .96, .92), ink(length(g - vec2(.0145, -.0140)) - .0048, px) * .85); c = mix(c, k, ink(hole, px));
+    k = mix(k, iris, ink(r - R, px)); k = mix(k, vec3(1.), ink(length((g - vec2(-.0125, .0135)) * vec2(1., .92)) - .0108, px) * (1. - uDread)); k = mix(k, vec3(1., .96, .92), ink(length(g - vec2(.0145, -.0140)) - .0048, px) * .85 * (1. - uDread)); { float in1 = ink(hole, px); c = mix(c, k, in1); eyeWhite = max(eyeWhite, in1 * smoothstep(.55, .9, dot(k, vec3(.33)))); }
   }
   { float th = mix(.0026, .0088, smoothstep(-1., .45, t)) * mix(1., .72, 1. - open); float d = max(abs(e.y - up - th * .25) - th, (abs(t) - 1.) * w); d = min(d, seg(e, vec2(w * .90, up + .002), vec2(w * 1.09, base - .001)) - .0038 * smoothstep(1.15, .88, t));  c = mix(c, INK, ink(d, px));
     d = max(abs(e.y - low) - .0019, max(-.2 - t, t - .98) * w); c = mix(c, SOFT * .70, ink(d, px) * .70); d = max(abs(e.y - low + .0165 - .004 * tt * tt) - .0016 * (1. - tt * tt), (abs(t) - .80) * w); c = mix(c, SOFT, ink(d, px * 1.5) * .55 * uJoy);
@@ -104,9 +105,9 @@ vec3 formPaint(vec3 al, vec3 dark, vec3 n, vec3 p, float open, float grain, floa
   float rim = pow(1. - max(dot(n, V), 0.), 3.) * smoothstep(-.1, .4, l); c = mix(c, sunCol, rim * (.25 + .35 * uDirect)); return lampLight(c, al, n, p, open, grain); }`;
 
 export type Kind = 'skin' | 'face' | 'hair' | 'cloth' | 'shirt' | 'sleeve';
-const vertex = (line: boolean, kind: Kind | '') => `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uFlip, uLine, uThin, uTime, uPress; uniform vec2 uRes; uniform vec3 uEye; in vec3 position; in vec4 aForm, aLock; out vec3 vP, vN, vL; out vec4 vA; out float vOpen;
-void main() { vec3 q = position; ${kind === 'hair' ? `float f = aLock.y * aLock.y, r = length(q.xz); q.x += f * (.0065 * sin(uTime * 2.1 + aLock.w * 9. + q.y * 12.) + .004 * sin(uTime * 3.7 + aLock.w * 23.)); q.z += f * .005 * sin(uTime * 1.7 + aLock.w * 15.); /* a hat presses the hair down */ q.y = mix(q.y, min(q.y, .318 - r * .62 + .012 * aLock.w), uPress);` : ''}
-  vec4 w = modelMatrix * vec4(q, 1.); vN = normalize(mat3(modelMatrix) * aForm.xyz); vL = position; vA = aLock; vOpen = aForm.w; vP = vec3(w.x, w.y * uFlip, w.z); vec4 c = projectionMatrix * viewMatrix * w;
+const vertex = (line: boolean, kind: Kind | '', shape = { code: '', main: '' }) => `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uFlip, uLine, uThin, uTime, uPress; uniform vec2 uRes; uniform vec3 uEye${kind === 'hair' ? ', uSag' : ''}; in vec3 position; in vec4 aForm, aLock; out vec3 vP, vN, vL; out vec4 vA; out float vOpen; ${shape.code}
+void main() { vec3 q = position, m = aForm.xyz; ${kind === 'hair' ? `float f = aLock.y * aLock.y, r = length(q.xz); q.x += f * (.0065 * sin(uTime * 2.1 + aLock.w * 9. + q.y * 12.) + .004 * sin(uTime * 3.7 + aLock.w * 23.)); q.z += f * .005 * sin(uTime * 1.7 + aLock.w * 15.); /* a hat presses the hair down */ q.y = mix(q.y, min(q.y, .318 - r * .62 + .012 * aLock.w), uPress); /* wet and long: the free end of each lock hangs, and slides over the skull */ float heavy = dot(uSag, uSag); if (heavy > 1e-5) { float e = smoothstep(.36, 1., aLock.y), k = fract(aLock.w * 7.31); q += uSag * e * (.42 + .80 * k); q.x += e * sqrt(heavy) * .035 * sin(aLock.w * 61. + e * 5. + uTime * .9); q.z += e * sqrt(heavy) * .030 * sin(aLock.w * 37. + e * 6.); const vec3 C = vec3(0., .195, .009), R = vec3(.1215, .150, .150); vec3 o = (q - C) / R; float d = dot(o, o); if (d < 1.) q = C + (q - C) / sqrt(max(d, .02)); }` : ''} ${shape.main}
+  vec4 w = modelMatrix * vec4(q, 1.); vN = normalize(mat3(modelMatrix) * m); vL = position; vA = aLock; vOpen = aForm.w; vP = vec3(w.x, w.y * uFlip, w.z); vec4 c = projectionMatrix * viewMatrix * w;
   ${line ? `vec4 d = projectionMatrix * viewMatrix * vec4(w.xyz + vN * .1, 1.); vec2 e = normalize((d.xy / d.w - c.xy / c.w) * vec2(uRes.x / uRes.y, 1.) + 1e-6); c.xy += e * vec2(uRes.y / uRes.x, 1.) * c.w * .0021 * uLine * uThin${kind === 'hair' ? ' * smoothstep(1., .72, aLock.y)' : kind === 'face' ? ' * (1. - aLock.y * smoothstep(.80, .95, dot(normalize(mat3(modelMatrix) * vec3(0., 0., -1.)), normalize(uEye - w.xyz))))' : ''}; c.z += c.w * .00002;` : ''} vN.y *= uFlip; gl_Position = c; }`;
 
 const paints: Record<Kind, string> = {
@@ -124,10 +125,11 @@ const paints: Record<Kind, string> = {
   face: `vec3 q = vec3(-vL.x, vL.y - ${CHIN.toFixed(3)}, -vL.z) / ${HEAD.toFixed(3)}; float front = smoothstep(.10, .24, q.z) * smoothstep(-.04, .06, q.y); float dy = vL.y - .175; vec3 egg = normalize(mat3(uTurn) * vec3(vL.x, dy * (dy < 0. ? .22 : .62), vL.z + .035)); egg.y *= uFlip;
   vec3 nn = normalize(mix(n, egg, .80 * front)); vec3 c = formPaint(uTone, uDark, nn, vP, mix(vOpen, 1., front * .85), g * .4, .07);
   /* the fringe throws its shade on the brow */
-  float hs = texture(uBangs, (q.xy - vec2(-.44, -.04)) / vec2(.88, 1.04)).r; vec3 sun1 = mix(figLit, vec3(1.), uFair), shade = uDark * mix(mix(figShade, vec3(.93, .84, .90), uFair), sun1, .5); c = mix(c, min(c, shade), smoothstep(.60, .42, hs) * smoothstep(.02, .14, q.z) * .92);
+  float hs = texture(uBangs, (q.xy - vec2(-.44, -.04)) / vec2(.88, 1.04)).r; vec3 sun1 = mix(figLit, vec3(1.), uFair), shade = uDark * mix(mix(figShade, vec3(.93, .84, .90), uFair), sun1, .5); c = mix(c, min(c, shade), smoothstep(.60, .42, hs) * smoothstep(.02, .14, q.z) * .92 * (1. - uDread));
   /* the chin throws its shade on the neck */ c = mix(c, min(c, shade * .93), smoothstep(.035, -.02, q.y - .10 * smoothstep(.34, .10, q.z)) * .9);
   float px = max(fwidth(q.y), fwidth(q.x)) * .72; if (q.z > .12) c = face(c, q.xy, px, shade, sun1);
-  O = vec4(distant(c, vP), 1.);`,
+  /* more than 1 means: this shines by itself (only another scene uses it) */
+  O = vec4(distant(c, vP), 1. + eyeWhite * uDread);`,
   hair: `vec3 V = normalize(uEye - vP), up1 = normalize(mat3(uTurn) * vec3(vL.x, vL.y - .185, vL.z)); up1.y *= uFlip; vec3 nn = normalize(mix(n, up1, .45)); float u = vA.z, id = vA.w, k = abs(u - .5) * 2., l = dot(nn, keyLight()) - (1. - vA.x) * .7 + g * .10; vec3 day = mix(vec3(1.), figLit, .45), night = mix(vec3(1.), figShade, .55);
   vec3 c = mix(uDark * night, uTone * day, smoothstep(.02, .10, l)); c = mix(c, c * .62, smoothstep(.55, .30, vA.x));
   /* fine strands */ float st = texture(uStroke, vec2(u * .55 + id * 3.7, vA.y * .16 + id)).x - .5; c *= 1. + st * .34; 
@@ -136,32 +138,45 @@ const paints: Record<Kind, string> = {
   float rim = pow(1. - max(dot(n, V), 0.), 2.6) * smoothstep(-.05, .45, l); c = mix(c, sunCol, rim * (.16 + .30 * uDirect)); { float warm = 0.; for (int i = 0; i < 8; i++) { vec4 L = uLight[i]; if (L.w < .01) continue; vec3 d = L.xyz - vP; float q = dot(d, d); warm += max(dot(nn, d / sqrt(q)) * .7 + .3, 0.) * L.w * uLamps / (.8 + q * .5); } c = mix(c, uTone * vec3(2.3, 1.75, 1.35), smoothstep(.12, .75, warm + st * .12) * .55); } O = vec4(distant(c, vP), 1.);`,
 };
 
-const lines = new Map<string, RawShaderMaterial>();
-const lineOf = (kind: Kind, thin: number, ink: string) => {
-  const key = (kind === 'hair' || kind === 'face' ? kind : '') + thin + ink;
-  if (!lines.has(key))
-    lines.set(key, new RawShaderMaterial({ glslVersion: GLSL3, side: BackSide, uniforms: { ...air, uThin: { value: thin }, uPress: press, uTone: { value: hex(ink) } }, vertexShader: vertex(true, kind), fragmentShader: `${glsl}\nuniform vec3 uTone; in vec3 vP; out vec4 O; void main() { if (uFlip < 0. && vP.y < 0.) discard; O = vec4(distant(uTone * mix(vec3(1.), figShade * 1.6, .4), vP), 1.); }` }));
-  return lines.get(key)!;
-};
 const hex = (h: string) => new Color(h).convertLinearToSRGB();
 /** how far the hat is on his head: 0 to 1 */
 export const press = { value: 0 };
+/** another scene may bend a piece (`shape` changes the point q and the normal m) and add its own light at the end */
+export type Change = { last?: Last; shape?: { name: string; code: string; main: string; uniforms: Record<string, { value: unknown }> } };
+const lines = new Map<string, RawShaderMaterial>();
+const lineOf = (kind: Kind, thin: number, ink: string, { last, shape }: Change) => {
+  const key = [kind === 'hair' || kind === 'face' ? kind : '', thin, ink, last?.name, shape?.name].join();
+  if (!lines.has(key))
+    lines.set(
+      key,
+      new RawShaderMaterial({
+        glslVersion: GLSL3,
+        side: BackSide,
+        uniforms: { ...air, uSag: mood.uSag, uThin: { value: thin }, uPress: press, uTone: { value: hex(ink) }, ...last?.uniforms, ...shape?.uniforms },
+        vertexShader: vertex(true, kind, shape),
+        fragmentShader: `${glsl}${last?.code ?? ''}\nuniform vec3 uTone; in vec3 vP; out vec4 O; void main() { if (uFlip < 0. && vP.y < 0.) discard; O = vec4(distant(uTone * mix(vec3(1.), figShade * 1.6, .4), vP), 1.); ${last ? 'O = last(O, vec3(0.), vP);' : ''} }`,
+      }),
+    );
+  return lines.get(key)!;
+};
 /** One piece of him: the form, its colours, and the drawn line around it */
-export const piece = (g: BufferGeometry, kind: Kind, tone: string, dark: string, shine = '#ffffff', ink = '#2b1a2b', fair = tone === '#f3f6ff' ? 0.4 : 0) => {
+export const piece = (g: BufferGeometry, kind: Kind, tone: string, dark: string, shine = '#ffffff', ink = '#2b1a2b', change: Change = {}) => {
   const turn: { value: Matrix4 | null } = { value: null };
+  const skin = kind === 'skin' || kind === 'face';
+  const { last, shape } = change;
   const mesh = new Mesh(
     g,
     new RawShaderMaterial({
       glslVersion: GLSL3,
       side: FrontSide,
-      uniforms: { ...air, ...mood, uPress: press, uThin: { value: 1 }, uTone: { value: hex(tone) }, uDark: { value: hex(dark) }, uShine: { value: hex(shine) }, uTurn: turn, uWarm: { value: kind === 'skin' || kind === 'face' ? 0.25 : kind === 'hair' ? 0.3 : 0.7 }, uFair: { value: kind === 'skin' || kind === 'face' ? 0.42 : fair } },
-      vertexShader: vertex(false, kind),
-      fragmentShader: `${glsl}${celLight}${FORM}\nuniform vec3 uTone, uDark, uShine; uniform mat4 uTurn; ${kind === 'face' ? FACE : ''}\nin vec3 vP, vN, vL; in vec4 vA; in float vOpen; out vec4 O; void main() { if (uFlip < 0. && vP.y < 0.) discard; vec3 n = normalize(vN); float g = texture(uStroke, vL.xz * .7 + vL.yy * vec2(.5, .9)).z - .5; ${paints[kind]} }`,
+      uniforms: { ...air, ...mood, uPress: press, uThin: { value: 1 }, uTone: { value: hex(tone) }, uDark: { value: hex(dark) }, uShine: { value: hex(shine) }, uTurn: turn, uWarm: { value: skin ? 0.25 : kind === 'hair' ? 0.3 : 0.7 }, uFair: { value: skin ? 0.42 : tone === '#f3f6ff' ? 0.4 : 0 }, ...last?.uniforms, ...shape?.uniforms },
+      vertexShader: vertex(false, kind, shape),
+      fragmentShader: `${glsl}${celLight}${FORM}${last?.code ?? ''}\nuniform vec3 uTone, uDark, uShine; uniform mat4 uTurn; ${kind === 'face' ? FACE : ''}\nin vec3 vP, vN, vL; in vec4 vA; in float vOpen; out vec4 O; void main() { if (uFlip < 0. && vP.y < 0.) discard; vec3 n = normalize(vN); float g = texture(uStroke, vL.xz * .7 + vL.yy * vec2(.5, .9)).z - .5; ${paints[kind]} ${last ? 'O = last(O, n, vP);' : ''} }`,
     }),
   );
   turn.value = mesh.matrixWorld;
   const out = new Group();
-  const line = new Mesh(g, lineOf(kind, kind === 'hair' ? 0.62 : 0.9, ink));
+  const line = new Mesh(g, lineOf(kind, kind === 'hair' ? 0.62 : 0.9, ink, change));
   line.name = 'line';
   out.add(mesh, line);
   return out;

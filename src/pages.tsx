@@ -24,6 +24,7 @@ const icons = {
   page: <path d="M6 3h9l4 4v14H6zM9.5 11h6M9.500 15h6" />,
   boat: <path d="M2.500 14.500h19c-1 3.500-3.500 5.500-9.500 5.500s-8.500-2-9.500-5.500zM5.500 11 12 4.500 18.500 11z" />,
   cross: <path d="M6 6l12 12M18 6 6 18" />,
+  sound: <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9c1.500 2 1.500 4 0 6M18.500 6.500c3 3.500 3 7.500 0 11" />,
   before: <path d="M15 5l-7 7 7 7" />,
   after: <path d="m9 5 7 7-7 7" />,
   below: <path d="m5 9 7 7 7-7" />,
@@ -292,14 +293,32 @@ const About = ({ t, lang }: { t: Content; lang: Lang }) => {
   return (
     <Leaf id="about" t={t} title={t.about.title}>
       <div className="sheet">
-        <figure className="hero-card">
-          <img className="moonlight" src="/media/moonlight.webp" width="760" height="920" alt="" loading="lazy" />
-          <img className="tin" src="/media/tin-moon.webp" width="760" height="860" alt="Trần Đăng Tín" loading="lazy" />
-          <figcaption>
-            <b lang="vi">Trần Đăng Tín</b>
-            <span lang="en">{t.hero.role}</span>
-          </figcaption>
-        </figure>
+        <div className="desk" data-desk data-words={JSON.stringify(t.about.desk.words)} data-again={t.about.desk.again}>
+          <div className="desk-place" data-place>
+            <figure className="hero-card">
+              <img className="moonlight" src="/media/moonlight.webp" width="760" height="920" alt="" loading="lazy" />
+              <img className="tin" src="/media/tin-moon.webp" width="760" height="860" alt="Trần Đăng Tín" loading="lazy" />
+              <figcaption>
+                <b lang="vi">Trần Đăng Tín</b>
+                <span lang="en">{t.hero.role}</span>
+              </figcaption>
+            </figure>
+            <button type="button" className="desk-enter" data-enter aria-label={t.about.desk.label} />
+            <p className="boo" data-boo role="status">
+              <span>{t.about.desk.boo}</span>
+            </p>
+          </div>
+          <div className="desk-foot">
+            <p className="desk-name">
+              <b lang="vi">Trần Đăng Tín</b>
+              <span lang="en">{t.hero.role}</span>
+            </p>
+            <p className="desk-dare">
+              <b data-dare>{t.about.desk.dare}</b>
+              <span>{t.about.desk.note}</span>
+            </p>
+          </div>
+        </div>
         <div className="story">
           <p className="lead">{t.about.text}</p>
           <p>{t.about.lead}</p>
@@ -828,6 +847,20 @@ const Home = ({ t, lang }: { t: Content; lang: Lang }) => (
         <Icon d={icons.cross} />
         {t.games.close}
       </button>
+    </dialog>
+    <dialog className="haunt" data-haunt-room aria-label={t.about.desk.room} tabIndex={-1}>
+      <div className="haunt-night" data-night />
+      <div className="haunt-slot" data-slot />
+      <div className="haunt-tools">
+        <button type="button" className="tool haunt-quiet" data-quiet aria-pressed="false">
+          <Icon d={icons.sound} />
+          {t.about.desk.quiet}
+        </button>
+        <button type="button" className="tool" data-skip-show>
+          <Icon d={icons.cross} />
+          {t.about.desk.skip}
+        </button>
+      </div>
     </dialog>
     <p className="feed-tip" data-feed-tip aria-hidden="true">
       {t.bay.feed}

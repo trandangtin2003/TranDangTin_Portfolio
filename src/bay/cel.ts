@@ -40,30 +40,33 @@ void main() { vec3 q = position, m = normal; vL = position; ${o.ribbon ? 'float 
   ${o.line ? 'vec4 d = projectionMatrix * viewMatrix * vec4(w.xyz + vN * .1, 1.); vec2 e = normalize((d.xy / d.w - c.xy / c.w) * vec2(uRes.x / uRes.y, 1.) + 1e-6); c.xy += e * vec2(uRes.y / uRes.x, 1.) * c.w * .0021 * uLine;' : ''} vN.y *= uFlip; gl_Position = c; }`;
 
 export const inkVertex = vertex({ line: true });
+/** another scene may add its own light at the end of every shader: `code` holds declarations and `vec4 last(vec4 colour, vec3 normal, vec3 place)` */
+export type Last = { name: string; code: string; uniforms: Record<string, { value: unknown }> };
 const shared = new Map<string, RawShaderMaterial>();
-const material = (kind: 'cel' | 'line' | 'ribbon' | 'ribbonLine') => {
-  const have = shared.get(kind);
+const material = (kind: 'cel' | 'line' | 'ribbon' | 'ribbonLine', last?: Last) => {
+  const key = kind + (last?.name ?? '');
+  const have = shared.get(key);
   if (have) return have;
   const line = kind.endsWith('ine');
   const ribbon = kind.startsWith('ribbon');
   const m = new RawShaderMaterial({
     glslVersion: GLSL3,
     side: line ? BackSide : ribbon ? DoubleSide : FrontSide,
-    uniforms: { ...air },
+    uniforms: { ...air, ...last?.uniforms },
     vertexShader: vertex({ line, ribbon }),
     fragmentShader: line
-      ? `${glsl}\nin vec3 vP; in vec4 vC; out vec4 O; void main() { if (uFlip < 0. && vP.y < 0.) discard; O = vec4(distant(mix(vC.rgb * figShade * .42, vec3(.16, .09, .16), .45), vP), 1.); }`
-      : `${glsl}${celLight}\nin vec3 vP, vN, vL; in vec4 vC; out vec4 O; void main() { if (uFlip < 0. && vP.y < 0.) discard; vec3 n = ${ribbon ? 'normalize(cross(dFdx(vP), dFdy(vP))); if (dot(n, uEye - vP) < 0.) n = -n' : 'normalize(gl_FrontFacing ? vN : -vN)'}; float g = texture(uStroke, vL.xz * .7 + vL.yy * vec2(.5, .9)).z - .5; vec3 c = ${ribbon ? 'celPaint(vC.rgb, n, vP, g, .02)' : 'mix(celPaint(vC.rgb * (1. + g * .14), n, vP, g, .02), vC.rgb * 1.15, vC.a)'}; O = vec4(distant(c, vP), 1.); }`,
+      ? `${glsl}${last?.code ?? ''}\nin vec3 vP; in vec4 vC; out vec4 O; void main() { if (uFlip < 0. && vP.y < 0.) discard; O = vec4(distant(mix(vC.rgb * figShade * .42, vec3(.16, .09, .16), .45), vP), 1.); ${last ? 'O = last(O, vec3(0.), vP);' : ''} }`
+      : `${glsl}${celLight}${last?.code ?? ''}\nin vec3 vP, vN, vL; in vec4 vC; out vec4 O; void main() { if (uFlip < 0. && vP.y < 0.) discard; vec3 n = ${ribbon ? 'normalize(cross(dFdx(vP), dFdy(vP))); if (dot(n, uEye - vP) < 0.) n = -n' : 'normalize(gl_FrontFacing ? vN : -vN)'}; float g = (texture(uStroke, vL.xz * .7 + vL.yy * vec2(.5, .9)).z - .5)${last ? ' * .5' : ''}; vec3 c = ${ribbon ? 'celPaint(vC.rgb, n, vP, g, .02)' : 'mix(celPaint(vC.rgb * (1. + g * .14), n, vP, g, .02), vC.rgb * 1.15, vC.a)'}; O = vec4(distant(c, vP), 1.); ${last ? 'O = last(O, n, vP);' : ''} }`,
   });
-  shared.set(kind, m);
+  shared.set(key, m);
   return m;
 };
 
 /** A drawn thing: the painted shape and the line around it. */
-export const drawn = (parts: BufferGeometry[], o: { line?: boolean; ribbon?: boolean } = {}) => {
+export const drawn = (parts: BufferGeometry[], o: { line?: boolean; ribbon?: boolean; last?: Last } = {}) => {
   const g = parts.length > 1 ? mergeGeometries(parts)! : parts[0];
-  const m = new Mesh(g, material(o.ribbon ? 'ribbon' : 'cel'));
-  if (o.line !== false) { const l = new Mesh(g, material(o.ribbon ? 'ribbonLine' : 'line')); l.name = 'line'; m.add(l); }
+  const m = new Mesh(g, material(o.ribbon ? 'ribbon' : 'cel', o.last));
+  if (o.line !== false) { const l = new Mesh(g, material(o.ribbon ? 'ribbonLine' : 'line', o.last)); l.name = 'line'; m.add(l); }
   return m;
 };
 

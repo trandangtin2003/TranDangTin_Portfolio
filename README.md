@@ -45,6 +45,18 @@ The home page is a boat trip: scrolling rows the boat, and at five whirlpools a 
 - `src/bay/way.ts`: the route, the five stops and where the rocks stand. `beam.ts`: the light over the next whirlpool.
 - `lab/`: pages for the workshop, only with `npm run dev`. `lab/film.html?film=tnt&n=60` shows one picture of a card film, `lab/props.html?prop=console` the painted console, lanterns and scrolls, `lab/hand.html?layer=back` the hand that holds the cards, `lab/koi.html` and `lab/pads.html` the koi and the lotus as they are painted, `lab/pool.html?part=games&t=6` the water alone.
 
+## The old computer in "About me"
+
+`src/haunt/` holds the computer that falls onto the portrait, and the short horror scene that Enter starts. It is loaded only when "About me" comes near. Without WebGL 2, on machines without a graphics chip and for visitors who want no motion, the portrait simply stays.
+
+- `play.ts`: everything that happens after Enter, told as a function of time. The table `T` holds every moment in seconds; the poses, the camera and the light follow below it.
+- `fright.ts`: the sound, made by code. It follows the same table.
+- `index.ts`: the arrival, Enter, skip, mute, replay, and the way back into the page.
+- `figure.ts` (he himself, free to stand and crawl), `desk.ts` (monitor and keyboard), `screen.ts` (the editor and the glass), `water.ts` (rings, drops, the black mirror), `paint.ts` (night, screen light, daylight), `stage.ts` (puts it together).
+- The texts are `about.desk` in `src/content.ts`.
+- `lab/haunt.html`: type `play(10.7)` in the console to see one moment. `lab/fright.html` plays the sound alone.
+- Rules worth keeping: never more than two flashes in one second, one loud moment only, and Esc must always work.
+
 ## Credits
 
 Element Hop: art by DoubleD Studio, which owns the game. Level Demon, MAM Mouse Maze, Fusion Quiz Blockchain and Trust Maze: Trần Đăng Tín. Engine logos belong to their owners.

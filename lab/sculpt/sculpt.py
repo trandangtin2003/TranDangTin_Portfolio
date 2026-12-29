@@ -153,6 +153,17 @@ def make_scarf():
     import cloth; v, n, t, a = cloth.build(); e = np.zeros((len(v), 4), F); e[:, 0] = a; return v.astype(F), n.astype(F), t.astype(np.int32), a.astype(F), e
 def make_hair():
     v, n, t, a = H_.build(lambda q: head_u(q.astype(F), False).astype(float)); return (v * H + np.array([0, UP, 0])).astype(F), n.astype(F), t.astype(np.int32), a[:, 0].astype(F), a.astype(F)
+def pack(names, have, path, shade=None):
+    head, data = [], b''
+    for n in names:
+        if f'{n}.v' not in have: continue
+        v, nr, t, a, s = (have[f'{n}.{k}'] for k in 'vntas'); v = v * [-1, 1, -1]; nr = nr * [-1, 1, -1]; lo, size = v.min(0), np.ptp(v, 0)
+        pos = np.round((v - lo) / size * 65535).astype('<u2'); m = np.concatenate([np.round(nr * 127), np.round(a * 127)[:, None]], 1).astype('i1'); e = np.round(np.clip(s, 0, 1) * 255).astype('u1')
+        lock = n in ('hair', 'head', 'sleeve'); blocks = [pos.tobytes(), m.tobytes()] + ([e.tobytes()] if lock else []) + [t.astype('<u2').tobytes()]; info = dict(name=n, points=len(v), triangles=len(t), lock=int(lock), lo=[round(float(x), 5) for x in lo], size=[round(float(x), 5) for x in size], at=len(data))
+        for b in blocks: data += b + b'\0' * (-len(b) % 4)
+        head.append(info)
+    if shade is not None: b = np.round(shade * 255).astype('u1'); head.append(dict(name='bangs', points=0, triangles=0, lo=list(BOX), size=[b.shape[1], b.shape[0]], at=len(data))); data += b.tobytes() + b'\0' * (-b.size % 4)
+    h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(path, 'wb').write(struct.pack('<I', len(h)) + h + data); print('all', sum(i['triangles'] for i in head), 'triangles', (len(h) + len(data)) // 1000, 'kB')
 if __name__ == '__main__':
     want = sys.argv[1:] or list(PARTS); cache = HERE / 'parts.npz'
     try: have = dict(np.load(cache))
@@ -160,13 +171,4 @@ if __name__ == '__main__':
     for n in want:
         for k, a in zip(('v', 'n', 't', 'a', 's'), make_hair() if n == 'hair' else make_scarf() if n == 'scarf' else make(n)): have[f'{n}.{k}'] = a
     if 'head' in want or 'hair' in want or 'bangs' not in have: have['bangs'] = bangs()
-    np.savez(cache, **have); head, data = [], b''
-    for n in PARTS:
-        if f'{n}.v' not in have: continue
-        v, nr, t, a, s = (have[f'{n}.{k}'] for k in 'vntas'); v = v * [-1, 1, -1]; nr = nr * [-1, 1, -1]; lo, size = v.min(0), np.ptp(v, 0)
-        pos = np.round((v - lo) / size * 65535).astype('<u2'); m = np.concatenate([np.round(nr * 127), np.round(a * 127)[:, None]], 1).astype('i1'); e = np.round(np.clip(s, 0, 1) * 255).astype('u1')
-        lock = n in ('hair', 'head', 'sleeve'); blocks = [pos.tobytes(), m.tobytes()] + ([e.tobytes()] if lock else []) + [t.astype('<u2').tobytes()]; info = dict(name=n, points=len(v), triangles=len(t), lock=int(lock), lo=[round(float(x), 5) for x in lo], size=[round(float(x), 5) for x in size], at=len(data))
-        for b in blocks: data += b + b'\0' * (-len(b) % 4)
-        head.append(info)
-    b = np.round(have['bangs'] * 255).astype('u1'); head.append(dict(name='bangs', points=0, triangles=0, lo=list(BOX), size=[b.shape[1], b.shape[0]], at=len(data))); data += b.tobytes() + b'\0' * (-b.size % 4)
-    h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(HERE.parents[1] / 'public/bay/rower.bin', 'wb').write(struct.pack('<I', len(h)) + h + data); print('all', sum(i['triangles'] for i in head), 'triangles', (len(h) + len(data)) // 1000, 'kB')
+    np.savez(cache, **have); pack(PARTS, have, HERE.parent.parent / 'public/bay/rower.bin', have['bangs'])

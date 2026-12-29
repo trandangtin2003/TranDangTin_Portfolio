@@ -2,6 +2,8 @@
  * Every word on the site and in the CV, in English and Vietnamese.
  * Edit this file, push, and Vercel publishes the change. Email, phone and links are in contact.ts.
  */
+import type { Words } from './haunt/screen';
+
 export type Lang = 'en' | 'vi';
 /** The five stones, in the order the boat meets them. */
 export const stops = ['about', 'experience', 'games', 'skills', 'contact'] as const;
@@ -127,6 +129,8 @@ export type Content = {
     goal: { title: string; text: string };
     study: { title: string; school: string; course: string; when: string; done: string; grade: string; seal: string };
     facts: { title: string; list: [FactId, string, string][] };
+    /** the old computer that he crawls out of */
+    desk: { label: string; dare: string; note: string; again: string; room: string; skip: string; quiet: string; boo: string; words: Words };
   };
   contact: {
     title: string;
@@ -168,6 +172,19 @@ const mam = { id: 'mam-mouse-maze', name: 'MAM Mouse Maze', start: 69, code: cod
 const quiz = { id: 'web3-quiz', name: 'Fusion Quiz Blockchain', start: 219, code: code('blockchaingame-photonfusion'), video: 'szGCMO7iAz4', length: '3:15', tech: ['Unity Engine', 'C#', 'Photon Fusion', 'Solidity', 'Hardhat', 'Node.js', 'Web3.js', 'Thirdweb SDK'] } as const;
 const trust = { id: 'trust-maze', name: 'Trust Maze', start: 277, code: code('trust-maze-1'), video: 'teqmqQYeYOQ', length: '4:15', tech: ['Unity Engine', 'C#', 'Photon PUN 2', 'Photon Voice'] } as const;
 const game = (fixed: typeof demon | typeof mam | typeof quiz | typeof trust, words: Pick<Game, 'pitch' | 'tags' | 'when' | 'text' | 'features' | 'cv' | 'note'>): Game => ({ ...fixed, ...words, tech: [...fixed.tech] });
+
+/* the editor on the screen of the old computer speaks English, like every game engine */
+const editor = {
+  title: 'TĐT Engine',
+  menu: ['File', 'Edit', 'Assets', 'GameObject', 'Window'],
+  tabs: { tree: 'Hierarchy', scene: 'Scene', game: 'Game', look: 'Inspector', log: 'Console', files: 'Project' },
+  tree: ['▾ Portfolio', 'Main Camera', '▸ Tín', 'Light', 'Water', 'Koi'],
+  role: 'Unity Game Developer',
+  place: 'Transform',
+  script: 'Game Developer (C#)',
+  friendly: 'Is Friendly',
+  gone: 'Tín (Missing)',
+};
 
 const en: Content = {
   title: 'Trần Đăng Tín, Unity Game Developer in Da Nang, Vietnam',
@@ -464,6 +481,25 @@ const en: Content = {
         ['linkedin', 'LinkedIn', 'View profile'],
         ['speak', 'Languages', 'Vietnamese (native), English (conversational)'],
       ],
+    },
+    desk: {
+      label: 'Press Enter: a 15-second horror scene with sound and flickering light',
+      dare: 'Dare to press Enter?',
+      note: 'A 15-second horror scene: sound, flickering light, skip any time.',
+      again: 'Press Enter to see it again',
+      room: 'A short horror scene',
+      skip: 'Skip',
+      quiet: 'Mute',
+      boo: 'Boo! It’s just me, Tín. I make horror games too!',
+      words: {
+        ...editor,
+        rows: [['Engine', 'Unity, C#'], ['Base', 'Da Nang']],
+        loading: 'Opening Tín.prefab…',
+        ready: 'Ready. Press Enter to run.',
+        running: 'Running…',
+        lost: '‘Tín’ is not in the scene.',
+        fixed: 'Fixed. ‘Tín’ is on your side of the screen.',
+      },
     },
   },
   contact: {
@@ -801,6 +837,25 @@ const vi: Content = {
         ['linkedin', 'LinkedIn', 'Xem hồ sơ'],
         ['speak', 'Ngôn ngữ', 'Tiếng Việt (bản ngữ), tiếng Anh (giao tiếp)'],
       ],
+    },
+    desk: {
+      label: 'Nhấn Enter: cảnh kinh dị 15 giây, có tiếng động và ánh sáng chớp',
+      dare: 'Dám nhấn Enter không?',
+      note: 'Cảnh kinh dị 15 giây: có tiếng, ánh sáng chớp, bỏ qua được.',
+      again: 'Nhấn Enter để xem lại',
+      room: 'Một cảnh kinh dị ngắn',
+      skip: 'Bỏ qua',
+      quiet: 'Tắt tiếng',
+      boo: 'Hù! Mình là Tín đây. Game kinh dị mình cũng làm đấy!',
+      words: {
+        ...editor,
+        rows: [['Engine', 'Unity, C#'], ['Base', 'Đà Nẵng']],
+        loading: 'Đang mở Tín.prefab…',
+        ready: 'Sẵn sàng. Nhấn Enter để chạy.',
+        running: 'Đang chạy…',
+        lost: '‘Tín’ không có trong Scene.',
+        fixed: 'Đã sửa lỗi. ‘Tín’ ở ngoài này rồi.',
+      },
     },
   },
   contact: {

@@ -181,6 +181,8 @@ export const createPool = async (host: HTMLElement, o: PoolOptions) => {
   };
   const food: (Food & { id: number })[] = [];
   const hand = { x: -999, y: -999, vx: 0, vy: 0, on: false, t: 0 };
+  /** something fell into the water: all flee from it for a while */
+  let fright = { x: 0, y: 0, left: 0 };
   let maskAt = NaN;
   let quiet: Box[] = [];
   let wait = 0;
@@ -282,7 +284,8 @@ export const createPool = async (host: HTMLElement, o: PoolOptions) => {
     const swift = Math.hypot(hand.vx, hand.vy);
     hand.vx *= Math.exp(-dt * 6);
     hand.vy *= Math.exp(-dt * 6);
-    school!.step(dt, { goals: goals(clock), fears: hand.on && swift > 420 ? [{ x: hand.x, y: hand.y, r: 150 }] : undefined, food, quiet });
+    school!.step(dt, { goals: goals(clock), fears: [...(hand.on && swift > 420 ? [{ x: hand.x, y: hand.y, r: 150 }] : []), ...(fright.left > 0 ? [{ x: fright.x, y: fright.y, r: 420 }] : [])], food, quiet });
+    fright.left -= dt;
     /* who leaves on one side comes back on the other */
     const [mx, my] = [260, 240];
     for (const f of school!.fish) {
@@ -369,6 +372,9 @@ export const createPool = async (host: HTMLElement, o: PoolOptions) => {
       paint();
     },
     ring,
+    scare(x: number, y: number) {
+      fright = { x, y, left: 0.9 };
+    },
     /** the words have moved */
     look() {
       maskAt = NaN;

@@ -405,7 +405,7 @@ const stone = $<HTMLDialogElement>('[data-stone]')!;
 const leaves = $$('[data-leaf]');
 const reads = () => root.dataset.view !== 'row';
 /** words that lie on the water itself: the fish dive below them */
-const WORDS = '.head, .story > p, .over-tags, .fact.is-on .fact-main > div, .fact.is-on .fact-list, .reel-line, .also';
+const WORDS = '.head, .desk-foot, .story > p, .over-tags, .fact.is-on .fact-main > div, .fact.is-on .fact-list, .reel-line, .also';
 let pool: Pool | null | undefined;
 let filling: Promise<unknown> | undefined;
 /** it only moves while it can be seen */
@@ -482,7 +482,7 @@ addEventListener('leafclosed', () => {
   };
   addEventListener('scroll', tell, { passive: true });
   addEventListener('leafopen', () => setTimeout(tell, 1300));
-  const THINGS = 'a, button, video, iframe, input, .hero-card, .scroll, .tags, .degree, .card, .hand, .turn, .engines, .lantern, .console, .cases, .features, .postcard, .stone-bar, .bar, .river, .start-text, .cinema';
+  const THINGS = 'a, button, dialog.haunt, video, iframe, input, .hero-card, .desk, .scroll, .tags, .degree, .card, .hand, .turn, .engines, .lantern, .console, .cases, .features, .postcard, .stone-bar, .bar, .river, .start-text, .cinema';
   document.addEventListener('click', (e) => {
     const at = e.target as HTMLElement;
     if (!pool || reduced.matches || !(stone.open || (reads() && scrollY + e.clientY > innerHeight)) || at.closest(THINGS) || getSelection()?.toString()) return;
@@ -492,6 +492,42 @@ addEventListener('leafclosed', () => {
     store('sessionStorage', 'fed', '1');
     tip.classList.remove('is-up');
   });
+}
+
+/* ---------- about: the old computer, and who lives in it ---------- */
+
+{
+  const desk = $('[data-desk]')!;
+  const scene = $<HTMLDialogElement>('[data-haunt-room]')!;
+  let made: Promise<unknown> | undefined;
+  const make = () =>
+    (made ??= import('./haunt')
+      .then((m) =>
+        m.createHaunt(desk, scene, {
+          loud: () => wanted,
+          alive: () => !!music?.live,
+          mute(on) {
+            wanted = !on;
+            store('localStorage', 'sound', on ? 'off' : 'on');
+            if (on) music?.set(false);
+            else if (root.dataset.view === 'row') sound(true);
+            show();
+          },
+          hush: (on) => music?.hush(on),
+          splash(x, y, power) {
+            pool?.ring(x, y, power);
+            pool?.scare(x, y);
+          },
+        }),
+      )
+      .then((h) => import.meta.env.DEV && Object.assign(window, { haunt: h }))
+      /* no 3D here: the portrait stays */
+      .catch((e) => (console.warn(e), desk.classList.remove('is-expected', 'is-live'))));
+  if (!reduced.matches && 'WebGL2RenderingContext' in window && !!Element.prototype.animate) {
+    desk.classList.add('is-expected');
+    /* a stone opens first, then the computer is built */
+    watch(desk, (seen) => seen && setTimeout(make, root.dataset.view === 'row' ? 950 : 0), { rootMargin: '260px' });
+  }
 }
 
 /* ---------- quick view: mark the part that is being read ---------- */

@@ -343,6 +343,7 @@ export const createMusic = (o: { live?: () => void } = {}) => {
   const pick = (list: string[]) => say(list[turn++ % list.length]);
   let on = false;
   let ready = false;
+  let back = false;
   return {
     get on() { return on; },
     /** it can be heard */
@@ -379,8 +380,13 @@ export const createMusic = (o: { live?: () => void } = {}) => {
     },
     /** while a stone is being read, the music steps back */
     aside(yes: boolean) {
+      back = yes;
       veil.frequency.setTargetAtTime(yes ? 700 : 16000, audio.currentTime, 0.25);
       if (on) master.gain.setTargetAtTime(yes ? 0.5 : 1.3, audio.currentTime, 0.3);
+    },
+    /** nothing of it is heard for a while */
+    hush(yes: boolean) {
+      if (on) master.gain.setTargetAtTime(yes ? 0 : back ? 0.5 : 1.3, audio.currentTime, yes ? 0.12 : 0.9);
     },
     stroke(kind: 'catch' | 'exit', power: number) {
       if (!on || audio.state !== 'running') return;
