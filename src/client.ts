@@ -477,7 +477,8 @@ let turning: Promise<unknown> = Promise.resolve();
 const change = (view: View, at = where(), push = true) => {
   if (view === aim) return;
   aim = view;
-  store('localStorage', 'view', view);
+  /* kept while this tab is open: every new visit begins on the boat */
+  store('sessionStorage', 'view', view);
   /* the browser's back button leads back to the other view */
   if (push) history.pushState({ view }, '', location.pathname + location.search);
   turning = turning.then(() => aim === view && view !== root.dataset.view && mist(() => (view === 'row' ? row(at) : read(at))));

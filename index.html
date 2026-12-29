@@ -15,7 +15,7 @@
       /* the boat trip needs WebGL 2 and motion; without them the page opens in quick view */
       (function (d) {
         var trip = false, kept = '';
-        try { kept = localStorage.getItem('view') || ''; } catch (e) {}
+        try { kept = sessionStorage.getItem('view') || ''; } catch (e) {}
         try { trip = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
         d.className = trip ? 'js' : 'js no-trip';
         d.dataset.view = trip && (kept ? kept === 'row' : !matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'row' : 'read';

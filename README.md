@@ -42,7 +42,7 @@ The home page is a boat trip: scrolling rows the boat, and at five whirlpools a 
 - `src/bay/slab.ts`: the stones. The titles are carved from a canvas, so both languages work.
 - `src/bay/life.ts`: lanterns, fireflies, petals, egrets, a fish, lotus, junks and floating houses.
 - `src/bay/way.ts`: the route, the five stops and where the rocks stand. `beam.ts`: the light over the next whirlpool.
-- `lab/`: pages for the workshop, only with `npm run dev`. `lab/film.html?film=tnt&n=60` shows one picture of a card film, `lab/props.html?prop=console` the painted console, lanterns and scrolls.
+- `lab/`: pages for the workshop, only with `npm run dev`. `lab/film.html?film=tnt&n=60` shows one picture of a card film, `lab/props.html?prop=console` the painted console, lanterns and scrolls, `lab/hand.html?layer=back` the hand that holds the cards.
 
 ## Credits
 
