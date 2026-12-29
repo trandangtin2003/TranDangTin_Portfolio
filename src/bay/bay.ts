@@ -3,6 +3,7 @@ import { createBeam } from './beam';
 import { createBoat } from './boat';
 import { createKoi } from './koi';
 import { createLife } from './life';
+import { createPace } from '../pace';
 import { air, setEvening } from './light';
 import { readForms } from './rower';
 import { createSky } from './sky';
@@ -365,46 +366,26 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   let last = 0;
   let frame = 0;
   let running = false;
-  const times: number[] = [];
-  let cap = 1;
-  let able = false; /* this machine paints the bay in time */
-  let top = 1; /* the most pixels it was given at the start */
-  let calm = 0;
-  let patience = 6;
-  const best = () => Math.min(devicePixelRatio || 1, 2, Math.sqrt((matchMedia('(pointer: coarse)').matches ? 0.95e6 : 1.35e6) / (host.clientWidth * host.clientHeight)));
+  /* it starts with a size that most machines can paint; a quick one with a large screen then gets up to 3.7 million pixels */
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const most = (pixels: number) => Math.min(devicePixelRatio || 1, 2, Math.sqrt(pixels / (host.clientWidth * host.clientHeight)));
+  const best = () => most(coarse ? 0.95e6 : 1.35e6);
+  const pace = createPace({ every: 45, least: 0.5, most: () => (coarse ? 1 : most(3.7e6) / best()) });
+  const fit = () => {
+    size.mirror = pace.cap < 0.7 ? 0.3 : 0.42;
+    resize(best() * pace.cap);
+  };
   const loop = (now: number) => {
     if (!running) return;
     frame = requestAnimationFrame(loop);
     const raw = (now - last) / 1000;
-    /* a screen with 120 pictures a second does not need them all */
-    if (raw < 0.01) return;
+    if (pace.skip(raw)) return;
     last = now;
     const dt = Math.max(0, Math.min(0.05, raw));
     step(dt);
     place(false, dt);
     draw();
-    /* too slow, if one picture in six comes late: first fewer pixels, then a smaller mirror */
-    if (raw > 0 && raw < 0.25) times.push(raw);
-    if (times.length >= 45) {
-      const late = times.filter((t) => t > 0.025).length;
-      const sorted = times.sort((a, b) => a - b);
-      const [low, mid, high] = [sorted[4], sorted[22], sorted[40]];
-      times.length = 0;
-      /* an even 30 a second on a machine that can do more is a power saver; fewer pixels would not help */
-      const saver = able && high - low < 0.004 && mid < 0.036;
-      calm = late ? 0 : calm + 1;
-      const down = late >= 7 && !saver && cap > 0.56;
-      /* after a hiccup the pixels come back, each time after a longer wait */
-      const up = calm >= patience && cap < top;
-      if (down || up) {
-        cap = down ? cap * 0.86 : Math.min(top, cap / 0.86);
-        if (up) patience *= 2;
-        calm = 0;
-        size.mirror = cap < 0.8 ? 0.3 : 0.42;
-        resize(best() * cap);
-        draw(); /* a new size empties the canvas */
-      }
-    }
+    if (pace.tell(raw)) { fit(); draw(); /* a new size empties the canvas */ }
   };
   const start = () => {
     if (running) return;
@@ -420,7 +401,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   resize(o.still ? 1 : best());
   return {
     canvas, camera, boat, state, start, stop, life, craft, air,
-    resize: () => resize(o.still ? size.ratio : best() * cap),
+    resize: () => (o.still ? resize() : fit()),
     paint: () => { if (!running) draw(); },
     /** draw everything once, so that nothing has to be prepared while the visitor is under way */
     async warm() {
@@ -435,7 +416,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       place(true, 0);
       draw();
       if (o.still || (import.meta.env.DEV && location.search.includes('full'))) return;
-      /* time a few pictures and start with as many pixels as this machine can paint in time */
+      /* time a few pictures: a very slow machine starts with fewer pixels, and one without a graphics chip does not start at all */
       const gl = renderer.getContext();
       const one = new Uint8Array(4);
       const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
@@ -450,10 +431,9 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       }
       /* without a graphics chip it would be a slide show: the page then opens in quick view */
       if (cost * 0.36 > 50) throw new Error(`too slow for the bay: ${Math.round(cost)} ms`);
-      cap = Math.max(0.6, Math.min(1, Math.sqrt(13.5 / cost)));
-      top = cap;
-      able = cost < 20;
-      if (cap < 0.97) { resize(best() * cap); place(true, 0); draw(); }
+      /* a chip at rest needs up to three times as long as a busy one: this is only a first guess, the loop knows better */
+      pace.start(Math.sqrt(40 / cost), cost > 75);
+      if (pace.cap < 0.97) { fit(); place(true, 0); draw(); }
     },
     carve(carvings: Carving[]) { slabs.forEach((s, i) => s.write(carvings[i])); },
     /** put the boat somewhere at once */

@@ -35,7 +35,8 @@ The home page is a boat trip: scrolling rows the boat, and at five whirlpools a 
 - `src/client.ts`: the hand of cards, the console, the lanterns, the postcard, the videos, sound and the change between the two views.
 - `src/journey.ts`: scroll to boat, stones to dialogs, what the boy says, the sign over the next whirlpool.
 - `src/music.ts`: the tune, the instruments, water, wind, crickets and birds, all worked out with Web Audio.
-- `src/bay/bay.ts`: puts the scene together, the camera, the pointer and the loop. It lowers the resolution when frames take too long.
+- `src/bay/bay.ts`: puts the scene together, the camera, the pointer and the loop.
+- `src/pace.ts`: how sharp every moving picture can be on this machine. When frames come late it tries fewer pixels; where that does not help it shows 30 sharp frames a second instead of 60 blurred ones.
 - `src/bay/light.ts`: the colors of every moment, and the paint functions that all shaders share.
 - `src/bay/sky.ts`, `towers.ts`, `water.ts`: painted sky, rock towers (three levels of detail), and water with a mirror that is broken into brush strokes.
 - `src/bay/boat.ts`, `cel.ts`: the boy, his boat and the flat, outlined look of figures.

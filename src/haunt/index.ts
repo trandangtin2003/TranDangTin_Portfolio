@@ -1,3 +1,4 @@
+import { createPace } from '../pace';
 import { BOARD } from './desk';
 import { createFright } from './fright';
 import { act, AGAIN, dawnAt, frozen, nightAt, SPOT, T, viewAt } from './play';
@@ -59,9 +60,10 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
   let t = 0;
   let t0 = 0;
   let floats = Math.random() * 20;
-  let cap = 1;
+  /* the scene is short, so it is judged quickly */
+  const pace = createPace({ every: 16, least: 0.5 });
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const ratio = (w: number, h: number, most: number) => Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / (w * h))) * cap;
+  const ratio = (w: number, h: number, most: number) => Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / (w * h))) * pace.cap;
 
   /* ---------- in the page: the canvas is larger than the place of the computer, so that drops and petals are not cut off ---------- */
   let spot: Box = { left: 0, top: 0, width: 1, height: 1 };
@@ -188,19 +190,18 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
   let running = false;
   let last = 0;
   let id = 0;
-  const late: number[] = [];
   const loop = (now: number) => {
     if (!running) return;
     id = requestAnimationFrame(loop);
     const raw = (now - last) / 1000;
     /* 30 pictures in a second are enough while nothing happens */
     if ((mode === 'calm' || (mode === 'after' && t > T.end + 1)) && raw < 0.030) return;
+    if (mode === 'show' && pace.skip(raw)) return;
     last = now;
     const dt = Math.min(0.05, raw);
     if (mode === 'show') {
       t = (now - t0) / 1000;
-      late.push(raw);
-      if (late.length > 14) { const slow = late.reduce((a, b) => a + b) / late.length; late.length = 0; if (slow > 0.027 && cap > 0.5) cap *= 0.8; }
+      pace.tell(raw); /* a new size is taken with the next picture */
     } else t += Math.min(0.12, raw);
     s.own(() => picture(dt));
     if (mode === 'fall' && t > FALL) { mode = 'calm'; settle(); if (hasty) press(); }
