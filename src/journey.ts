@@ -130,6 +130,7 @@ export async function createJourney(o: JourneyOptions) {
 
   /* ---------- what follows the boat on the page ---------- */
   const touch = matchMedia('(hover: none) and (pointer: coarse)');
+  const upright = () => innerHeight > innerWidth;
   let idle = 0; /* how long nobody has scrolled */
   let asked = ''; /* what the boy is saying */
   /** the boy says how to go on, whenever nobody rows and no stone is there to be read */
@@ -137,7 +138,7 @@ export async function createJourney(o: JourneyOptions) {
     idle = Math.abs(bay.boat.speed) > 0.5 ? 0 : idle + dt;
     const start = bay.boat.s < 1.5;
     const done = bay.boat.s > STOPS[STOPS.length - 1].s - 2;
-    const says = done && ended && idle > 0.5 ? 'end' : stop >= 0 || done ? '' : start ? (idle > 5.5 || innerWidth < innerHeight ? 'call' : idle > 0.7 ? 'hello' : '') : idle > 1.5 ? 'more' : '';
+    const says = done && ended && idle > 0.5 ? 'end' : stop >= 0 || done ? '' : start ? (idle > 5.5 || upright() ? 'call' : idle > 0.7 ? 'hello' : '') : idle > 1.5 ? 'more' : '';
     if (says !== asked) {
       asked = says;
       if (says) $('[data-label]', bubble).textContent = (touch.matches && bubble.dataset[`${says}Touch`]) || bubble.dataset[says]!;
@@ -148,8 +149,10 @@ export async function createJourney(o: JourneyOptions) {
       const h = bay.seat();
       const [w, t] = [bubble.offsetWidth, bubble.offsetHeight];
       const x = clamp(h.x - w * (innerWidth > innerHeight ? 0.8 : 0.4), 10, innerWidth - w - 10);
-      /* at the end of the way, on a phone, he says it over the stone */
-      const y = says === 'end' && innerHeight > innerWidth ? bay.where(stop).top - t - 18 : h.y - t - 16;
+      /* at the end of the way, on a phone, it stands over the stone and the button for another round */
+      const over = says === 'end' && stop >= 0 && upright();
+      const y = over ? bay.where(stop).top - again.offsetHeight - t - 22 : h.y - t - 16;
+      bubble.classList.toggle('is-over', over);
       bubble.style.transform = `translate(${x.toFixed(1)}px, ${Math.max(64, y).toFixed(1)}px)`;
       bubble.style.setProperty('--tail', `${clamp(h.x - x, 26, w - 26).toFixed(1)}px`);
     }
@@ -210,7 +213,7 @@ export async function createJourney(o: JourneyOptions) {
       const y = innerHeight < 500 ? clamp(w.bottom - 16, 60, innerHeight - bh - 8) : clamp(w.bottom - (innerWidth > innerHeight ? 17 : 52), 80, innerHeight - bh - 88);
       door.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       /* on a phone the second line stands over the stone, not on the boy's hat */
-      rest.style.transform = innerHeight > innerWidth ? `translateY(${(Math.max(66, w.top - rest.offsetHeight - 12) - y - rest.offsetTop).toFixed(1)}px)` : '';
+      for (const line of [rest, again]) line.style.transform = upright() ? `translateY(${(Math.max(66, w.top - line.offsetHeight - 12) - y - line.offsetTop).toFixed(1)}px)` : '';
     }
     if (door.hidden === on) door.hidden = !on;
     if (on && !door.classList.contains('is-up')) requestAnimationFrame(() => door.classList.add('is-up'));

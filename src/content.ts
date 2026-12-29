@@ -116,6 +116,8 @@ export type Content = {
     engines: string;
     engineList: { id: 'unity' | 'cocos' | 'unreal' | 'roblox'; name: string; note?: string }[];
     used: string;
+    /** the same for a company */
+    usedAt: string;
     groups: { id: SkillId; name: string; items: string[]; proof?: string }[];
     learn: string;
     ai: string;
@@ -359,7 +361,7 @@ const en: Content = {
           ['Gameplay Mechanics', 'Added teleportation gates for strategic movement and a time-based game over system, determining winners (humans or monster) based on survival.'],
           ['Room Settings', 'Created a settings menu to adjust room duration, synchronized across all players using Photon’s custom properties.'],
         ],
-        cv: 'Online 3D horror for PC, up to 5 players, one a monster. Photon PUN 2, Voice.',
+        cv: 'Online 3D horror for PC, up to 5 players, one monster. Photon PUN 2, Voice.',
       }),
       game(mam, {
         pitch: 'Steal three relics from the Rat Gods',
@@ -410,11 +412,12 @@ const en: Content = {
     text: 'The advanced toolkit I use to build cutting-edge gaming worlds.',
     engines: 'Game engines',
     used: 'Used in',
+    usedAt: 'Used at',
     engineList: [
       { id: 'unity', name: 'Unity', note: 'What I work with every day' },
       { id: 'cocos', name: 'Cocos Creator', note: 'HIFIVEPLUS, TNT Media & Isocial' },
-      { id: 'unreal', name: 'Unreal Engine' },
-      { id: 'roblox', name: 'Roblox Studio' },
+      { id: 'unreal', name: 'Unreal Engine', note: 'Also studied' },
+      { id: 'roblox', name: 'Roblox Studio', note: 'Also studied' },
     ],
     groups: [
       { id: 'programming', name: 'Programming', items: ['C#', 'C++', 'Lua', 'Solidity', 'TypeScript', 'JavaScript', 'Node.js'] },
@@ -491,7 +494,7 @@ const en: Content = {
   cv: {
     title: 'CV of Trần Đăng Tín, Unity Game Developer',
     summary:
-      'Unity developer who programs gameplay, enemy AI and multiplayer in C#. Has worked with three companies and a startup team alongside university, and has four personal projects, one of them released on Google Play.',
+      'Unity developer who programs gameplay, enemy AI and multiplayer in C#. Has worked with three companies and a startup team alongside university, and has four personal projects, one released on Google Play.',
     skills: 'Skills',
     skillList: [
       ['Every day', 'Unity, C#, Git, OOP, SOLID, design patterns'],
@@ -596,7 +599,7 @@ const vi: Content = {
         list: [
           'Lập trình các hệ thống gameplay: di chuyển nhân vật, cơ chế nhảy, tương tác với platform, đổi nhân vật và luồng hướng dẫn người chơi.',
           'Xây dựng AI kẻ địch (tầm nhìn, kiểu tấn công), hệ thống chiến đấu, tăng chỉ số và economy trong game cho các chế độ chơi theo wave.',
-          'Tích lũy kinh nghiệm thực tế khi đưa các tính năng Unity sẵn sàng phát hành vào sản phẩm, trong ràng buộc của dự án thật và các vòng phản hồi từ khách hàng.',
+          'Tích lũy kinh nghiệm thực tế khi hoàn thiện các tính năng Unity đạt chuẩn phát hành, trong ràng buộc của dự án thật và các vòng phản hồi từ khách hàng.',
         ],
         game: {
           name: 'Element Hop',
@@ -753,11 +756,12 @@ const vi: Content = {
     text: 'Bộ công cụ nâng cao mình dùng để xây dựng những thế giới game.',
     engines: 'Game engine',
     used: 'Dùng trong',
+    usedAt: 'Dùng tại',
     engineList: [
       { id: 'unity', name: 'Unity', note: 'Mình dùng mỗi ngày' },
       { id: 'cocos', name: 'Cocos Creator', note: 'HIFIVEPLUS, TNT Media & Isocial' },
-      { id: 'unreal', name: 'Unreal Engine' },
-      { id: 'roblox', name: 'Roblox Studio' },
+      { id: 'unreal', name: 'Unreal Engine', note: 'Đã học thêm' },
+      { id: 'roblox', name: 'Roblox Studio', note: 'Đã học thêm' },
     ],
     groups: [
       { id: 'programming', name: 'Lập trình', items: ['C#', 'C++', 'Lua', 'Solidity', 'TypeScript', 'JavaScript', 'Node.js'] },

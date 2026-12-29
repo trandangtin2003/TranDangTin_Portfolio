@@ -629,7 +629,7 @@ const Skills = ({ t }: { t: Content }) => (
                 </div>
                 {g.proof && (
                   <p className="wish">
-                    <span>{t.skills.used}</span> {g.proof}
+                    <span>{id === 'gamedev' ? t.skills.usedAt : t.skills.used}</span> {g.proof}
                   </p>
                 )}
               </li>
