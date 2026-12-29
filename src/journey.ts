@@ -245,6 +245,9 @@ export async function createJourney(o: JourneyOptions) {
     nextButton.parentElement!.hidden = i === ids.length - 1;
     if (i < ids.length - 1) $('[data-label]', nextButton).textContent = carvings[i + 1].title;
     $('[data-title]', dialog).textContent = carvings[i].title;
+    /* the water spreads from the whirlpool in front of the stone */
+    const w = bay.where(i);
+    dispatchEvent(new CustomEvent('leafopening', { detail: { x: (w.left + w.right) / 2, y: w.up > 0.5 ? w.bottom : innerHeight / 2 } }));
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
     leaf.focus({ preventScroll: true });
@@ -277,11 +280,11 @@ export async function createJourney(o: JourneyOptions) {
     asked = '-';
     if (dialog.open) { await grow(document.getElementById(ids[i])!, i, true); dialog.close(); }
     put(i);
+    dispatchEvent(new Event('leafclosed'));
     if (!tidy) return;
     if (entry) { entry = false; history.back(); } else history.replaceState({ view: 'row' }, '', location.pathname + location.search);
   };
   dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
-  dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target === body) close(); });
   $('[data-shut]', dialog).addEventListener('click', () => close());
   nextButton.addEventListener('click', async () => {
     const i = shown;

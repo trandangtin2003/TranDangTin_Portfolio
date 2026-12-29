@@ -1,6 +1,7 @@
 import { ClampToEdgeWrapping, Color, Group, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, NoColorSpace, PerspectiveCamera, Raycaster, RepeatWrapping, Scene, Texture, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { createBeam } from './beam';
 import { createBoat } from './boat';
+import { createKoi } from './koi';
 import { createLife } from './life';
 import { air, setEvening } from './light';
 import { createSky } from './sky';
@@ -12,7 +13,7 @@ import { at, heading, REACH, rocks, STOPS } from './way';
 export { REACH, STOPS } from './way';
 export type { Carving } from './slab';
 
-const picture = async (src: string, o: { repeat?: boolean; both?: boolean; mips?: boolean } = {}) => {
+const picture = async (src: string, o: { repeat?: boolean; both?: boolean; mips?: boolean; clear?: boolean } = {}) => {
   const image = new Image();
   image.crossOrigin = 'anonymous';
   image.src = src;
@@ -23,6 +24,8 @@ const picture = async (src: string, o: { repeat?: boolean; both?: boolean; mips?
   t.wrapT = o.both ? RepeatWrapping : ClampToEdgeWrapping;
   t.minFilter = o.mips ? LinearMipmapLinearFilter : LinearFilter;
   t.generateMipmaps = !!o.mips;
+  t.premultiplyAlpha = !!o.clear;
+  if (o.clear) t.anisotropy = 12; /* the koi lie flat, and the eye is low */
   t.needsUpdate = true;
   return t;
 };
@@ -48,11 +51,12 @@ export type Bay = Awaited<ReturnType<typeof createBay>>;
 
 export async function createBay(host: HTMLElement, o: BayOptions) {
   const base = o.base ?? '/bay/';
-  const [clouds, towers, strokes, leaves, shape] = await Promise.all([
+  const [clouds, towers, strokes, leaves, scales, shape] = await Promise.all([
     picture(`${base}clouds.webp`, { repeat: true }),
     picture(`${base}towers.webp`, { repeat: true, mips: true }),
     picture(`${base}strokes.webp`, { both: true, mips: true }),
     picture(`${base}leaves.webp`, { both: true, mips: true }),
+    picture('/media/koi.webp', { mips: true, clear: true }),
     fetch(`${base}towers.bin`).then((r) => r.arrayBuffer()),
   ]);
   air.uStroke.value = strokes;
@@ -87,6 +91,8 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   const life = createLife(whirls, water.ring, o.still);
   world.add(life.world);
   scene.add(life.above);
+  const koi = createKoi(scales, water.sea, water.ring, matchMedia('(pointer: coarse)').matches ? 48 : 84);
+  life.above.add(koi.mesh);
   const beam = createBeam();
   world.add(beam.mesh);
   const slabs = STOPS.map((_, i) => createSlab(i + 1));
@@ -263,7 +269,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       whirls[i].z += ((slab.state.up > 0.9 ? 0.5 : near) - whirls[i].z) * Math.min(1, dt * 2.4);
       whirls[i].w = slab.state.up;
       const r = slab.step(dt, stop === i, hot === i || focus === i, clock);
-      if (r.started) { o.onRise?.(i); shake = clock + 0.4; }
+      if (r.started) { o.onRise?.(i); shake = clock + 0.4; koi.fright(slab.group.position.x, slab.group.position.z, 7); }
       /* water pours off and rings run out while the stone moves */
       if (slab.group.visible && r.moving > 0.12 && Math.random() < dt * 26) {
         const a = Math.random() * 6.28;
@@ -290,6 +296,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     if (craft.state.splash) {
       const t = craft.state.tip;
       water.ring(t.x, t.z, craft.state.wet ? 1 : 0.6);
+      if (craft.state.wet) koi.fright(t.x, t.z, 1.7);
       life.splash(t.x, t.z, craft.state.wet ? 5 : 3, craft.state.wet ? 0.62 : 0.4);
       o.onStroke?.(craft.state.wet ? 'catch' : 'exit', Math.min(1, Math.abs(boat.speed) / 5));
     }
@@ -303,6 +310,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
       life.pointer.at.copy(aim);
     } else life.pointer.move.multiplyScalar(0.8);
     life.step(dt, boat, eye);
+    koi.step(dt, boat, water.whirl);
   };
 
   /** let some time pass at once, so that the lanterns are out and the boat rocks; the first picture on the page shows the same moment */
@@ -435,6 +443,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
         else {
           water.ring(aim.x, aim.z, 1);
           life.splash(aim.x, aim.z, 4, 0.55);
+          koi.feed(aim.x, aim.z);
           if (w < 45 && ++state.strokes % 3 === 0 && life.jump(aim.x, aim.z)) h.what = 'fish';
         }
       }

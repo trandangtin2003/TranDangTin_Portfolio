@@ -6,7 +6,6 @@
   --paper: #fff6e3;
   --lantern: #ffc76e;
   --line-dark: #2a1e34;
-  --edge: polygon(0.6% 26px, 2.2% 9px, 9% 4px, 22% 8px, 37% 1px, 55% 6px, 71% 2px, 88% 7px, 97.4% 3px, 99.5% 22px, 99.1% 30%, 100% 55%, 99.3% 78%, 99.8% calc(100% - 28px), 97.6% calc(100% - 6px), 80% calc(100% - 2px), 61% calc(100% - 8px), 43% 100%, 24% calc(100% - 6px), 7% calc(100% - 1px), 1.4% calc(100% - 14px), 0 80%, 0.7% 52%, 0.1% 28%);
 }
 *,
 *::before,
@@ -130,6 +129,7 @@ html:not(.js) .needs-js,
   font-weight: 600;
   line-height: 1.25;
   text-decoration: none;
+  text-shadow: none;
   box-shadow: inset 0 -5px 0 #f39a45;
   transition: box-shadow 0.16s, transform 0.16s, background-color 0.16s;
 }
@@ -404,10 +404,16 @@ html[data-view='row'] main :is(a, button) {
   color: var(--lantern);
   font: 700 clamp(1.45rem, 2.15vw, 2.2rem)/1.2 var(--display);
 }
+.pledge {
+  max-width: 33rem;
+  margin-top: 0.75em;
+  font: 600 clamp(1.3rem, 1.72vw, 1.66rem)/1.36 var(--display);
+  text-wrap: balance;
+}
 .say {
-  max-width: 35rem;
-  margin-top: 1em;
-  font-size: 1.06rem;
+  max-width: 34rem;
+  margin-top: 0.6em;
+  font-size: 1.04rem;
   line-height: 1.6;
 }
 .open {
@@ -814,51 +820,71 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   opacity: 1;
 }
 
-/* ---------- the parts of the portfolio: each one lies on a stone ---------- */
+/* ---------- the water under the parts ---------- */
+
+.pool {
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  background: linear-gradient(160deg, #1d2560, #17507f 55%, #0f3a62);
+  overflow: hidden;
+}
+/* without a graphics chip: a painted picture of the same water */
+html:not(.js) .pool,
+.pool.is-still {
+  background: linear-gradient(rgb(12 26 66 / 0.5), rgb(12 26 66 / 0.5)), url(/media/pool.webp) 50% 50% / cover #123a66;
+}
+html[data-view='row'] body > .pool {
+  display: none;
+}
+.pool canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.pool.is-alive canvas {
+  opacity: 1;
+}
+.feed-tip {
+  position: fixed;
+  z-index: 11;
+  top: 76px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 7px 17px 8px;
+  border: 2px solid var(--lantern);
+  border-radius: 15px 18px 16px 19px;
+  background: rgb(18 24 70 / 0.9);
+  font-weight: 600;
+  opacity: 0;
+  transform: translate(-50%, -12px);
+  transition: opacity 0.4s, transform 0.4s;
+  pointer-events: none;
+}
+.feed-tip.is-up {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- the parts of the portfolio: everything floats on the water ---------- */
 
 .leaf {
-  --stone: #2b3570;
-  --calm: rgb(43 53 112 / 0.6);
-  --rim: #161b45;
-  --ink: #fbf4e4;
-  --soft: #cdd0ef;
-  --accent: #ffcb7a;
-  --rule: rgb(255 246 227 / 0.22);
-  --hollow: rgb(14 18 58 / 0.5);
+  --ink: #fdf7ea;
+  --soft: #d9e2fa;
+  --accent: #ffd48a;
+  --rule: rgb(255 246 227 / 0.26);
+  --hollow: rgb(9 16 56 / 0.56);
   width: min(1220px, 100%);
   margin: 0 auto;
   color: var(--ink);
 }
-.leaf-experience {
-  --stone: #1d4066;
-  --calm: rgb(29 64 102 / 0.6);
-  --rim: #0f2444;
-  --soft: #c0d7e4;
-  --accent: #ffd183;
-}
 .leaf-games {
-  --stone: #1b2963;
-  --calm: rgb(27 41 99 / 0.6);
-  --rim: #0c143a;
-  --soft: #c4cef4;
-  --accent: #ffbd74;
-}
-.leaf-skills {
-  --stone: #323f7c;
-  --calm: rgb(50 63 124 / 0.62);
-  --rim: #161d49;
-  --soft: #d3d6f3;
-  --accent: #ffd08a;
-}
-.leaf-contact {
-  --stone: #cdb7ab;
-  --calm: rgb(214 192 178 / 0.42);
-  --rim: #7d5a66;
-  --ink: #3a2550;
-  --soft: #4a3454;
-  --accent: #a8391a;
-  --rule: rgb(58 37 80 / 0.22);
-  color-scheme: light;
+  --accent: #ffcb85;
 }
 .leaf:focus {
   outline: none;
@@ -868,39 +894,55 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   isolation: isolate;
   padding: 58px clamp(22px, 4.6vw, 62px) 60px;
 }
-.rim,
-.rim::before,
-.rim::after,
-.board::after {
+.board > .head,
+.story > p,
+.over-tags,
+.fact-main,
+.fact-list > h4,
+.reel-line,
+.also {
+  text-shadow: 0 1px 2px rgb(6 12 44 / 0.75), 0 0 14px rgb(6 12 44 / 0.45);
+}
+/* lotus leaves drift at two corners */
+.lotus {
   position: absolute;
+  z-index: -1;
+  --lw: clamp(190px, 21vw, 340px);
+  top: calc(var(--lw) * -0.52);
+  right: calc(-1 * clamp(26px, 50vw - 610px, var(--lw) * 0.9));
+  width: var(--lw);
+  aspect-ratio: 1080 / 960;
+  background: url(/media/lotus.webp) 0 0 / 100% 100%;
+  transform-origin: 60% 50%;
+  animation: drift 13s ease-in-out infinite alternate;
   pointer-events: none;
 }
-.rim {
-  z-index: -2;
-  inset: 0;
+.lotus.is-low {
+  top: auto;
+  right: auto;
+  bottom: calc(var(--lw) * -0.76);
+  left: calc(-1 * clamp(26px, 50vw - 610px, var(--lw) * 0.95));
+  scale: -1 1;
+  animation-duration: 17s;
 }
-.rim::before,
-.rim::after {
-  content: '';
-  inset: 0;
-  background: var(--rim);
-  clip-path: var(--edge);
+@media (min-width: 1760px) {
+  .lotus {
+    --lw: 400px;
+    top: 30px;
+    right: -352px;
+  }
+  .lotus.is-low {
+    bottom: 40px;
+    left: -352px;
+  }
 }
-.rim::after {
-  inset: 4px;
-  background: linear-gradient(var(--calm), var(--calm)), url(/media/stone.webp) 0 0 / 620px, var(--stone);
-  background-blend-mode: normal, soft-light;
-}
-/* moss hangs over the upper edge */
-.board::after {
-  content: '';
-  z-index: -1;
-  top: -6px;
-  right: 3.2%;
-  left: 2.6%;
-  height: 84px;
-  background: url(/media/moss.webp) 0 0 / auto 100% repeat-x;
-  mask: linear-gradient(90deg, transparent 0.5%, #000 7% 17%, transparent 33% 57%, #000 72% 92%, transparent 99.5%);
+@keyframes drift {
+  from {
+    transform: rotate(-2.4deg) translate(-3px, 4px);
+  }
+  to {
+    transform: rotate(2.2deg) translate(5px, -4px);
+  }
 }
 .head h2 {
   color: var(--accent);
@@ -1915,6 +1957,7 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   min-height: 98px;
   padding: 11px 16px 11px 13px;
   border-image: url(/media/tag.webp) 72 fill / 34px / 3px;
+  background: linear-gradient(#b5723a, #b5723a) 50% 50% / calc(100% - 30px) calc(100% - 30px) no-repeat;
   color: #1c0c05;
 }
 .engine img {
@@ -2007,11 +2050,9 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   opacity: 1;
   transform: scale(1.22);
 }
+/* the whole lantern lights up, not only its middle */
 .lantern.is-lit {
-  animation: swing 1.6s ease-out;
-}
-.lantern.is-lit :is(.silk, h3) {
-  animation: flare 1.2s ease-out;
+  animation: swing 1.6s ease-out, flare 1.2s ease-out;
 }
 @keyframes flare {
   20% {
@@ -2056,35 +2097,6 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   border-radius: 50%;
   background: #a8391a;
 }
-/* a paper slip hangs from the tassel: where the skill was used */
-.wish {
-  position: relative;
-  z-index: 1;
-  width: fit-content;
-  max-width: 88%;
-  margin: -46px auto 0;
-  padding: 3px 12px 4px;
-  border: 1.5px solid #59372a;
-  border-radius: 3px 5px 4px 6px;
-  background: #fbeecb;
-  color: #38221a;
-  font-size: 0.84rem;
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: center;
-  transform: rotate(-1.6deg);
-  order: 3;
-}
-.wish span {
-  color: #8e2f18;
-}
-.lantern:has(.wish) {
-  display: flex;
-  flex-direction: column;
-}
-.lantern:has(.wish)::after {
-  order: 2;
-}
 .also {
   max-width: 52em;
   margin-top: 18px;
@@ -2123,6 +2135,10 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
 /* ---------- contact: a postcard at sunrise ---------- */
 
 .postcard {
+  --ink: #3a2550;
+  --soft: #5a4262;
+  --accent: #a8391a;
+  --rule: rgb(58 37 80 / 0.24);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
@@ -2132,7 +2148,9 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   border: 2px solid #59372a;
   border-radius: 9px 12px 10px 13px;
   background: linear-gradient(rgb(255 238 222 / 0.62), rgb(255 238 222 / 0.62)), url(/media/paper.webp) 0 0 / 460px, #f6e7c4;
-  box-shadow: 0 26px 40px -22px rgb(70 30 40 / 0.75);
+  color: var(--ink);
+  color-scheme: light;
+  box-shadow: 0 26px 40px -22px rgb(4 22 50 / 0.85);
   transform: rotate(-0.5deg);
 }
 .postcard::before {
@@ -2264,19 +2282,12 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
     opacity: 1;
   }
 }
-.leaf-contact .button.line {
+.postcard .button.line {
   background: rgb(255 255 255 / 0.4);
 }
-.leaf-contact .button.line:hover {
+.postcard .button.line:hover {
   background: rgb(255 255 255 / 0.85);
 }
-.credit {
-  max-width: 52em;
-  margin-top: 30px;
-  color: var(--soft);
-  font-size: 0.94rem;
-}
-
 /* ---------- a room for one video ---------- */
 
 .cinema {
@@ -2389,9 +2400,6 @@ html[data-view='row']::-webkit-scrollbar {
 
 /* ---------- quick view: the same parts, one after the other, from dusk to sunrise ---------- */
 
-html:not([data-view='row']) body {
-  background: linear-gradient(#35346f, #2b3676 22%, #1a2a60 46%, #26376f 66%, #6f7fae 80%, #eec3a4 92%);
-}
 html:not([data-view='row']) .leaves {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2415,14 +2423,7 @@ html:not([data-view='row']) .leaf {
   height: 100%;
   object-fit: cover;
   object-position: 32% 50%;
-  mask: linear-gradient(transparent, #000 15% 80%, transparent);
-}
-.here {
-  position: absolute;
-  top: 55%;
-  left: 46%;
-  min-height: 58px;
-  font-size: 1.14rem;
+  mask: linear-gradient(transparent, #000 20% 74%, transparent 99%);
 }
 html:not([data-view='row']) .board {
   width: min(1220px, calc(100% - 2 * clamp(10px, 2.4vw, 34px)));
@@ -2431,12 +2432,19 @@ html:not([data-view='row']) .board {
 html:not([data-view='row']) .start {
   overflow: hidden;
 }
-html:not([data-view='row']) .start::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 26%;
-  background: linear-gradient(transparent, #35346f);
+/* the evening on the bay runs out into the water below */
+html:not([data-view='row']) .poster {
+  /* the boat stays whole, only the water around it fades */
+  mask: linear-gradient(#000 96%, transparent 99.6%), radial-gradient(18vw 34vh at 29% 84%, #000 62%, transparent), linear-gradient(#000 78%, transparent 97%);
+  mask-composite: intersect, add;
+}
+/* the first part follows the first picture directly: one boat is enough */
+html:not([data-view='row']) .leaf-about {
+  --tall: 34px;
+  --lap: 0px;
+}
+html:not([data-view='row']) .leaf-about .view picture {
+  display: none;
 }
 html:not([data-view='row']) .bar {
   background: linear-gradient(rgb(38 38 94 / 0.95), rgb(38 38 94 / 0.88) 72%, transparent);
@@ -2565,6 +2573,10 @@ html:not([data-view='row']) .river svg:not(.mark) {
 /* ---------- narrow and upright screens ---------- */
 
 @media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  html:not([data-view='row']) .poster {
+    mask: linear-gradient(#000 89%, transparent 99.5%);
+    mask-composite: add;
+  }
   html:not([data-view='row']) .poster img {
     object-position: 50% 80%;
   }
@@ -2819,6 +2831,15 @@ html:not([data-view='row']) .river svg:not(.mark) {
     margin-right: 0;
   }
 }
+@media (max-width: 979px) {
+  .feed-tip {
+    top: auto;
+    bottom: 116px;
+  }
+  .stone .feed-tip {
+    bottom: 20px;
+  }
+}
 @media (max-width: 760px) {
   .tool:not(.cv) span,
   .brand span {
@@ -2978,12 +2999,6 @@ html:not([data-view='row']) .river svg:not(.mark) {
   .silk li {
     font-size: 0.86rem;
   }
-  .wish {
-    max-width: 96%;
-    margin-top: -34px;
-    padding-inline: 8px;
-    font-size: 0.76rem;
-  }
   .degree {
     grid-template-columns: minmax(0, 1fr) auto;
     padding: 24px 20px;
@@ -3006,13 +3021,6 @@ html:not([data-view='row']) .river svg:not(.mark) {
   }
   .address .mail {
     font-size: clamp(0.95rem, 4.6vw, 1.3rem);
-  }
-  .here {
-    top: 26%;
-    right: 14px;
-    left: auto;
-    min-height: 46px;
-    font-size: 0.98rem;
   }
   .bubble {
     font-size: 1.12rem;

@@ -393,7 +393,7 @@ export const createLife = (whirls: Vector4[], ring: (x: number, z: number, power
     flock.mesh.instanceMatrix.needsUpdate = flock.tint.needsUpdate = true;
 
     nextLeap -= dt;
-    if (nextLeap < 0 && !quiet) { nextLeap = rnd(11, 19); place(boat.s + rnd(7, 16), rnd(-1, 1) < 0 ? -rnd(2, 5) : rnd(3, 7), spot); jump(spot.x, spot.z); }
+    if (nextLeap < 0 && !quiet) { nextLeap = rnd(6, 12); place(boat.s + rnd(7, 16), rnd(-1, 1) < 0 ? -rnd(2, 5) : rnd(3, 7), spot); jump(spot.x, spot.z); }
     if (leap.t < 1.3) {
       const was = leap.t;
       leap.t += dt;

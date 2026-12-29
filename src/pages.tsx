@@ -204,6 +204,7 @@ const Start = ({ t, lang }: { t: Content; lang: Lang }) => (
       <p className="role" lang="en">
         {t.hero.role}
       </p>
+      <p className="pledge">{t.hero.line}</p>
       <p className="say">{t.hero.text}</p>
       <p className="open">
         {t.hero.open}. {t.hero.place}.
@@ -269,14 +270,10 @@ const Leaf = ({ id, t, title, text, children }: { id: Stop; t: Content; title: s
         <source media="(max-width: 760px)" srcSet={`/media/stop-${id}-small.webp`} width="900" height="640" />
         <img src={`/media/stop-${id}.webp`} width="2000" height="720" alt="" loading="lazy" />
       </picture>
-      <button type="button" className="button here needs-js" data-view="row" data-at={id}>
-        <Icon d={icons.boat} />
-        {t.bay.here}
-        <span className="sr">: {t.bay.stops[id][0]}</span>
-      </button>
     </div>
     <div className="board">
-      <i className="rim" aria-hidden="true" />
+      <i className="lotus" aria-hidden="true" />
+      <i className="lotus is-low" aria-hidden="true" />
       <header className="head">
         <h2 id={`${id}-title`}>{title}</h2>
         {text && <p>{text}</p>}
@@ -627,11 +624,6 @@ const Skills = ({ t }: { t: Content }) => (
                     ))}
                   </ul>
                 </div>
-                {g.proof && (
-                  <p className="wish">
-                    <span>{id === 'gamedev' ? t.skills.usedAt : t.skills.used}</span> {g.proof}
-                  </p>
-                )}
               </li>
             );
           })}
@@ -744,9 +736,6 @@ const Contact = ({ t, lang }: { t: Content; lang: Lang }) => (
         <path d="M60 42v30h32l22-34-26 10z" fill="#ead6b8" />
       </svg>
     </div>
-    <p className="credit">
-      {t.credit.text} <a href={links.source} {...away}>{t.credit.source}</a>
-    </p>
   </Leaf>
 );
 
@@ -756,6 +745,8 @@ const Home = ({ t, lang }: { t: Content; lang: Lang }) => (
       {t.nav.skip}
     </a>
     <div className="bay" data-bay />
+    {/* the water under the parts, with koi in it; an open stone takes it along */}
+    <div className="pool" data-pool aria-hidden="true" />
     <Bar t={t} lang={lang} />
     <main>
       <Start t={t} lang={lang} />
@@ -837,6 +828,9 @@ const Home = ({ t, lang }: { t: Content; lang: Lang }) => (
         {t.games.close}
       </button>
     </dialog>
+    <p className="feed-tip" data-feed-tip aria-hidden="true">
+      {t.bay.feed}
+    </p>
     <div className="veil" data-veil aria-hidden="true" />
   </>
 );

@@ -396,6 +396,102 @@ for (const b of $$<HTMLButtonElement>('[data-copy]')) {
   });
 }
 
+/* ---------- the water under the parts: koi swim in it, and come when they are fed ---------- */
+
+type Pool = import('./pool').Pool;
+const basin = $('[data-pool]')!;
+const home = basin.nextElementSibling;
+const stone = $<HTMLDialogElement>('[data-stone]')!;
+const leaves = $$('[data-leaf]');
+const reads = () => root.dataset.view !== 'row';
+/** words that lie on the water itself: the fish dive below them */
+const WORDS = '.head, .story > p, .over-tags, .fact.is-on .fact-main > div, .fact.is-on .fact-list, .reel-line, .also';
+let pool: Pool | null | undefined;
+let filling: Promise<unknown> | undefined;
+/** it only moves while it can be seen */
+const flow = () => {
+  if (!pool) return;
+  if (!document.hidden && (stone.open || (reads() && scrollY > innerHeight * 0.06))) pool.start();
+  else pool.stop();
+};
+const fill = () =>
+  (filling ??= import('./pool')
+    .then((m) =>
+      m.createPool(basin, {
+        offset: () => (stone.open ? stone.scrollTop : scrollY),
+        parts: () => {
+          const open = stone.open && $('[data-leaf]', stone);
+          if (open) return [{ name: open.id, top: 0 }];
+          return leaves.map((l, i) => {
+            const r = l.firstElementChild!.getBoundingClientRect();
+            return { name: l.id, top: i ? r.top + r.height * 0.45 : -1e6 };
+          });
+        },
+        words: () => (stone.open ? stone : root).querySelectorAll(WORDS),
+        still: reduced.matches,
+      }),
+    )
+    .catch((e) => (console.warn(e), null))
+    .then((p) => {
+      pool = p;
+      basin.classList.toggle('is-still', !p);
+      flow();
+    }));
+addEventListener('scroll', flow, { passive: true });
+document.addEventListener('visibilitychange', flow);
+/* no motion wanted: the picture still follows the page */
+if (reduced.matches) addEventListener('scroll', () => pool?.once(), { passive: true, capture: true });
+addEventListener('leafnear', fill);
+let spread: Animation | undefined;
+addEventListener('leafopening', (e) => {
+  const { x, y } = (e as CustomEvent<{ x: number; y: number }>).detail;
+  stone.prepend(basin);
+  fill();
+  spread?.cancel();
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const frames = [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.ceil(far)}px at ${x}px ${y}px)` }];
+  if (!reduced.matches) spread = basin.animate(frames, { duration: 760, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'backwards' });
+  requestAnimationFrame(() => {
+    pool?.once();
+    pool?.ring(x, y, 1);
+    flow();
+  });
+});
+addEventListener('leafclose', () => {
+  if (!spread || reduced.matches) return;
+  spread.effect!.updateTiming({ fill: 'both', duration: 300 });
+  spread.reverse();
+});
+addEventListener('leafclosed', () => {
+  spread?.cancel();
+  spread = undefined;
+  home!.before(basin);
+  flow();
+});
+{
+  const tip = $('[data-feed-tip]')!;
+  let told = store('sessionStorage', 'fed') === '1';
+  const tell = () => {
+    if (told || !pool || reduced.matches || !(stone.open || (reads() && scrollY > innerHeight * 0.7))) return;
+    told = true;
+    (stone.open ? stone : document.body).append(tip);
+    requestAnimationFrame(() => tip.classList.add('is-up'));
+    setTimeout(() => tip.classList.remove('is-up'), 7000);
+  };
+  addEventListener('scroll', tell, { passive: true });
+  addEventListener('leafopen', () => setTimeout(tell, 1300));
+  const THINGS = 'a, button, video, iframe, input, .hero-card, .scroll, .tags, .degree, .card, .hand, .turn, .engines, .lantern, .console, .cases, .features, .postcard, .stone-bar, .bar, .river, .start-text, .cinema';
+  document.addEventListener('click', (e) => {
+    const at = e.target as HTMLElement;
+    if (!pool || reduced.matches || !(stone.open || (reads() && scrollY + e.clientY > innerHeight)) || at.closest(THINGS) || getSelection()?.toString()) return;
+    pool.feed(e.clientX, e.clientY);
+    play('water');
+    told = true;
+    store('sessionStorage', 'fed', '1');
+    tip.classList.remove('is-up');
+  });
+}
+
 /* ---------- quick view: mark the part that is being read ---------- */
 
 const links = $$<HTMLAnchorElement>('[data-stop]');
@@ -443,6 +539,7 @@ const dress = (view: View) => {
 /** quick view opens at the part where the visitor is */
 const read = async (part = '') => {
   dress('read');
+  fill();
   music?.set(false);
   const place = () => (part ? document.getElementById(part)?.scrollIntoView({ behavior: 'instant' }) : scrollTo({ top: 0, behavior: 'instant' }));
   place();
@@ -463,6 +560,7 @@ const row = async (at = '', open = false, place = 0) => {
   dress('row');
   if (!ready) scrollTo(0, 0);
   trip ??= import('./journey').then((m) => m.createJourney({ music: () => music, fail: give })).catch((e) => (console.warn(e), give()));
+  flow();
   ready = await trip;
   if (!ready || root.dataset.view !== 'row') return;
   ready.start(at, open, place);
@@ -526,6 +624,7 @@ const place = Number(store('sessionStorage', 'place') ?? 0);
 store('sessionStorage', 'place', '0');
 aim = begun;
 dress(begun);
+if (begun === 'read') fill();
 if (begun === 'row') {
   const slow = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
   const begin = () => row(location.hash.slice(1), true, place);

@@ -30,7 +30,7 @@ Pushing to `main` publishes the site. Any other branch gets its own preview from
 
 ## The bay
 
-The home page is a boat trip: scrolling rows the boat, and at five whirlpools a carved stone comes up that opens one part of the portfolio. "Quick view" shows the same five parts as one ordinary page, and every part of it leads back to its stop on the bay. It is also what opens without WebGL 2 or with reduced motion. No model or picture was downloaded; everything is drawn by code.
+The home page is a boat trip: scrolling rows the boat, and at five whirlpools a carved stone comes up that opens one part of the portfolio. "Quick view" shows the same five parts as one ordinary page, and the boat button there leads back to the stop of the part that is being read. In both views the parts float on water with koi in it. It is also what opens without WebGL 2 or with reduced motion. No model or picture was downloaded; everything is drawn by code.
 
 - `src/client.ts`: the hand of cards, the console, the lanterns, the postcard, the videos, sound and the change between the two views.
 - `src/journey.ts`: scroll to boat, stones to dialogs, what the boy says, the sign over the next whirlpool.
@@ -41,8 +41,9 @@ The home page is a boat trip: scrolling rows the boat, and at five whirlpools a 
 - `src/bay/boat.ts`, `cel.ts`: the boy, his boat and the flat, outlined look of figures.
 - `src/bay/slab.ts`: the stones. The titles are carved from a canvas, so both languages work.
 - `src/bay/life.ts`: lanterns, fireflies, petals, egrets, a fish, lotus, junks and floating houses.
+- `src/school.ts`: how a school of koi swims, bends, flees and comes to be fed, and the light on its scales. `src/pool.ts` draws the koi and the water under the parts (plain WebGL 2, no library), `src/bay/koi.ts` the ones that keep the boat company. Below words the water is deep: the shader limits how bright anything may be there, so the text always stays readable.
 - `src/bay/way.ts`: the route, the five stops and where the rocks stand. `beam.ts`: the light over the next whirlpool.
-- `lab/`: pages for the workshop, only with `npm run dev`. `lab/film.html?film=tnt&n=60` shows one picture of a card film, `lab/props.html?prop=console` the painted console, lanterns and scrolls, `lab/hand.html?layer=back` the hand that holds the cards.
+- `lab/`: pages for the workshop, only with `npm run dev`. `lab/film.html?film=tnt&n=60` shows one picture of a card film, `lab/props.html?prop=console` the painted console, lanterns and scrolls, `lab/hand.html?layer=back` the hand that holds the cards, `lab/koi.html` and `lab/pads.html` the koi and the lotus as they are painted, `lab/pool.html?part=games&t=6` the water alone.
 
 ## Credits
 

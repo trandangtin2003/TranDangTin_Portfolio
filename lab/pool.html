@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8" /><meta name="viewport" content="width=device-width" />
+<style>*{margin:0;box-sizing:border-box}html,body{height:100%;background:#123}#h{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}p{position:fixed;left:22%;top:12%;width:40%;font:500 17px/1.6 'Be Vietnam Pro',sans-serif;color:#fbf4e4}</style>
+<div id="h"></div><p>Mình nghĩ như kỹ sư và nhìn như họa sĩ. Ý tưởng, code, tối ưu, phát hành: mình đã tự đi hết con đường của một game. Giờ mình cần một nơi ổn định để đi đường dài, cùng một team giỏi.</p>
+<script type="module">
+import { createPool } from '/src/pool.ts';
+const q = new URLSearchParams(location.search); const part = q.get('part') ?? 'experience';
+if (!q.get('words')) document.querySelector('p').remove();
+const pool = await createPool(document.getElementById('h'), { offset: () => 0, parts: () => [{ name: part, top: 0 }], words: () => document.querySelectorAll('p'), still: true });
+if (q.get('feed')) pool.feed(innerWidth * .62, innerHeight * .55);
+pool.advance(Number(q.get('t') ?? 6)); Object.assign(window, { pool, __ready: true });
+</script></html>
