@@ -22,9 +22,13 @@ export type Job = {
   text?: string;
   list?: string[];
   /** a game from this job that has a video of its own */
-  game?: { name: string; text: string; watch: string };
+  game?: { name: string; text: string; watch: string; length: string };
   /** what moves on the card, for people who cannot see it */
   picture: string;
+  /** where the games can be seen */
+  sites?: [name: string, address: string][];
+  /** what came after it, where the next job is far away */
+  after?: string;
   /** the same job in short lines, so that the CV stays on one page */
   cv: string[];
 };
@@ -72,6 +76,9 @@ export type Content = {
     stops: Record<Stop, [name: string, carved: string]>;
     open: string;
     rest: string;
+    /** at the end of the way */
+    end: string;
+    again: string;
     restTouch: string;
     more: string;
     moreTouch: string;
@@ -86,7 +93,7 @@ export type Content = {
     from: string;
     here: string;
   };
-  jobs: { title: string; text: string; hand: string; before: string; after: string; project: string; list: Job[] };
+  jobs: { title: string; text: string; hand: string; before: string; after: string; project: string; sites: string; read: string; list: Job[] };
   games: {
     title: string;
     text: string;
@@ -108,6 +115,7 @@ export type Content = {
     text: string;
     engines: string;
     engineList: { id: 'unity' | 'cocos' | 'unreal' | 'roblox'; name: string; note?: string }[];
+    used: string;
     groups: { id: SkillId; name: string; items: string[]; proof?: string }[];
     learn: string;
     ai: string;
@@ -168,7 +176,7 @@ const en: Content = {
   nav: { label: 'Main menu', skip: 'Skip to content' },
   hero: {
     role: 'Unity Game Developer',
-    text: 'I program gameplay, enemy AI and multiplayer in C#. I have worked at DoubleD Studio, HIFIVEPLUS and TNT Media & Isocial, and built four personal games.',
+    text: 'I program gameplay, enemy AI and multiplayer in C#. I have worked at DoubleD Studio, HIFIVEPLUS and TNT Media & Isocial, and have four personal projects to show.',
     open: 'Available for game dev roles',
     place: 'Da Nang or remote',
     cv: 'Download CV',
@@ -193,6 +201,8 @@ const en: Content = {
     },
     open: 'Read this stone',
     rest: 'or keep scrolling to row on',
+    end: 'Good morning! Thank you for coming along.',
+    again: 'Row again from the start',
     restTouch: 'or swipe up to row on',
     more: 'Keep scrolling to row',
     moreTouch: 'Keep swiping up to row',
@@ -203,8 +213,8 @@ const en: Content = {
     view: 'Two ways to see this portfolio',
     read: 'Quick view',
     row: 'Boat trip',
-    aboard: 'Back to the boat trip',
-    from: 'from',
+    aboard: 'Back to the boat',
+    from: 'Row on from',
     here: 'Row here by boat',
   },
   jobs: {
@@ -214,6 +224,8 @@ const en: Content = {
     before: 'Previous card',
     after: 'Next card',
     project: 'Project',
+    sites: 'Featured game platforms',
+    read: 'Read this job',
     list: [
       {
         id: 'freelance',
@@ -226,7 +238,7 @@ const en: Content = {
         text: 'I build games for mobile, PC and web (WebGL and HTML5). My work includes gameplay, UI, levels, game economy, ads, in-app purchases, online multiplayer, testing, bug fixing and performance optimization. I use AI tools in every part of the work (coding, 2D/3D art, UI and game design) to deliver fast, accurate and high-quality results. I review everything AI makes before it goes into the game.',
         picture: 'Painted scene: a phone, a computer and a web page float on the bay, a small game running on each',
         cv: [
-          'Games for mobile, PC and web (WebGL, HTML5): gameplay, UI, levels, economy, ads, in-app purchases, online multiplayer, testing, bug fixing, optimization. AI tools in every part of the work, reviewed by me.',
+          'Games for mobile, PC and web (WebGL, HTML5): gameplay, UI, levels, economy, ads, in-app purchases, online multiplayer, testing, bug fixing, optimization. AI tools in every part; I review all they make.',
         ],
       },
       {
@@ -245,8 +257,9 @@ const en: Content = {
         ],
         game: {
           name: 'Element Hop',
-          text: 'Hybrid-casual 3D runner. Guide a leopard along a floating track: tap the left side to switch element, tap the right side to jump or double jump, and get past lava and water tiles. I did everything except the art: game design, all programming and all audio. Art by DoubleD Studio.',
-          watch: 'Watch Element Hop (1:23, no sound)',
+          text: 'Hybrid-casual 3D runner. Guide a leopard along a floating track: tap the left side to switch elements, tap the right side to jump or double jump, and get past lava and water tiles. I did everything except the art: game design, all programming and all audio. Art by DoubleD Studio.',
+          watch: 'Watch Element Hop (1:23, recorded without sound)',
+          length: '1:23',
         },
         picture: 'Gameplay of Element Hop: a leopard runs and jumps along a floating track',
         cv: [
@@ -264,16 +277,20 @@ const en: Content = {
         dates: 'Nov 2025 – May 2026',
         tools: ['Cocos Creator', 'TypeScript', '2D', 'Web'],
         project: 'Beekids Educational Game Platform',
-        text: 'Designed and implemented 2D educational minigames for the Beekids platform, for children aged 4 to 10.',
+        text: 'Designed and implemented 2D educational minigames for the Beekids platform.',
         list: [
           'Developed standalone minigames for bstories.beekids.edu.vn, integrated with learning content.',
           'Updated and upgraded existing minigames on bkids.edu.vn based on the Education team’s requirements.',
           'Researched and implemented game version upgrades and optimization strategies.',
           'Conducted code reviews and provided technical support to team members.',
         ],
+        sites: [
+          ['BStories', 'https://bstories.beekids.edu.vn/'],
+          ['Beekids Edu', 'https://bkids.edu.vn/'],
+        ],
         picture: 'Painted scene: a bee carries the right number to a sum on a lotus pond',
         cv: [
-          'New 2D educational minigames for Beekids (children aged 4 to 10) on bstories.beekids.edu.vn.',
+          'New standalone 2D educational minigames for the Beekids platform, on bstories.beekids.edu.vn.',
           'Upgrades and optimization of the games on bkids.edu.vn, as the Education team required.',
           'Code reviews and technical support for the team.',
         ],
@@ -307,6 +324,7 @@ const en: Content = {
         dates: 'Jan – Jun 2023',
         tools: ['Unity', 'C#', 'Git', 'Agile'],
         text: 'Developed core puzzle mechanics, level features, and asset integration for a Unity-based puzzle game prototype in a startup environment, gaining hands-on experience with C#, Git, debugging, and agile workflows.',
+        after: 'After that, until the end of 2024: software engineering studies at VKU, Trust Maze (11/2023 – 01/2024) and the start of MAM Mouse Maze (12/2024).',
         picture: 'Painted scene: a sliding puzzle of stone puts the moon together',
         cv: [
           'Core puzzle mechanics, level features and asset integration for a Unity prototype, in an agile team.',
@@ -315,7 +333,7 @@ const en: Content = {
     ],
   },
   games: {
-    title: 'Personal games',
+    title: 'Personal projects',
     text: 'Where I experiment with the latest technologies like Blockchain, AI, and High-performance Networking.',
     reel: 'Quick look at my products: in this video I present all four games myself, in English.',
     watch: 'Watch the presentation, 6:53',
@@ -325,7 +343,7 @@ const en: Content = {
     close: 'Close the video',
     tech: 'Technologies',
     features: 'Key features',
-    choose: 'Choose a game',
+    choose: 'Choose a cartridge',
     before: 'Previous game',
     after: 'Next game',
     list: [
@@ -391,6 +409,7 @@ const en: Content = {
     title: 'Technical skills',
     text: 'The advanced toolkit I use to build cutting-edge gaming worlds.',
     engines: 'Game engines',
+    used: 'Used in',
     engineList: [
       { id: 'unity', name: 'Unity', note: 'What I work with every day' },
       { id: 'cocos', name: 'Cocos Creator', note: 'HIFIVEPLUS, TNT Media & Isocial' },
@@ -407,14 +426,14 @@ const en: Content = {
         id: 'performance',
         name: 'Performance',
         items: ['Object Pooling', 'LOD', 'Occlusion Culling', 'Memory Management', 'ECS (Entity Component System)', 'Job System (IJob, IJobParallelFor)', 'Burst Compiler', 'Unity.Mathematics', 'Unity.Collections'],
-        proof: 'MAM Mouse Maze, Level Demon',
+        proof: 'Level Demon (pooling), MAM Mouse Maze (LOD, culling)',
       },
       { id: 'web3', name: 'Web3/Blockchain', items: ['Smart Contracts', 'MetaMask', 'Hardhat', 'Web3.js'], proof: 'Fusion Quiz' },
-      { id: 'backend', name: 'Backend', items: ['Firebase', 'AES Encryption', 'RESTful APIs', 'Data Synchronization'], proof: 'MAM Mouse Maze' },
+      { id: 'backend', name: 'Backend', items: ['Firebase', 'AES Encryption', 'RESTful APIs', 'Data Synchronization'], proof: 'MAM Mouse Maze (Firebase, AES)' },
       { id: 'ai', name: 'AI', items: ['NavMeshAgent', 'State-based Systems', 'Pathfinding'], proof: 'MAM Mouse Maze' },
-      { id: 'money', name: 'Monetization', items: ['Google AdMob', 'In-app Purchases'], proof: 'MAM Mouse Maze' },
+      { id: 'money', name: 'Monetization', items: ['Google AdMob', 'In-app Purchases'], proof: 'MAM Mouse Maze (AdMob)' },
       { id: 'art', name: '3D/Art', items: ['Blender Modeling'] },
-      { id: 'tools', name: 'Tools', items: ['Git', 'Sourcetree', 'Unity Addressables', 'Async Loading', 'Git Submodules', 'Hot Update Pipeline'], proof: 'Level Demon' },
+      { id: 'tools', name: 'Tools', items: ['Git', 'Sourcetree', 'Unity Addressables', 'Async Loading', 'Git Submodules', 'Hot Update Pipeline'], proof: 'Level Demon (Addressables)' },
     ],
     learn: 'Constantly learning and adapting to new technologies',
     ai: 'Programming is my main skill. I use AI tools (Claude Code with Unity, and AI for images, 3D and audio) to work faster, and I review everything they make.',
@@ -455,7 +474,7 @@ const en: Content = {
     seek: 'I am looking for a studio to join, in Da Nang or remote.',
     mail: 'Email',
     write: 'Write an email',
-    copy: 'Copy the address',
+    copy: 'Copy email',
     copied: 'Copied',
     phone: 'Phone',
     call: 'Call',
@@ -472,19 +491,19 @@ const en: Content = {
   cv: {
     title: 'CV of Trần Đăng Tín, Unity Game Developer',
     summary:
-      'Unity developer who programs gameplay, enemy AI and multiplayer in C#. Has worked with three companies and a startup team alongside university, and built four personal games, one of them released on Google Play.',
+      'Unity developer who programs gameplay, enemy AI and multiplayer in C#. Has worked with three companies and a startup team alongside university, and has four personal projects, one of them released on Google Play.',
     skills: 'Skills',
     skillList: [
-      ['Every day', 'Unity, C#, Git, OOP, SOLID, design patterns, ECS'],
+      ['Every day', 'Unity, C#, Git, OOP, SOLID, design patterns'],
       ['Gameplay', 'NavMesh enemy AI, pathfinding, state-based systems, combat, economy, UI, 2D and 3D'],
       ['Multiplayer', 'Photon PUN 2, Photon Fusion, Photon Voice'],
       ['Performance', 'Object pooling, LOD, occlusion culling, memory management, Addressables, async loading'],
       ['Mobile', 'Android/iOS, Google Play publishing, Firebase, AdMob, in-app purchases'],
       ['Also used', 'Cocos Creator, TypeScript, JavaScript, Solidity, Hardhat, Node.js, Blender, AI tools'],
-      ['Also studied', 'Job System, Burst, Unreal Engine, C++, Roblox Studio, Lua'],
+      ['Also studied', 'ECS, Job System, Burst, Unreal Engine, C++, Roblox Studio, Lua'],
     ],
     jobs: 'Work experience',
-    games: 'Personal games (2023 to 2025, while studying)',
+    games: 'Personal projects (2023 to 2025, while studying)',
     study: 'Education',
     about: 'Personal details',
     languages: 'Languages: Vietnamese (native), English (conversational)',
@@ -500,7 +519,7 @@ const vi: Content = {
   nav: { label: 'Menu chính', skip: 'Đến nội dung chính' },
   hero: {
     role: 'Unity Game Developer',
-    text: 'Mình lập trình gameplay, AI kẻ địch và multiplayer bằng C#. Mình đã làm việc tại DoubleD Studio, HIFIVEPLUS, TNT Media & Isocial và làm bốn game cá nhân.',
+    text: 'Mình lập trình gameplay, AI kẻ địch và multiplayer bằng C#. Mình đã làm việc tại DoubleD Studio, HIFIVEPLUS, TNT Media & Isocial và có bốn dự án game cá nhân.',
     open: 'Đang tìm việc Game Developer',
     place: 'Đà Nẵng hoặc làm từ xa',
     cv: 'Tải CV',
@@ -525,6 +544,8 @@ const vi: Content = {
     },
     open: 'Đọc phiến đá này',
     rest: 'hoặc lăn chuột để chèo tiếp',
+    end: 'Bình minh rồi! Cảm ơn bạn đã đi cùng mình.',
+    again: 'Chèo lại từ đầu',
     restTouch: 'hoặc vuốt lên để chèo tiếp',
     more: 'Lăn chuột tiếp để chèo',
     moreTouch: 'Vuốt lên tiếp để chèo',
@@ -536,7 +557,7 @@ const vi: Content = {
     read: 'Xem nhanh',
     row: 'Chèo thuyền',
     aboard: 'Lên lại thuyền',
-    from: 'từ',
+    from: 'Chèo tiếp từ',
     here: 'Chèo thuyền tới đây',
   },
   jobs: {
@@ -546,6 +567,8 @@ const vi: Content = {
     before: 'Lá trước',
     after: 'Lá sau',
     project: 'Dự án',
+    sites: 'Nền tảng game tiêu biểu',
+    read: 'Đọc công việc này',
     list: [
       {
         id: 'freelance',
@@ -569,7 +592,7 @@ const vi: Content = {
         when: '03/2026 – 04/2026',
         dates: '03 – 04/2026',
         tools: ['Unity', 'C#', '3D', 'Mobile'],
-        text: 'Phối hợp với team đa chức năng để phát triển game mobile 3D thể loại hybrid casual (Unity/C#), phụ trách phần gameplay cốt lõi của các dự án.',
+        text: 'Phối hợp với team đa chức năng để phát triển game mobile 3D thể loại hybrid casual (Unity/C#), tham gia lập trình phần gameplay cốt lõi của các dự án.',
         list: [
           'Lập trình các hệ thống gameplay: di chuyển nhân vật, cơ chế nhảy, tương tác với platform, đổi nhân vật và luồng hướng dẫn người chơi.',
           'Xây dựng AI kẻ địch (tầm nhìn, kiểu tấn công), hệ thống chiến đấu, tăng chỉ số và economy trong game cho các chế độ chơi theo wave.',
@@ -577,10 +600,11 @@ const vi: Content = {
         ],
         game: {
           name: 'Element Hop',
-          text: 'Game 3D runner thể loại hybrid casual. Điều khiển chú báo chạy trên đường bay lơ lửng: chạm bên trái để đổi nguyên tố, chạm bên phải để nhảy hoặc nhảy hai lần, vượt qua các ô dung nham và ô nước. Mình làm mọi thứ trừ phần art: game design, toàn bộ lập trình và toàn bộ âm thanh. Art của DoubleD Studio.',
-          watch: 'Xem Element Hop (1:23, không tiếng)',
+          text: 'Game 3D runner thể loại hybrid casual. Điều khiển chú báo chạy trên đường chạy lơ lửng: chạm bên trái để đổi nguyên tố, chạm bên phải để nhảy hoặc nhảy hai lần, vượt qua các ô dung nham và ô nước. Mình làm mọi thứ trừ phần art: game design, toàn bộ lập trình và toàn bộ âm thanh. Art của DoubleD Studio.',
+          watch: 'Xem Element Hop (1:23, video quay không có tiếng)',
+          length: '1:23',
         },
-        picture: 'Gameplay Element Hop: chú báo chạy và nhảy trên đường bay lơ lửng',
+        picture: 'Gameplay Element Hop: chú báo chạy và nhảy trên đường chạy lơ lửng',
         cv: [
           'Gameplay cốt lõi cho game mobile 3D hybrid casual: di chuyển, nhảy, platform, đổi nhân vật, tutorial.',
           'AI kẻ địch (tầm nhìn, kiểu tấn công), combat, tăng chỉ số và economy cho các chế độ chơi theo wave.',
@@ -596,16 +620,20 @@ const vi: Content = {
         dates: '11/2025 – 05/2026',
         tools: ['Cocos Creator', 'TypeScript', '2D', 'Web'],
         project: 'Nền tảng game giáo dục Beekids',
-        text: 'Thiết kế và lập trình các minigame giáo dục 2D cho nền tảng Beekids, dành cho trẻ 4 đến 10 tuổi.',
+        text: 'Thiết kế và lập trình các minigame giáo dục 2D cho nền tảng Beekids.',
         list: [
           'Phát triển các minigame độc lập cho bstories.beekids.edu.vn, gắn liền với nội dung học tập.',
           'Cập nhật và nâng cấp các minigame có sẵn trên bkids.edu.vn theo yêu cầu của team Giáo dục.',
           'Nghiên cứu và triển khai việc nâng cấp phiên bản game cùng các chiến lược tối ưu.',
           'Review code và hỗ trợ kỹ thuật cho các thành viên trong team.',
         ],
+        sites: [
+          ['BStories', 'https://bstories.beekids.edu.vn/'],
+          ['Beekids Edu', 'https://bkids.edu.vn/'],
+        ],
         picture: 'Cảnh vẽ: chú ong mang con số đúng đến cho một phép tính trên đầm sen',
         cv: [
-          'Minigame giáo dục 2D mới cho Beekids (trẻ 4 đến 10 tuổi) trên bstories.beekids.edu.vn.',
+          'Minigame giáo dục 2D độc lập cho nền tảng Beekids, trên bstories.beekids.edu.vn.',
           'Cập nhật, nâng cấp và tối ưu các game trên bkids.edu.vn theo yêu cầu của team Giáo dục.',
           'Review code và hỗ trợ kỹ thuật cho team.',
         ],
@@ -639,6 +667,7 @@ const vi: Content = {
         dates: '01 – 06/2023',
         tools: ['Unity', 'C#', 'Git', 'Agile'],
         text: 'Phát triển cơ chế giải đố cốt lõi, tính năng màn chơi và tích hợp asset cho một prototype game giải đố bằng Unity trong môi trường startup, tích lũy kinh nghiệm thực tế với C#, Git, debug và quy trình agile.',
+        after: 'Sau đó, đến hết năm 2024: học Kỹ thuật phần mềm tại VKU, làm Trust Maze (11/2023 – 01/2024) và bắt đầu MAM Mouse Maze (12/2024).',
         picture: 'Cảnh vẽ: trò chơi xếp hình trượt bằng đá ghép thành mặt trăng',
         cv: [
           'Cơ chế giải đố, tính năng màn chơi và tích hợp asset cho một prototype Unity, trong team làm theo agile.',
@@ -647,7 +676,7 @@ const vi: Content = {
     ],
   },
   games: {
-    title: 'Game cá nhân',
+    title: 'Dự án cá nhân',
     text: 'Nơi mình thử nghiệm những công nghệ mới nhất như Blockchain, AI và Networking hiệu năng cao.',
     reel: 'Xem nhanh sản phẩm của mình: trong video này mình tự giới thiệu cả bốn game, bằng tiếng Anh.',
     watch: 'Xem video thuyết trình, 6:53',
@@ -657,7 +686,7 @@ const vi: Content = {
     close: 'Đóng video',
     tech: 'Công nghệ',
     features: 'Tính năng chính',
-    choose: 'Chọn game',
+    choose: 'Chọn băng game',
     before: 'Game trước',
     after: 'Game sau',
     list: [
@@ -668,8 +697,8 @@ const vi: Content = {
         text: 'Game mê cung 3D nhiều người chơi, dùng Photon PUN 2 và Photon Voice cho kết nối thời gian thực và voice chat, tập trung vào lối chơi vừa hợp tác vừa đối kháng.',
         features: [
           ['Kết nối multiplayer', 'Dùng Photon PUN 2 để tạo phòng, đồng bộ người chơi và tương tác thời gian thực, có phòng riêng và hệ thống sảnh chờ, tối đa 5 người mỗi phòng.'],
-          ['Hệ thống người chơi và quái vật', 'Thiết kế hệ thống phân vai: một người trở thành quái vật với kỹ năng triệu hồi thực thể quái vật có thời gian hồi, những người còn lại phải tìm cổng và né tránh để sống sót.'],
-          ['Di chuyển và camera', 'Làm di chuyển nhân vật gồm đi bộ, chạy và xoay camera, đồng bộ qua mạng, với hiệu ứng billboard cho các thành phần UI.'],
+          ['Hệ thống người chơi và quái vật', 'Thiết kế hệ thống phân vai: một người trở thành quái vật với kỹ năng triệu hồi quái (có thời gian hồi chiêu), những người còn lại phải tìm cổng và né tránh để sống sót.'],
+          ['Di chuyển và camera', 'Lập trình di chuyển nhân vật: đi bộ, chạy và xoay camera, đồng bộ qua mạng, với hiệu ứng billboard cho các thành phần UI.'],
           ['Cơ chế gameplay', 'Thêm cổng dịch chuyển để di chuyển có chiến thuật và hệ thống kết thúc trận theo thời gian, phân định bên thắng (con người hay quái vật) dựa trên việc sống sót.'],
           ['Cài đặt phòng', 'Làm menu cài đặt để chỉnh thời lượng của phòng, đồng bộ cho mọi người chơi bằng custom properties của Photon.'],
         ],
@@ -715,7 +744,7 @@ const vi: Content = {
           ['Dựng server', 'Xây dựng server Node.js (server.js) với Web3.js để xử lý giao dịch thanh toán, dùng cấu hình môi trường (config.env) cho API key và địa chỉ contract.'],
           ['Triển khai trong Unity', 'Phát triển bộ xử lý thanh toán trong Unity để kết nối ví MetaMask, hiển thị số dư và thực hiện giao dịch ETH (cược 1 ETH) bằng Thirdweb SDK.'],
         ],
-        cv: 'Thêm hợp đồng cược Solidity, đăng nhập MetaMask và server Node.js trả thưởng vào game mẫu Fusion quiz của Photon.',
+        cv: 'Thêm smart contract đặt cược (Solidity), đăng nhập MetaMask và server Node.js trả thưởng vào game mẫu Fusion quiz của Photon.',
       }),
     ],
   },
@@ -723,6 +752,7 @@ const vi: Content = {
     title: 'Kỹ năng chuyên môn',
     text: 'Bộ công cụ nâng cao mình dùng để xây dựng những thế giới game.',
     engines: 'Game engine',
+    used: 'Dùng trong',
     engineList: [
       { id: 'unity', name: 'Unity', note: 'Mình dùng mỗi ngày' },
       { id: 'cocos', name: 'Cocos Creator', note: 'HIFIVEPLUS, TNT Media & Isocial' },
@@ -739,14 +769,14 @@ const vi: Content = {
         id: 'performance',
         name: 'Hiệu năng',
         items: ['Object Pooling', 'LOD', 'Occlusion Culling', 'Quản lý bộ nhớ', 'ECS (Entity Component System)', 'Job System (IJob, IJobParallelFor)', 'Burst Compiler', 'Unity.Mathematics', 'Unity.Collections'],
-        proof: 'MAM Mouse Maze, Level Demon',
+        proof: 'Level Demon (pooling), MAM Mouse Maze (LOD, culling)',
       },
       { id: 'web3', name: 'Web3/Blockchain', items: ['Smart Contract', 'MetaMask', 'Hardhat', 'Web3.js'], proof: 'Fusion Quiz' },
-      { id: 'backend', name: 'Backend', items: ['Firebase', 'Mã hóa AES', 'RESTful API', 'Đồng bộ dữ liệu'], proof: 'MAM Mouse Maze' },
+      { id: 'backend', name: 'Backend', items: ['Firebase', 'Mã hóa AES', 'RESTful API', 'Đồng bộ dữ liệu'], proof: 'MAM Mouse Maze (Firebase, AES)' },
       { id: 'ai', name: 'AI', items: ['NavMeshAgent', 'Hệ thống theo trạng thái', 'Tìm đường (pathfinding)'], proof: 'MAM Mouse Maze' },
-      { id: 'money', name: 'Kiếm tiền từ game', items: ['Google AdMob', 'Mua hàng trong ứng dụng'], proof: 'MAM Mouse Maze' },
+      { id: 'money', name: 'Monetization', items: ['Google AdMob', 'Mua hàng trong ứng dụng (IAP)'], proof: 'MAM Mouse Maze (AdMob)' },
       { id: 'art', name: '3D/Art', items: ['Dựng mô hình Blender'] },
-      { id: 'tools', name: 'Công cụ', items: ['Git', 'Sourcetree', 'Unity Addressables', 'Async Loading', 'Git Submodules', 'Quy trình Hot Update'], proof: 'Level Demon' },
+      { id: 'tools', name: 'Công cụ', items: ['Git', 'Sourcetree', 'Unity Addressables', 'Async Loading', 'Git Submodules', 'Quy trình Hot Update'], proof: 'Level Demon (Addressables)' },
     ],
     learn: 'Luôn học hỏi và thích nghi với công nghệ mới',
     ai: 'Thế mạnh chính của mình là lập trình. Mình dùng công cụ AI (Claude Code với Unity, AI cho hình ảnh, 3D và âm thanh) để làm nhanh hơn, và kiểm tra lại mọi thứ AI làm ra.',
@@ -787,8 +817,8 @@ const vi: Content = {
     seek: 'Mình đang tìm studio để gắn bó, ở Đà Nẵng hoặc làm từ xa.',
     mail: 'Email',
     write: 'Viết email',
-    copy: 'Chép địa chỉ',
-    copied: 'Đã chép',
+    copy: 'Sao chép email',
+    copied: 'Đã sao chép',
     phone: 'Điện thoại',
     call: 'Gọi',
     linkedin: 'Mạng nghề nghiệp',
@@ -804,19 +834,19 @@ const vi: Content = {
   cv: {
     title: 'CV của Trần Đăng Tín, Unity Game Developer',
     summary:
-      'Unity developer lập trình gameplay, AI kẻ địch và multiplayer bằng C#. Vừa học đại học vừa làm việc với ba công ty và một team startup; đã làm bốn game cá nhân, một game từng phát hành trên Google Play.',
+      'Unity developer lập trình gameplay, AI kẻ địch và multiplayer bằng C#. Vừa học đại học vừa làm việc với ba công ty và một team startup; có bốn dự án game cá nhân, một game từng phát hành trên Google Play.',
     skills: 'Kỹ năng',
     skillList: [
-      ['Mỗi ngày', 'Unity, C#, Git, OOP, SOLID, design pattern, ECS'],
+      ['Mỗi ngày', 'Unity, C#, Git, OOP, SOLID, design pattern'],
       ['Gameplay', 'AI kẻ địch với NavMesh, tìm đường, hệ thống theo trạng thái, combat, economy, UI, 2D và 3D'],
       ['Multiplayer', 'Photon PUN 2, Photon Fusion, Photon Voice'],
       ['Hiệu năng', 'Object pooling, LOD, occlusion culling, quản lý bộ nhớ, Addressables, async loading'],
       ['Mobile', 'Android/iOS, phát hành Google Play, Firebase, AdMob, mua hàng trong ứng dụng'],
       ['Đã dùng thêm', 'Cocos Creator, TypeScript, JavaScript, Solidity, Hardhat, Node.js, Blender, công cụ AI'],
-      ['Đã học thêm', 'Job System, Burst, Unreal Engine, C++, Roblox Studio, Lua'],
+      ['Đã học thêm', 'ECS, Job System, Burst, Unreal Engine, C++, Roblox Studio, Lua'],
     ],
     jobs: 'Kinh nghiệm làm việc',
-    games: 'Game cá nhân (2023 đến 2025, khi đang học)',
+    games: 'Dự án game cá nhân (2023 đến 2025, khi đang học)',
     study: 'Học vấn',
     about: 'Thông tin cá nhân',
     languages: 'Ngôn ngữ: tiếng Việt (bản ngữ), tiếng Anh (giao tiếp)',

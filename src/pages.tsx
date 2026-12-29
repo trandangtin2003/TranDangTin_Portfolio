@@ -26,6 +26,7 @@ const icons = {
   cross: <path d="M6 6l12 12M18 6 6 18" />,
   before: <path d="M15 5l-7 7 7 7" />,
   after: <path d="m9 5 7 7-7 7" />,
+  below: <path d="m5 9 7 7 7-7" />,
   copy: <path d="M9 9h11v11H9zM15 9V4H4v11h5" />,
   out: <path d="M8 6H5v13h13v-3M12 5h7v7M19 5l-9 9" />,
   /* personal info */
@@ -118,7 +119,7 @@ const Loop = ({ name, size, className, label }: { name: string; size: [number, n
     className={className}
     width={size[0]}
     height={size[1]}
-    poster={`/media/${name}.webp`}
+    data-poster={`/media/${name}.webp`}
     muted
     loop
     playsInline
@@ -227,14 +228,14 @@ const Start = ({ t, lang }: { t: Content; lang: Lang }) => (
         </span>
       </p>
       <div className="go on-read">
-        <button type="button" className="button big needs-js" data-view="row">
-          <Icon d={icons.boat} />
-          {t.bay.aboard}
-        </button>
-        <a className="button line" href={cvFile[lang]} download>
+        <a className="button big" href={cvFile[lang]} download>
           <Icon d={icons.down} />
           {t.hero.cv}
         </a>
+        <button type="button" className="button big ivory needs-js" data-view="row">
+          <Icon d={icons.boat} />
+          {t.bay.aboard}
+        </button>
         <a className="button line" href={youtube(presentation)} data-watch>
           <Icon d={icons.play} />
           {t.hero.watch}
@@ -248,8 +249,10 @@ const Start = ({ t, lang }: { t: Content; lang: Lang }) => (
 const Mouse = () => (
   <span className="turn-me" aria-hidden="true">
     <svg className="for-mouse" viewBox="0 0 40 64">
-      <rect x="3" y="3" width="34" height="58" rx="17" />
-      <path className="wheel" d="M20 14v9" />
+      <rect x="4" y="2" width="32" height="46" rx="16" />
+      <path className="keys" d="M20 2v8M4 23h32" />
+      <path className="wheel" d="M20 11v7" />
+      <path className="down" d="m12 53 8 7 8-7" />
     </svg>
     <svg className="for-touch" viewBox="0 0 48 64">
       <path className="trail" d="M24 30V6M15 14l9-9 9 9" />
@@ -293,15 +296,15 @@ const About = ({ t, lang }: { t: Content; lang: Lang }) => {
       <div className="sheet">
         <figure className="hero-card">
           <img className="moonlight" src="/media/moonlight.webp" width="760" height="920" alt="" loading="lazy" />
-          <img className="tin" src="/media/tin.webp" width="760" height="860" alt="Trần Đăng Tín" loading="lazy" />
+          <img className="tin" src="/media/tin-moon.webp" width="760" height="860" alt="Trần Đăng Tín" loading="lazy" />
           <figcaption>
             <b lang="vi">Trần Đăng Tín</b>
             <span lang="en">{t.hero.role}</span>
           </figcaption>
         </figure>
         <div className="story">
-          <p className="lead">{t.about.lead}</p>
-          <p>{t.about.text}</p>
+          <p className="lead">{t.about.text}</p>
+          <p>{t.about.lead}</p>
           <section className="scroll goal">
             <h3>
               <Icon d={icons.goal} />
@@ -355,8 +358,9 @@ const Experience = ({ t }: { t: Content }) => (
     <div className="deal" data-hand>
       <div className="hand-side">
         <div className="hand" role="group" aria-label={t.jobs.hand}>
+          <img className="holds" src="/media/hand-back.webp" width="605" height="739" alt="" loading="lazy" draggable={false} />
           {t.jobs.list.map((job, i) => (
-            <button key={job.id} type="button" className={i ? `card card-${job.id}` : `card card-${job.id} is-on`} data-card={i} style={{ '--o': i } as CSSProperties} aria-pressed={i === 0} aria-label={`${job.short}, ${job.when}. ${job.picture}`}>
+            <button key={job.id} type="button" className={i ? `card card-${job.id}` : `card card-${job.id} is-on`} data-card={i} style={{ '--o': i > 2 ? i - 5 : i, '--z': 8 - 2 * Math.min(i, 5 - i) } as CSSProperties} aria-pressed={i === 0} aria-label={`${job.short}, ${job.when}. ${job.picture}`}>
               <span className="card-face" aria-hidden="true">
                 <span className="card-picture">
                   <Loop name={job.id === 'doubled' ? 'element-hop' : `job-${job.id}`} size={job.id === 'doubled' ? [588, 984] : [480, 800]} />
@@ -366,6 +370,14 @@ const Experience = ({ t }: { t: Content }) => (
                     <Icon d={suits[job.id]} />
                   </span>
                 ))}
+                <span className="card-edge">{job.short}</span>
+                <span className="card-edge is-right">{job.short}</span>
+                {job.game && (
+                  <span className="card-play">
+                    <Icon d={icons.play} />
+                    {job.game.length}
+                  </span>
+                )}
                 <span className="card-plate">
                   <b>{job.short}</b>
                   <span>{job.dates}</span>
@@ -373,16 +385,21 @@ const Experience = ({ t }: { t: Content }) => (
               </span>
             </button>
           ))}
+          <img className="holds is-front" src="/media/hand-front.webp" width="605" height="739" alt="" loading="lazy" draggable={false} />
         </div>
         <div className="turn needs-js">
           <button type="button" className="round" data-turn="-1" aria-label={t.jobs.before}>
             <Icon d={icons.before} />
           </button>
-          <p aria-hidden="true">
+          <p className="count" aria-hidden="true">
             <b data-count>1</b> / {t.jobs.list.length}
           </p>
           <button type="button" className="round" data-turn="1" aria-label={t.jobs.after}>
             <Icon d={icons.after} />
+          </button>
+          <button type="button" className="button small to-job" data-to-job>
+            {t.jobs.read}
+            <Icon d={icons.below} />
           </button>
         </div>
       </div>
@@ -408,6 +425,19 @@ const Experience = ({ t }: { t: Content }) => (
                 ))}
               </ul>
             )}
+            {job.sites && (
+              <div className="job-game job-sites">
+                <p>
+                  <b>{t.jobs.sites}</b>
+                </p>
+                {job.sites.map(([name, address]) => (
+                  <a key={name} className="button small" href={address} {...away}>
+                    <Icon d={icons.out} />
+                    {name}
+                  </a>
+                ))}
+              </div>
+            )}
             {job.game && (
               <div className="job-game">
                 <p>
@@ -424,6 +454,7 @@ const Experience = ({ t }: { t: Content }) => (
                 <li key={x}>{x}</li>
               ))}
             </ul>
+            {job.after && <p className="job-after">{job.after}</p>}
           </li>
         ))}
       </ol>
@@ -507,6 +538,8 @@ const Games = ({ t }: { t: Content }) => (
         </div>
         <button type="button" className="key key-left needs-js" data-step="-1" aria-label={t.games.before} />
         <button type="button" className="key key-right needs-js" data-step="1" aria-label={t.games.after} />
+        <button type="button" className="key key-up needs-js" data-step="-1" tabIndex={-1} aria-hidden="true" />
+        <button type="button" className="key key-down needs-js" data-step="1" tabIndex={-1} aria-hidden="true" />
         <button type="button" className="key lamp lamp-film needs-js" data-lamp="film" aria-label={t.games.video} title={t.games.video}>
           <Icon d={icons.play} />
         </button>
@@ -520,6 +553,10 @@ const Games = ({ t }: { t: Content }) => (
           <Icon d={icons.talk} />
         </button>
       </div>
+      <a className="button watch-below" href={youtube(presentation)} data-watch>
+        <Icon d={icons.play} />
+        {t.games.watch}
+      </a>
       <ol className="cases" aria-label={t.games.choose}>
         {t.games.list.map((g, i) => (
           <li key={g.id}>
@@ -527,6 +564,9 @@ const Games = ({ t }: { t: Content }) => (
               <img src={`/media/${g.id}-thumb.webp`} width="320" height="180" alt="" loading="lazy" />
               <span className="case-name">{g.name}</span>
               <span className="case-pitch">{g.pitch}</span>
+              <span className="case-count">
+                {g.features.length} {t.games.features.toLowerCase()}
+              </span>
             </a>
           </li>
         ))}
@@ -587,7 +627,11 @@ const Skills = ({ t }: { t: Content }) => (
                     ))}
                   </ul>
                 </div>
-                {g.proof && <p className="wish">{g.proof}</p>}
+                {g.proof && (
+                  <p className="wish">
+                    <span>{t.skills.used}</span> {g.proof}
+                  </p>
+                )}
               </li>
             );
           })}
@@ -743,7 +787,7 @@ const Home = ({ t, lang }: { t: Content; lang: Lang }) => (
       </ol>
     </nav>
     {/* the boy says what to do; a sign shows where the next stone is */}
-    <p className="bubble on-trip" data-bubble data-hello={t.bay.hello} data-call={t.bay.call} data-call-touch={t.bay.callTouch} data-more={t.bay.more} data-more-touch={t.bay.moreTouch} aria-hidden="true">
+    <p className="bubble on-trip" data-bubble data-hello={t.bay.hello} data-call={t.bay.call} data-call-touch={t.bay.callTouch} data-end={t.bay.end} data-more={t.bay.more} data-more-touch={t.bay.moreTouch} aria-hidden="true">
       <Mouse />
       <span data-label />
     </p>
@@ -756,16 +800,22 @@ const Home = ({ t, lang }: { t: Content; lang: Lang }) => (
         {t.bay.open}
         <span className="sr" data-label />
       </button>
+      <button type="button" className="button small again" data-again hidden>
+        {t.bay.again}
+      </button>
       <p data-rest aria-hidden="true">
         <span className="for-mouse">{t.bay.rest}</span>
         <span className="for-touch">{t.bay.restTouch}</span>
       </p>
     </div>
     <dialog className="stone" data-stone aria-labelledby="about-title">
-      <button type="button" className="button shut-stone" data-shut>
-        <Icon d={icons.boat} />
-        {t.bay.close}
-      </button>
+      <div className="stone-bar">
+        <p data-title aria-hidden="true" />
+        <button type="button" className="button shut-stone" data-shut>
+          <Icon d={icons.boat} />
+          {t.bay.close}
+        </button>
+      </div>
       <div data-body />
       <p className="onward">
         <button type="button" className="button" data-next>
@@ -777,10 +827,8 @@ const Home = ({ t, lang }: { t: Content; lang: Lang }) => (
     {/* quick view: the way back to the boat is always there */}
     <button type="button" className="aboard on-read needs-js" data-view="row" data-aboard data-from={t.bay.from}>
       {mark}
-      <span>
-        <b>{t.bay.aboard}</b>
-        <small data-label />
-      </span>
+      <b>{t.bay.aboard}</b>
+      <small data-label />
     </button>
     <dialog className="cinema" data-cinema-room>
       <div data-film-place />

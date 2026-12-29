@@ -12,6 +12,7 @@ Live: https://tran-dang-tin-portfolio.vercel.app
 - **Text, both languages, site and CV:** `src/content.ts`
 - **Email, phone, links, videos:** `src/contact.ts`
 - **Pictures and gameplay loops:** `public/media/`. Keep the file name to replace one.
+- **The film on a job card:** `public/media/job-<name>-loop.mp4` (upright, 480 × 800, no sound, a few seconds), the same as `.av1.mp4`, and its first picture `job-<name>.webp`. Put your own recording there to replace the painted film. `<name>` is freelance, hifiveplus, tnt or startup; DoubleD Studio uses `element-hop`.
 - **Layout and page colors:** `src/styles.css`. The colors of the bay, moment by moment from dusk to sunrise, are the table `EVENING` in `src/bay/light.ts`.
 - **CV PDF:** after changing the text, run `npm run dev`, open `/cv/` and `/vi/cv/`, print to PDF (A4, no headers or footers, background graphics on) and replace the two files in `public/`.
 
@@ -29,9 +30,10 @@ Pushing to `main` publishes the site. Any other branch gets its own preview from
 
 ## The bay
 
-The home page is a boat trip: scrolling rows the boat, and at five whirlpools a carved stone comes up that opens one part of the portfolio. "Quick view" shows the same five parts as one ordinary page. It is also what opens without WebGL 2 or with reduced motion. No model or picture was downloaded; everything is drawn by code.
+The home page is a boat trip: scrolling rows the boat, and at five whirlpools a carved stone comes up that opens one part of the portfolio. "Quick view" shows the same five parts as one ordinary page, and every part of it leads back to its stop on the bay. It is also what opens without WebGL 2 or with reduced motion. No model or picture was downloaded; everything is drawn by code.
 
-- `src/journey.ts`: scroll to boat, stones to dialogs, menu, sound button.
+- `src/client.ts`: the hand of cards, the console, the lanterns, the postcard, the videos, sound and the change between the two views.
+- `src/journey.ts`: scroll to boat, stones to dialogs, what the boy says, the sign over the next whirlpool.
 - `src/music.ts`: the tune, the instruments, water, wind, crickets and birds, all worked out with Web Audio.
 - `src/bay/bay.ts`: puts the scene together, the camera, the pointer and the loop. It lowers the resolution when frames take too long.
 - `src/bay/light.ts`: the colors of every moment, and the paint functions that all shaders share.
@@ -39,9 +41,10 @@ The home page is a boat trip: scrolling rows the boat, and at five whirlpools a 
 - `src/bay/boat.ts`, `cel.ts`: the boy, his boat and the flat, outlined look of figures.
 - `src/bay/slab.ts`: the stones. The titles are carved from a canvas, so both languages work.
 - `src/bay/life.ts`: lanterns, fireflies, petals, egrets, a fish, lotus, junks and floating houses.
-- `src/bay/way.ts`: the route, the five stops and where the rocks stand.
+- `src/bay/way.ts`: the route, the five stops and where the rocks stand. `beam.ts`: the light over the next whirlpool.
+- `lab/`: pages for the workshop, only with `npm run dev`. `lab/film.html?film=tnt&n=60` shows one picture of a card film, `lab/props.html?prop=console` the painted console, lanterns and scrolls.
 
 ## Credits
 
-Element Hop: art by DoubleD Studio, which owns the game. Level Demon, MAM Mouse Maze, Web3 Quiz and Trust Maze: Trần Đăng Tín.
+Element Hop: art by DoubleD Studio, which owns the game. Level Demon, MAM Mouse Maze, Fusion Quiz Blockchain and Trust Maze: Trần Đăng Tín. Engine logos belong to their owners.
 3D with [three.js](https://threejs.org) (MIT). Fonts: Arima, Be Vietnam Pro and Big Shoulders, SIL Open Font License (in `public/fonts/`). Built with help from Claude Code.

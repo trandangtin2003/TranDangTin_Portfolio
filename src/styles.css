@@ -154,6 +154,13 @@ html:not(.js) .needs-js,
   padding-inline: 1.5em;
   font-size: 1.16rem;
 }
+.button.ivory {
+  background: #fff6e3;
+  box-shadow: inset 0 -5px 0 #dcc29a;
+}
+.button.ivory:hover {
+  background: #ffffff;
+}
 .button.small {
   min-height: 42px;
   padding: 0.4em 1em;
@@ -443,8 +450,8 @@ html:not(.is-painted) .hint :is(small, .turn-me) {
 }
 .turn-me svg {
   display: block;
-  width: 38px;
-  height: 61px;
+  width: 42px;
+  height: 67px;
   fill: rgb(255 246 227 / 0.14);
   stroke: var(--paper);
   stroke-width: 3.4;
@@ -457,18 +464,33 @@ html:not(.is-painted) .hint :is(small, .turn-me) {
   stroke-width: 6;
   animation: wheel 1.5s ease-in-out infinite;
 }
+.turn-me .keys {
+  stroke-width: 2.4;
+}
+.turn-me .down {
+  fill: none;
+  stroke: var(--lantern);
+  stroke-width: 5;
+  animation: down 1.5s ease-in-out infinite;
+}
 @keyframes wheel {
-  0% {
-    transform: translateY(-3px);
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  75%,
+  0%,
   100% {
-    transform: translateY(17px);
-    opacity: 0;
+    transform: translateY(-3px);
+  }
+  55% {
+    transform: translateY(5px);
+  }
+}
+@keyframes down {
+  0%,
+  100% {
+    transform: translateY(-4px);
+    opacity: 0.55;
+  }
+  55% {
+    transform: translateY(3px);
+    opacity: 1;
   }
 }
 .turn-me .finger,
@@ -611,6 +633,15 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   font-size: 1.12rem;
   pointer-events: auto;
 }
+.open-stone .again {
+  min-height: 44px;
+  background: #fff6e3;
+  box-shadow: inset 0 -4px 0 #dcc29a;
+  font-size: 1rem;
+}
+.open-stone .again[hidden] {
+  display: none;
+}
 .open-stone p {
   padding: 2px 13px 3px;
   border-radius: 11px 14px 12px 15px;
@@ -650,14 +681,13 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 17'%3E%3Cpath d='M1 0c3 7 7 12 15 15.500C13 11 14 5 17 0z' fill='%23fff6e3'/%3E%3Cpath d='M1 0c3 7 7 12 15 15.500C13 11 14 5 17 0' fill='none' stroke='%232a1830' stroke-width='2.500'/%3E%3C/svg%3E") 0 0 / 100% 100%;
 }
 .bubble .turn-me svg {
-  width: 27px;
-  height: 43px;
+  width: 29px;
+  height: 46px;
   stroke: #38221a;
   stroke-width: 4;
   fill: #ffe3ad;
 }
-.bubble .turn-me .wheel,
-.bubble .turn-me .trail {
+.bubble .turn-me :is(.wheel, .trail, .down) {
   stroke: #c4472b;
 }
 /* the sign over the next whirlpool */
@@ -695,23 +725,24 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
     transform: translateY(7px) rotate(45deg);
   }
 }
-/* quick view: the boat is always waiting */
+/* quick view: the boat is always waiting. On wide screens it is a badge beside the page, then a button in the bar with the menu, on phones a strip above it: it never lies on words */
 .aboard {
   position: fixed;
   z-index: 22;
-  right: clamp(14px, 2.4vw, 34px);
-  bottom: 22px;
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 9px 24px 10px 14px;
+  right: 5px;
+  bottom: 24px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 100px;
+  height: 100px;
+  padding: 0;
   border: 2px solid var(--line-dark);
-  border-radius: 24px 28px 25px 30px / 27px 24px 29px 25px;
+  border-radius: 50% 47% 52% 48%;
   background: var(--lantern);
   color: #2b1a10;
-  line-height: 1.2;
-  text-align: left;
-  box-shadow: inset 0 -6px 0 #f39a45, 0 10px 26px -6px rgb(6 8 34 / 0.75);
+  box-shadow: inset 0 -7px 0 #f39a45, 0 0 0 5px rgb(255 199 110 / 0.24), 0 10px 26px -6px rgb(6 8 34 / 0.75);
+  text-align: center;
   opacity: 0;
   visibility: hidden;
   transform: translateY(20px);
@@ -726,22 +757,46 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   background: #ffdc98;
 }
 .aboard .mark {
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
+  margin-top: -6px;
   color: #a8391a;
   animation: float 3s ease-in-out infinite;
 }
 @keyframes float {
   50% {
-    transform: translateY(-4px) rotate(-4deg);
+    transform: translateY(-3px) rotate(-4deg);
   }
 }
 .aboard b {
   display: block;
-  font: 700 1.2rem/1.15 var(--display);
+  width: 5em;
+  font: 700 1rem/1.02 var(--display);
 }
+/* where the boat waits */
 .aboard small {
-  font-size: 0.9rem;
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 11px);
+  padding: 5px 14px 6px;
+  border: 2px solid var(--lantern);
+  border-radius: 13px 16px 14px 17px;
+  background: rgb(24 22 70 / 0.94);
+  color: var(--paper);
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(8px, -50%);
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none;
+}
+.aboard small:empty {
+  display: none;
+}
+.aboard:is(:hover, :focus-visible) small {
+  opacity: 1;
+  transform: translate(0, -50%);
 }
 .veil {
   position: fixed;
@@ -793,11 +848,11 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   --accent: #ffd08a;
 }
 .leaf-contact {
-  --stone: #fce6c6;
-  --calm: rgb(252 230 198 / 0.2);
-  --rim: #8c6a72;
+  --stone: #cdb7ab;
+  --calm: rgb(214 192 178 / 0.42);
+  --rim: #7d5a66;
   --ink: #3a2550;
-  --soft: #5f4868;
+  --soft: #4a3454;
   --accent: #a8391a;
   --rule: rgb(58 37 80 / 0.22);
   color-scheme: light;
@@ -1182,13 +1237,15 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   margin-top: 10px;
 }
 .hand-side {
+  --cw: 236px;
   position: sticky;
   top: 74px;
 }
 .hand {
-  --cw: 240px;
+  --fan: 10.5deg;
+  --top: 34px;
   position: relative;
-  height: calc(var(--cw) * 1.98 + 54px);
+  height: calc(var(--cw) * 2.5 + var(--top));
   touch-action: pan-y;
   cursor: grab;
   user-select: none;
@@ -1200,7 +1257,7 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
 .card {
   position: absolute;
   z-index: var(--z, 1);
-  top: 34px;
+  top: var(--top);
   left: 50%;
   width: var(--cw);
   aspect-ratio: 3 / 5;
@@ -1210,7 +1267,7 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   background: none;
   cursor: inherit;
   transform-origin: 50% 165%;
-  transform: rotate(calc(var(--o) * 10.5deg)) translateY(var(--lift, 0px)) scale(0.86);
+  transform: rotate(calc(var(--o) * var(--fan))) translateY(var(--lift, 0px)) scale(0.86);
   transition: transform 0.55s cubic-bezier(0.2, 0.85, 0.25, 1.05), opacity 0.3s;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1219,10 +1276,23 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
 }
 .card.is-on {
   z-index: 9;
-  transform: rotate(calc(var(--o) * 10.5deg)) translateY(-10px) scale(1.03);
+  transform: rotate(calc(var(--o) * var(--fan))) translateY(-10px) scale(1.03);
 }
 .hand.is-held .card {
   transition: none;
+}
+/* the hand that holds them: the palm behind the cards, the thumb before them */
+.holds {
+  position: absolute;
+  top: calc(var(--top) + var(--cw) * 0.935);
+  left: calc(50% - var(--cw) * 0.335);
+  width: calc(var(--cw) * 1.27);
+  max-width: none;
+  mask: linear-gradient(#000 90%, transparent 99.5%);
+  pointer-events: none;
+}
+.holds.is-front {
+  z-index: 10;
 }
 /* before they are dealt, all five lie in one pile */
 .js .hand:not(.is-dealt) .card {
@@ -1297,6 +1367,56 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   left: auto;
   transform: rotate(180deg);
 }
+/* the cards behind show whose they are on their edges */
+.card-edge {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: grid;
+  place-items: center end;
+  width: 33px;
+  padding-bottom: 46px; /* the sign stands there: the text is turned round */
+  border-radius: 9px 0 0 9px;
+  background: var(--suit);
+  color: #fff6e3;
+  font: 700 1.08rem/1 var(--display);
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  transition: opacity 0.35s;
+}
+.card-edge.is-right {
+  right: 12px;
+  left: auto;
+  place-items: center start;
+  padding: 18px 0 0;
+  transform: none;
+}
+.card.is-on .card-edge {
+  opacity: 0;
+}
+.card-play {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px 5px 8px;
+  border: 2px solid var(--line-dark);
+  border-radius: 13px 15px 12px 16px;
+  background: var(--lantern);
+  color: #2b1a10;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.card:not(.is-on) .card-play {
+  opacity: 0;
+}
 .card-plate {
   position: absolute;
   right: 9px;
@@ -1317,15 +1437,30 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   font-size: 0.8rem;
   line-height: 1.35;
 }
+/* the buttons stand on both sides of the sleeve, the number is written on the cuff */
 .turn {
-  display: flex;
+  position: absolute;
+  z-index: 11;
+  bottom: 14px;
+  left: calc(50% + var(--cw) * 0.36);
+  display: grid;
+  grid-template-columns: auto calc(var(--cw) * 0.86) auto;
   align-items: center;
-  justify-content: center;
-  gap: 20px;
+  justify-items: center;
+  transform: translateX(-50%);
+}
+.turn .count {
+  color: #4a3470;
+  font-weight: 600;
+  line-height: 1;
+  transform: translateY(-15px) rotate(-10deg);
 }
 .turn b {
-  color: var(--accent);
-  font: 700 1.4rem/1 var(--display);
+  color: #9c3216;
+  font: 700 1.6rem/1 var(--display);
+}
+.to-job {
+  display: none;
 }
 .round {
   display: grid;
@@ -1427,6 +1562,15 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
 }
 .job-game .button {
   margin-top: 10px;
+}
+.job-sites .button + .button {
+  margin-left: 8px;
+}
+.job-after {
+  margin-top: 1em;
+  padding-top: 0.8em;
+  border-top: 1.5px dashed var(--rule);
+  color: var(--soft);
 }
 .scroll .job > .chips {
   margin-top: 0.9em;
@@ -1535,6 +1679,18 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
 .key-right {
   left: 19.9%;
 }
+.key-up,
+.key-down {
+  top: 34.6%;
+  left: 16.4%;
+  border-radius: 9px;
+}
+.key-down {
+  top: 51%;
+}
+.watch-below {
+  display: none;
+}
 .key:hover {
   background: rgb(255 246 214 / 0.3);
 }
@@ -1618,7 +1774,7 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   transform: translateY(-9px);
 }
 .case img {
-  grid-row: 1 / 3;
+  grid-row: 1 / 4;
   align-self: center;
   width: 100%;
   border: 2px solid #0a1030;
@@ -1631,6 +1787,16 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
 .case-pitch {
   font-size: 0.82rem;
   line-height: 1.35;
+}
+.case-count {
+  margin-top: 3px;
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.case.is-on .case-count {
+  color: #6b2408;
 }
 .facts {
   margin-top: 24px;
@@ -1784,10 +1950,13 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0 20px;
   align-items: start;
-  margin-top: 30px;
-  padding-top: 40px;
+  margin: 30px -16px 0;
+  padding: 40px 16px 0;
   overflow-x: clip;
-  overflow-clip-margin: 18px;
+}
+.street::before {
+  right: 0;
+  left: 0;
 }
 .cord {
   position: relative;
@@ -1902,6 +2071,9 @@ html[data-view='row'] .river li a:is(.is-seen, [aria-current], :hover)::before {
   text-align: center;
   transform: rotate(-1.6deg);
   order: 3;
+}
+.wish span {
+  color: #8e2f18;
 }
 .lantern:has(.wish) {
   display: flex;
@@ -2170,11 +2342,26 @@ html[data-view='row']::-webkit-scrollbar {
 .stone .leaf {
   transform-origin: 50% 0;
 }
-.shut-stone {
+.stone-bar {
   position: fixed;
-  z-index: 3;
-  top: 14px;
-  right: clamp(14px, 2.4vw, 34px);
+  z-index: 12;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  height: 78px;
+  padding: 8px clamp(14px, 2.4vw, 34px) 20px;
+  background: linear-gradient(rgb(22 21 66 / 0.98) 62%, rgb(22 21 66 / 0));
+  pointer-events: none;
+}
+.stone-bar p {
+  color: var(--lantern);
+  font: 700 1.4rem/1.2 var(--display);
+}
+.stone-bar .button {
+  margin-left: auto;
+  pointer-events: auto;
 }
 /* the head of a part is closer to the edge when its stone is open */
 .stone .board {
@@ -2205,16 +2392,19 @@ html:not([data-view='row']) body {
 html:not([data-view='row']) .leaves {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding-bottom: 130px;
+  padding-bottom: 150px;
+  overflow-x: clip;
 }
 html:not([data-view='row']) .leaf {
+  --tall: clamp(270px, 36vw, 640px);
+  --lap: clamp(44px, 5.6vw, 96px);
   width: 100%;
-  scroll-margin-top: -40px;
+  scroll-margin-top: calc(118px + var(--lap) - 40px - var(--tall));
 }
 /* each part begins with its place on the bay */
 .view {
   position: relative;
-  height: clamp(270px, 36vw, 640px);
+  height: var(--tall);
   margin-top: 40px;
 }
 .view img {
@@ -2233,7 +2423,7 @@ html:not([data-view='row']) .leaf {
 }
 html:not([data-view='row']) .board {
   width: min(1220px, calc(100% - 2 * clamp(10px, 2.4vw, 34px)));
-  margin: clamp(-96px, -5.6vw, -44px) auto 0;
+  margin: calc(-1 * var(--lap)) auto 0;
 }
 html:not([data-view='row']) .start {
   overflow: hidden;
@@ -2251,14 +2441,82 @@ html:not([data-view='row']) .bar {
 html:not([data-view='row']) .river {
   inset: auto 0 0;
   padding: 4px 8px 6px;
-  background: rgb(27 26 72 / 0.94);
+  background: #1b1a48;
 }
 html:not([data-view='row']) .river svg:not(.mark) {
   display: none;
 }
 @media (max-width: 1439px) {
+  html:not([data-view='row']) .river {
+    height: 60px;
+  }
   .aboard {
-    bottom: 72px;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 9px;
+    width: auto;
+    border: 0;
+    box-shadow: inset 0 -4px 0 #f39a45;
+  }
+  .aboard .mark {
+    width: 27px;
+    height: 27px;
+    margin: 0;
+  }
+  .aboard b {
+    width: auto;
+    font-size: 1.1rem;
+  }
+}
+@media (min-width: 980px) and (max-width: 1439px) {
+  html.js:not([data-view='row'], .no-trip) .river {
+    padding-right: 258px;
+  }
+  .aboard {
+    right: 12px;
+    bottom: 8px;
+    width: 236px;
+    height: 44px;
+    border-radius: 17px 21px 18px 23px / 20px 17px 22px 18px;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  .aboard small {
+    top: auto;
+    right: 0;
+    bottom: calc(100% + 16px);
+    transform: translateY(8px);
+  }
+  .aboard:is(:hover, :focus-visible) small {
+    transform: none;
+  }
+}
+@media (max-width: 979px) {
+  .aboard {
+    right: 0;
+    bottom: 60px;
+    left: 0;
+    height: 43px;
+    border-radius: 0;
+    background: linear-gradient(#ffd48b, #ffbd62);
+    box-shadow: inset 0 2px 0 #ffe7b8, 0 -6px 18px rgb(12 12 44 / 0.5);
+  }
+  .aboard small {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #57300f;
+    font-size: 0.88rem;
+    opacity: 1;
+    transform: none !important;
+  }
+  .aboard small::before {
+    content: '(';
+  }
+  .aboard small::after {
+    content: ')';
   }
 }
 @media (min-width: 1440px) {
@@ -2304,6 +2562,9 @@ html:not([data-view='row']) .river svg:not(.mark) {
 /* ---------- narrow and upright screens ---------- */
 
 @media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  html:not([data-view='row']) .poster img {
+    object-position: 50% 80%;
+  }
   .start-text {
     top: 76px;
     right: 0;
@@ -2405,15 +2666,29 @@ html:not([data-view='row']) .river svg:not(.mark) {
   .jobs {
     margin-top: 34px;
   }
-  .js .job:not(.is-on) {
-    display: none;
-  }
-  .js .job {
+  .job {
     min-height: 0;
-    padding-bottom: 6px;
   }
-  .js .job::before {
-    display: none;
+  .turn {
+    position: static;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 10px;
+    transform: none;
+  }
+  .turn .count {
+    position: absolute;
+    top: calc(34px + var(--cw) * 2.215);
+    left: calc(50% + var(--cw) * 0.36);
+    transform: translateX(-50%) rotate(-10deg);
+  }
+  .to-job {
+    display: inline-flex;
+    order: 1;
+  }
+  .turn [data-turn='1'] {
+    order: 2;
   }
   .fact-tools h4 {
     margin-top: 1.1em;
@@ -2443,8 +2718,8 @@ html:not([data-view='row']) .river svg:not(.mark) {
   }
 }
 @media (min-width: 620px) and (max-width: 979px) {
-  .hand {
-    --cw: 270px;
+  .hand-side {
+    --cw: 262px;
   }
 }
 @media (min-width: 980px) and (max-width: 1130px) {
@@ -2454,7 +2729,7 @@ html:not([data-view='row']) .river svg:not(.mark) {
   .tag-mail {
     grid-column: span 5 !important;
   }
-  .hand {
+  .hand-side {
     --cw: 206px;
   }
   .silk {
@@ -2463,13 +2738,27 @@ html:not([data-view='row']) .river svg:not(.mark) {
 }
 /* a low window: the whole hand should fit */
 @media (min-width: 980px) and (max-height: 820px) {
-  .hand {
-    --cw: 218px;
+  .hand-side {
+    --cw: 222px;
+  }
+  .stone .board {
+    padding-top: 38px;
+  }
+  .stone .head h2 {
+    font-size: 3.1rem;
   }
 }
-@media (min-width: 980px) and (max-height: 700px) {
+@media (min-width: 980px) and (max-height: 750px) {
+  .hand-side {
+    --cw: 206px;
+  }
   .hand {
-    --cw: 196px;
+    --top: 24px;
+  }
+}
+@media (min-width: 980px) and (max-height: 680px) {
+  .hand-side {
+    --cw: 184px;
   }
 }
 @media (min-width: 861px) and (max-width: 1130px) {
@@ -2500,6 +2789,17 @@ html:not([data-view='row']) .river svg:not(.mark) {
   }
   .address {
     padding: 0;
+  }
+  .stamp {
+    position: relative;
+    top: auto;
+    margin: 0 6px 20px auto;
+  }
+  .postmark {
+    left: -104px;
+  }
+  .address dl > div:nth-child(-n + 2) {
+    margin-right: 0;
   }
 }
 @media (max-width: 760px) {
@@ -2542,8 +2842,11 @@ html:not([data-view='row']) .river svg:not(.mark) {
     margin-inline: 3px;
     padding-inline: 16px;
   }
-  .hand {
+  .hand-side {
     --cw: min(214px, 56vw);
+  }
+  .hand {
+    --fan: 6deg;
   }
   .card-plate b {
     font-size: 1.04rem;
@@ -2553,6 +2856,13 @@ html:not([data-view='row']) .river svg:not(.mark) {
   }
   .job {
     padding-left: 0;
+  }
+  .job + .job {
+    padding-top: 26px;
+    border-top: 1.5px dashed var(--rule);
+  }
+  .job:not(:last-child)::before {
+    display: none;
   }
   .job-sign {
     position: static;
@@ -2580,6 +2890,14 @@ html:not([data-view='row']) .river svg:not(.mark) {
   .key-right {
     left: 35.9%;
   }
+  .key-up,
+  .key-down {
+    top: 58%;
+    left: 27%;
+  }
+  .key-down {
+    top: 73.2%;
+  }
   .lamp-film {
     top: 65.5%;
     left: 82.7%;
@@ -2597,12 +2915,12 @@ html:not([data-view='row']) .river svg:not(.mark) {
     left: 63.4%;
   }
   .watch {
-    right: 8px;
-    bottom: 8px;
-    left: 8px;
-    min-height: 44px;
-    padding-inline: 0.6em;
-    font-size: 0.95rem;
+    display: none;
+  }
+  .watch-below {
+    display: flex;
+    width: fit-content;
+    margin: 14px auto 0;
   }
   .case-pitch {
     font-size: 0.86rem;
@@ -2667,33 +2985,10 @@ html:not([data-view='row']) .river svg:not(.mark) {
     transform: none;
   }
   .stamp {
-    top: -178px;
-    width: 104px;
-  }
-  .postmark {
-    top: 54px;
-    left: -70px;
-    width: 146px;
-  }
-  .address dl > div:nth-child(-n + 2) {
-    margin-right: 0;
+    width: 118px;
   }
   .address .mail {
     font-size: clamp(0.95rem, 4.6vw, 1.3rem);
-  }
-  .aboard {
-    right: 12px;
-    padding: 7px 18px 8px 10px;
-  }
-  .aboard .mark {
-    width: 36px;
-    height: 36px;
-  }
-  .aboard b {
-    font-size: 1.06rem;
-  }
-  .aboard small {
-    font-size: 0.82rem;
   }
   .here {
     top: 26%;

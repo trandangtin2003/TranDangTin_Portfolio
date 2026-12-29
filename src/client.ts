@@ -13,6 +13,10 @@ const run = (v: HTMLVideoElement, on: boolean) => {
   if (on && !reduced.matches) v.play().catch(() => undefined);
   else v.pause();
 };
+/** The first pictures of the silent films are fetched when their part comes near, not at the start. */
+const near = (part: ParentNode) => $$<HTMLVideoElement>('video[data-poster]', part).forEach((v) => ((v.poster = v.dataset.poster!), v.removeAttribute('data-poster')));
+for (const v of $$('video[data-poster]')) watch(v, (seen) => seen && v.isConnected && near(v.parentElement!), { rootMargin: '1200px' });
+addEventListener('leafnear', (e) => near(document.getElementById((e as CustomEvent<string>).detail)!));
 const plain = (e: MouseEvent) => !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0;
 const store = (where: 'localStorage' | 'sessionStorage', key: string, value?: string) => {
   try {
@@ -131,12 +135,14 @@ for (const a of $$<HTMLAnchorElement>('[data-cinema]')) {
     count.textContent = String(i + 1);
     lay(i);
     if (seen) run(loops[i], true);
-    /* on wide screens all five jobs stand beside the hand, and the page rolls to the chosen one */
-    if (go && wide.matches) {
-      busy = performance.now() + 1100;
-      jobs[i].scrollIntoView({ block: 'start', behavior: smooth() });
-    }
+    /* on wide screens the jobs stand beside the hand, and the page rolls to the chosen one */
+    if (go && wide.matches) toJob();
   };
+  const toJob = () => {
+    busy = performance.now() + 1100;
+    jobs[on].scrollIntoView({ block: 'start', behavior: smooth() });
+  };
+  $('[data-to-job]', deal)!.addEventListener('click', toJob);
   cards.forEach((c, i) => c.style.setProperty('--deal', String(i)));
   lay(0);
   watch(
@@ -171,7 +177,7 @@ for (const a of $$<HTMLAnchorElement>('[data-cinema]')) {
   /* pull the hand to the left or right */
   let grab: { x: number; from: number; id: number; moved: boolean } | null = null;
   let pulled = false;
-  const steps = (dx: number) => dx / (hand.clientWidth * 0.23);
+  const steps = (dx: number) => dx / (hand.clientWidth * (wide.matches ? 0.23 : 0.42)); /* a thumb swings farther than a mouse */
   hand.addEventListener('pointerdown', (e) => {
     pulled = false;
     if (e.button === 0) grab = { x: e.clientX, from: on, id: e.pointerId, moved: false };
@@ -204,6 +210,7 @@ for (const a of $$<HTMLAnchorElement>('[data-cinema]')) {
       if (pulled && e.detail) return;
       const video = $<HTMLElement>('[data-cinema]', jobs[i]);
       if (i === on && video) openCinema(video.dataset.cinema!, video.textContent!.trim());
+      else if (i === on) toJob();
       else select(i);
     }),
   );
@@ -445,6 +452,7 @@ const read = async (part = '') => {
   mark();
 };
 const give = () => {
+  aim = 'read';
   /* no 3D after all: the quick view shows everything */
   read(location.hash.slice(1));
   root.classList.add('no-trip');
@@ -464,19 +472,22 @@ const row = async (at = '', open = false, place = 0) => {
   eager = false;
 };
 const where = () => (root.dataset.view === 'row' ? (root.classList.contains('is-painted') ? (ready?.here() ?? '') : '') : reading);
+let aim = root.dataset.view as View;
+let turning: Promise<unknown> = Promise.resolve();
 const change = (view: View, at = where(), push = true) => {
-  if (view === root.dataset.view) return;
+  if (view === aim) return;
+  aim = view;
   store('localStorage', 'view', view);
   /* the browser's back button leads back to the other view */
   if (push) history.pushState({ view }, '', location.pathname + location.search);
-  mist(() => (view === 'row' ? row(at) : read(at)));
+  turning = turning.then(() => aim === view && view !== root.dataset.view && mist(() => (view === 'row' ? row(at) : read(at))));
 };
 for (const b of $$<HTMLButtonElement>('button[data-view]')) b.addEventListener('click', () => change(b.dataset.view as View, b.dataset.at));
 const begun: View = root.dataset.view === 'row' ? 'row' : 'read';
 history.replaceState({ ...history.state, view: begun }, '');
 addEventListener('popstate', (e) => {
   const view: View = e.state?.view ?? (e.state?.stone !== undefined ? 'row' : begun);
-  if (view === root.dataset.view || root.classList.contains('no-trip')) return;
+  if (view === aim || root.classList.contains('no-trip')) return;
   e.stopImmediatePropagation();
   change(view, where(), false);
 });
@@ -512,11 +523,12 @@ for (const a of $$<HTMLAnchorElement>('[data-lang]')) {
 }
 const place = Number(store('sessionStorage', 'place') ?? 0);
 store('sessionStorage', 'place', '0');
+aim = begun;
 dress(begun);
 if (begun === 'row') {
   const slow = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
   const begin = () => row(location.hash.slice(1), true, place);
-  if (slow) read(location.hash.slice(1));
+  if (slow) (aim = 'read'), read(location.hash.slice(1));
   else if (document.readyState === 'complete') begin();
   else addEventListener('load', begin, { once: true });
 } else if (place) scrollTo(0, place * (root.scrollHeight - innerHeight));

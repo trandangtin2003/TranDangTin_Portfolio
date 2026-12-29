@@ -1,4 +1,5 @@
 import { ClampToEdgeWrapping, Color, Group, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, NoColorSpace, PerspectiveCamera, Raycaster, RepeatWrapping, Scene, Texture, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { createBeam } from './beam';
 import { createBoat } from './boat';
 import { createLife } from './life';
 import { air, setEvening } from './light';
@@ -86,6 +87,8 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
   const life = createLife(whirls, water.ring, o.still);
   world.add(life.world);
   scene.add(life.above);
+  const beam = createBeam();
+  world.add(beam.mesh);
   const slabs = STOPS.map((_, i) => createSlab(i + 1));
   slabs.forEach((s, i) => {
     s.write(o.carvings[i]);
@@ -274,6 +277,9 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     let first = 0;
     whirls.forEach((w, i) => { if (w.z > whirls[first].z) first = i; });
     water.whirl.copy(whirls[first]);
+    beam.mesh.position.set(whirls[first].x, 0, whirls[first].y);
+    beam.on.value += ((whirls[first].w > 0.02 || boat.s > STOPS[first].s + 2 ? 0 : whirls[first].z) - beam.on.value) * Math.min(1, dt * 2.5);
+    beam.mesh.visible = beam.on.value > 0.01;
     craft.state.glance += ((stop >= 0 ? slabs[stop].state.up : 0) - craft.state.glance) * Math.min(1, dt * 2.5);
     if (stop !== state.stop) {
       state.stop = stop;
@@ -449,7 +455,7 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     },
     /** the boy's head on the screen, and the place of the next stone */
     seat() { craft.head.getWorldPosition(head); aim.copy(head).setY(head.y + 0.7).project(camera); return { x: ((aim.x + 1) / 2) * size.w, y: ((1 - aim.y) / 2) * size.h }; },
-    spot(i: number) { aim.set(whirls[i].x, 1.5, whirls[i].y).project(camera); return { x: ((aim.x + 1) / 2) * size.w, y: ((1 - aim.y) / 2) * size.h }; },
+    spot(i: number) { aim.set(whirls[i].x, 2.7, whirls[i].y).project(camera); return { x: ((aim.x + 1) / 2) * size.w, y: ((1 - aim.y) / 2) * size.h }; },
     /** let some time pass before the first picture, so that a stone already stands */
     settle(seconds: number) { ripen(seconds); place(true, 0); },
     parts: { world, water, rockery, slabs, renderer },

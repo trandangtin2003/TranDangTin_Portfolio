@@ -20,6 +20,9 @@ export async function createJourney(o: JourneyOptions) {
   const bubble = $('[data-bubble]');
   const beacon = $('[data-beacon]');
   const hint = $('[data-hint]');
+  const words = $('.start-text');
+  const again = $<HTMLButtonElement>('[data-again]', door);
+  const rest = $('[data-rest]', door);
   const links = $$<HTMLAnchorElement>('[data-stop]');
   const ids = links.map((a) => a.dataset.stop!);
 
@@ -76,6 +79,7 @@ export async function createJourney(o: JourneyOptions) {
   const carvings = links.map((a) => ({ icon: icons[a.dataset.stop!], title: a.textContent!, line: a.dataset.carved!, font: 'Arima' }));
   let stop = -1;
   let lost = 0;
+  let ended = false; /* the last stone was read: the boy says goodbye */
   const bay: Bay = await createBay(host, {
     carvings,
     onStop(i) {
@@ -84,8 +88,10 @@ export async function createJourney(o: JourneyOptions) {
       if (i < 0) door.classList.remove('is-up');
       else {
         links[i].classList.add('is-seen');
+        dispatchEvent(new CustomEvent('leafnear', { detail: ids[i] }));
         $('[data-label]', button).textContent = `: ${carvings[i].title}`;
-        $('[data-rest]', door).hidden = i === ids.length - 1;
+        rest.hidden = i === ids.length - 1;
+        again.hidden = i < ids.length - 1 || !ended;
       }
     },
     onRise: () => o.music()?.rise(),
@@ -114,6 +120,8 @@ export async function createJourney(o: JourneyOptions) {
     if (wait >= 0) goal = STOPS[wait].s;
     bay.state.goal = goal;
     root.classList.toggle('is-off', scrollY > innerHeight * 0.5);
+    /* the words of the start are gone before they reach the bar */
+    words.style.opacity = scrollY > 8 ? Math.max(0, 1 - scrollY / Math.max(60, words.offsetTop - words.offsetHeight / 2 - 56)).toFixed(3) : '';
   };
   bay.state.goal = clamp(goalAt(scrollY), 0, REACH);
   bay.put(bay.state.goal);
@@ -129,18 +137,20 @@ export async function createJourney(o: JourneyOptions) {
     idle = Math.abs(bay.boat.speed) > 0.5 ? 0 : idle + dt;
     const start = bay.boat.s < 1.5;
     const done = bay.boat.s > STOPS[STOPS.length - 1].s - 2;
-    const says = stop >= 0 || done ? '' : start ? (idle > 5.5 || innerWidth < innerHeight ? 'call' : idle > 0.7 ? 'hello' : '') : idle > 1.9 ? 'more' : '';
+    const says = done && ended && idle > 0.5 ? 'end' : stop >= 0 || done ? '' : start ? (idle > 5.5 || innerWidth < innerHeight ? 'call' : idle > 0.7 ? 'hello' : '') : idle > 1.5 ? 'more' : '';
     if (says !== asked) {
       asked = says;
       if (says) $('[data-label]', bubble).textContent = (touch.matches && bubble.dataset[`${says}Touch`]) || bubble.dataset[says]!;
-      if (says) bubble.classList.toggle('is-plain', says === 'hello');
+      if (says) bubble.classList.toggle('is-plain', says === 'hello' || says === 'end');
       bubble.classList.toggle('is-up', !!says);
     }
     if (says) {
       const h = bay.seat();
       const [w, t] = [bubble.offsetWidth, bubble.offsetHeight];
       const x = clamp(h.x - w * (innerWidth > innerHeight ? 0.8 : 0.4), 10, innerWidth - w - 10);
-      bubble.style.transform = `translate(${x.toFixed(1)}px, ${Math.max(64, h.y - t - 16).toFixed(1)}px)`;
+      /* at the end of the way, on a phone, he says it over the stone */
+      const y = says === 'end' && innerHeight > innerWidth ? bay.where(stop).top - t - 18 : h.y - t - 16;
+      bubble.style.transform = `translate(${x.toFixed(1)}px, ${Math.max(64, y).toFixed(1)}px)`;
       bubble.style.setProperty('--tail', `${clamp(h.x - x, 26, w - 26).toFixed(1)}px`);
     }
     /* the sign over the next whirlpool: which part comes, and how far it still is */
@@ -199,6 +209,8 @@ export async function createJourney(o: JourneyOptions) {
       const x = clamp((w.left + w.right) / 2 - bw / 2, 12, innerWidth - bw - 12);
       const y = innerHeight < 500 ? clamp(w.bottom - 16, 60, innerHeight - bh - 8) : clamp(w.bottom - (innerWidth > innerHeight ? 17 : 52), 80, innerHeight - bh - 88);
       door.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      /* on a phone the second line stands over the stone, not on the boy's hat */
+      rest.style.transform = innerHeight > innerWidth ? `translateY(${(Math.max(66, w.top - rest.offsetHeight - 12) - y - rest.offsetTop).toFixed(1)}px)` : '';
     }
     if (door.hidden === on) door.hidden = !on;
     if (on && !door.classList.contains('is-up')) requestAnimationFrame(() => door.classList.add('is-up'));
@@ -229,6 +241,7 @@ export async function createJourney(o: JourneyOptions) {
     body.append(leaf);
     nextButton.parentElement!.hidden = i === ids.length - 1;
     if (i < ids.length - 1) $('[data-label]', nextButton).textContent = carvings[i + 1].title;
+    $('[data-title]', dialog).textContent = carvings[i].title;
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
     leaf.focus({ preventScroll: true });
@@ -251,6 +264,10 @@ export async function createJourney(o: JourneyOptions) {
     const i = shown;
     shown = -1;
     idle = 0;
+    if (i === ids.length - 1) {
+      ended = true;
+      again.hidden = false;
+    }
     dispatchEvent(new Event('leafclose'));
     o.music()?.aside(false);
     if (running) bay.start();
@@ -278,6 +295,7 @@ export async function createJourney(o: JourneyOptions) {
     if (i < 0) { entry = false; close(false); } else if (shown !== i) { go(i, true); open(i, false); }
   });
   button.addEventListener('click', () => { o.music()?.touch('slab'); open(stop); });
+  again.addEventListener('click', () => { ended = false; go(-1); });
   button.addEventListener('focus', () => bay.focus(stop));
   button.addEventListener('blur', () => bay.focus(-1));
   button.addEventListener('pointerenter', () => bay.focus(stop));
