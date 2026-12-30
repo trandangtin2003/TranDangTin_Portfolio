@@ -25,6 +25,9 @@
   --ink: #16070f;
   --paint: #c22f12;
   --display: 'Big Shoulders CV', 'Arial Narrow', Impact, sans-serif;
+  /* white paper stays white in browsers that darken websites */
+  color-scheme: light;
+  color-scheme: only light;
 }
 *,
 *::before,

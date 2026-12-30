@@ -11,7 +11,7 @@ import { createSea, createSpray } from './water';
 /**
  * The computer in the water. It falls onto the old portrait, its keyboard comes up, and the editor opens his picture.
  * What happens after Enter is told in play.ts. All lengths are metres; the page only knows where the middle of the scene lies and how
- * many pixels a metre has, so the picture stays in place when the canvas grows from the part to the whole window.
+ * many pixels a metre has.
  */
 export type View = { eye: V3; aim: V3; /** pixels per metre at a distance of one metre */ lens: number; /** where the aim lies in the window */ x: number; y: number; roll: number };
 export type Box = { left: number; top: number; width: number; height: number };
@@ -24,10 +24,13 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const BLEED = 0.12;
 /** the place from which the scene is seen while nothing happens: a little from the left and from above */
 export const REST = { turn: -23, rise: 18, far: 5.2, aim: [0.0, 0.45, 0.36] as V3, wide: 1.54, tall: 478 / 460, x: 0.457, y: 0.471 };
-export const FALL = 4.6; /* seconds until his picture is open */
+export const FALL = 2.7; /* seconds until his picture is open */
+/** seconds until it hits the water */
+export const HIT = 0.52;
 
-export const createStage = async (o: { base?: string; photo: HTMLImageElement; words: Words; small: boolean }) => {
+export const createStage = async (o: { base?: string; photo: HTMLImageElement; words: Words; small: boolean; /** is waited for between the heavy steps */ rest?: () => Promise<void> }) => {
   const base = o.base ?? '/bay/';
+  const calm = o.rest ?? (() => Promise.resolve());
   const [strokes, body, legs] = await Promise.all([
     (async () => { const i = new Image(); i.src = `${base}strokes.webp`; await i.decode(); const t = new Texture(i); t.colorSpace = NoColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.needsUpdate = true; return t; })(),
     fetch(`${base}rower.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))),
@@ -44,15 +47,20 @@ export const createStage = async (o: { base?: string; photo: HTMLImageElement; w
 
   let seed = 77;
   const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  await calm();
   const monitor = createMonitor();
+  await calm();
   const board = createKeyboard();
+  await calm();
   const editor = createEditor(o.photo, o.words, o.small);
   const screen = createScreen(editor);
   const mirror = new WebGLRenderTarget(4, 4, { samples: 4 });
   mirror.texture.colorSpace = NoColorSpace;
   const sea = createSea(mirror.texture);
   const spray = createSpray(chance, (x, z) => sea.ring(x, z, 0.22));
+  await calm();
   const he = createFigure({ ...readForms(body), ...readForms(legs) });
+  await calm();
   /* the monitor first, its picture over whatever stands behind the glass, then he, then the glass */
   monitor.group.traverse((x) => (x.renderOrder = -3));
   monitor.group.add(screen.mesh, screen.front);
@@ -139,36 +147,36 @@ export const createStage = async (o: { base?: string; photo: HTMLImageElement; w
   /** the arrival, `t` seconds after it begins */
   const arrive = (t: number, dt: number, hit?: (x: number, y: number) => void) => {
     if (t < 0) { monitor.group.visible = board.group.visible = false; sea.foam[0] = sea.foam[1] = u.uPower.value = desk.boot = desk.open = 0; board.glow(0); sea.glow.set(0, 0, 0, 0); return; }
-    const drop = 0.62;
+    const drop = HIT;
     const f = t / drop;
     monitor.group.visible = true;
-    if (f < 1) put(3.9 * (1 - f * f), -0.10 * (1 - f), 0.16 * (1 - f));
+    if (f < 1) put(2.5 * (1 - f * f), -0.10 * (1 - f), 0.16 * (1 - f));
     else {
       const s = t - drop;
       const q = Math.exp(-s * 2.3);
       put(-0.21 * q * Math.cos(s * 6.4) * Math.min(1, s * 14) + bob(t), 0.055 * q * Math.sin(s * 5.6), -0.075 * q * Math.sin(s * 4.7));
       once('hit', () => { sea.ring(0, 0.05, 1); sea.ring(0, 0.25, 0.7); spray.splash(0, 0.12, 2.5, 74, 0.5); const p = where([0, 0, 0.2]); hit?.(p.x, p.y); });
-      if (s > 0.3) once('hit2', () => { sea.ring(0, 0.1, 0.6); spray.splash(0, 0.2, 1.1, 16, 0.55); });
+      if (s > 0.26) once('hit2', () => { sea.ring(0, 0.1, 0.6); spray.splash(0, 0.2, 1.1, 16, 0.55); });
     }
     sea.foam[0] = S((t - drop) / 0.25);
-    const k = (t - 1.25) / 0.85;
+    const k = (t - 0.74) / 0.62;
     board.group.visible = k > 0;
     if (k > 0) {
       const rise = k < 1 ? 1 - (1 - k) ** 3 : 1;
-      const s = Math.max(0, t - 1.25);
+      const s = Math.max(0, t - 0.74);
       lay(mix(-0.55, 0, rise) + 0.05 * Math.sin(s * 5.2) * Math.exp(-s * 1.7) + bob(t + 1.3) * 0.8, 0.34 * (1 - rise) + 0.05 * Math.sin(s * 4.4) * Math.exp(-s * 1.6), 0.03 * Math.sin(s * 3.9) * Math.exp(-s * 1.3));
       once('up', () => { sea.ring(0, BOARD.z, 0.5); });
       if (k > 0.42) once('through', () => { sea.ring(0.05, BOARD.z, 0.9); spray.splash(0.02, BOARD.z, 1.35, 34, 0.42); });
       wet -= dt;
-      if (s < 1.7 && k > 0.5 && wet < 0) { wet = 0.045; spray.drip(-0.5 + chance() * 1.05, 0.035, BOARD.z + 0.19 + chance() * 0.02); }
+      if (s < 1.4 && k > 0.5 && wet < 0) { wet = 0.045; spray.drip(-0.5 + chance() * 1.05, 0.035, BOARD.z + 0.19 + chance() * 0.02); }
     }
     sea.foam[1] = S((k - 0.4) / 0.4);
-    { const v = S((t - 2.25) / 0.35) * shine(t); board.glow(v); sea.glow.set(0.015 + ENTER.x, BOARD.z + 0.16, v * 0.8, 0); }
-    u.uPower.value = S((t - 1.85) / 0.55);
-    desk.boot = Math.max(0, Math.min(1, (t - 2.2) / 1.05));
-    desk.hot = t > 3.3 && t < 4.6;
-    desk.open = t < 3.75 ? (t > 3.3 ? 0 : 0) : Math.min(1, (t - 3.75) / 0.5);
-    monitor.led.visible = t > 1.7 && (t > 2.4 || Math.sin(t * 40) > 0);
+    { const v = S((t - 1.35) / 0.3) * shine(t); board.glow(v); sea.glow.set(0.015 + ENTER.x, BOARD.z + 0.16, v * 0.8, 0); }
+    u.uPower.value = S((t - 1.02) / 0.42);
+    desk.boot = Math.max(0, Math.min(1, (t - 1.22) / 0.62));
+    desk.hot = t > 1.92 && t < 2.6;
+    desk.open = Math.max(0, Math.min(1, (t - 2.16) / 0.42));
+    monitor.led.visible = t > 0.95 && (t > 1.4 || Math.sin(t * 40) > 0);
   };
   const bob = (t: number) => 0.0075 * Math.sin(t * 1.15) + 0.004 * Math.sin(t * 0.63 + 1);
   /** Enter breathes: it wants to be pressed */

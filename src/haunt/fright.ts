@@ -3,7 +3,8 @@ import { AGAIN, T } from './play';
 /**
  * The sound of the scene, made by code. One idea: he whistles two friendly notes when he waves. The broken machine plays them four times
  * too slow, and that is the voice of the whole nightmare; only in the end one hears the whistle as it was meant.
- * There is one loud moment. Before it, for more than half a second, nothing is heard but the hum of the monitor.
+ * Nothing in it is loud. What frightens is close and small: joints, nails on glass, a breath. Before he hops, nothing is heard but the hum
+ * of the monitor.
  */
 const RATE = 32000;
 const db = (v: number) => 10 ** (v / 20);
@@ -65,7 +66,7 @@ const makers: Record<Exclude<keyof Made, 'room'>, () => Float32Array> = {
   thud: () => full(shape(0.4, (t) => Math.sin(2 * Math.PI * (95 * t - 60 * t * t)) * Math.exp(-t / 0.07) + 0.3 * hiss() * Math.exp(-t / 0.012))),
   C4: () => pluck(261.6), E4: () => pluck(329.6), G4: () => pluck(392), C5: () => pluck(523.3),
 };
-const buffer = (ctx: BaseAudioContext, ...d: Float32Array[]) => { const b = ctx.createBuffer(d.length, d[0].length, RATE); d.forEach((x, i) => b.copyToChannel(x as Float32Array<ArrayBuffer>, i)); return b; };
+const buffer = (...d: Float32Array[]) => { const b = new AudioBuffer({ numberOfChannels: d.length, length: d[0].length, sampleRate: RATE }); d.forEach((x, i) => b.copyToChannel(x as Float32Array<ArrayBuffer>, i)); return b; };
 /** a wet, dark hall */
 const room = (ctx: BaseAudioContext) => {
   /* a convolver wants the rate of its context */
@@ -81,7 +82,7 @@ export const score = (ctx: BaseAudioContext, out: AudioNode, made: Made, base: n
   const wet = ctx.createConvolver();
   wet.buffer = made.room;
   wet.connect(out);
-  const early = ctx.createGain(); /* what the landing cuts off */
+  const early = ctx.createGain(); /* the nightmare; it ends when he hops */
   early.connect(out);
   const when = (t: number) => Math.max(ctx.currentTime, base + t);
   const skip = (t: number) => t < from - 0.05;
@@ -149,9 +150,9 @@ export const score = (ctx: BaseAudioContext, out: AudioNode, made: Made, base: n
   one('static', T.on2, -23, { until: T.line, loop: true });
   for (const t of [T.off1, T.on1, T.off2, T.on2, T.line, T.green, T.off3, T.far, T.off4, T.near, T.off5, T.nobody]) one('relay', t, -20, { hall: 0.25 });
   /* the room: the mains, and the whine of the tube until he is gone */
-  tone('sine', 50, T.green, T.cover, -30, { rise: 0.15 });
-  tone('sine', 100, T.green, T.cover, -37, { rise: 0.15 });
-  tone('sine', 150, T.green, T.cover, -43, { rise: 0.15 });
+  tone('sine', 50, T.green, T.hop, -30, { rise: 0.15 });
+  tone('sine', 100, T.green, T.hop, -37, { rise: 0.15 });
+  tone('sine', 150, T.green, T.hop, -43, { rise: 0.15 });
   tone('sine', 7800, T.green, T.nobody, -45, { rise: 0.15 });
   /* his voice */
   const voice = (t: number, until: number, level: number) => one('whistle', t, level, { rate: 0.25, until, hall: 0.55, lowpass: 900, fade: 0.05 });
@@ -166,26 +167,27 @@ export const score = (ctx: BaseAudioContext, out: AudioNode, made: Made, base: n
   one('thud', T.slap, -15, { pan: -0.4, hall: 0.3 }); one('joint', T.slap - 0.06, -14, { pan: -0.35 });
   one('thud', T.turn, -16, { pan: 0.4, hall: 0.3 }); one('joint2', T.turn - 0.08, -13, { pan: 0.2, rate: 0.86 });
   one('joint', T.hold - 0.1, -14, { rate: 1.1 }); one('joint3', T.tip, -14); one('joint2', T.side - 0.05, -12, { hall: 0.15 });
-  one('joint3', T.tilt, -22, { pan: -0.35 });
-  /* the only loud moment */
-  if (from < T.leap) {
-    const t = T.leap;
-    const hit = ctx.createGain();
-    hit.gain.value = 0;
-    hit.gain.setValueAtTime(0, when(t)); hit.gain.linearRampToValueAtTime(1, when(t) + 0.004); hit.gain.setValueAtTime(1, when(t + 0.34)); hit.gain.exponentialRampToValueAtTime(0.05, when(T.land));
-    hit.connect(early);
-    const h = ctx.createGain(); h.gain.value = 0.25; hit.connect(h).connect(wet);
-    const shake = ctx.createGain(); shake.gain.value = 0.6;
-    const am = ctx.createOscillator(); am.frequency.value = 70; const depth = ctx.createGain(); depth.gain.value = 0.4; am.connect(depth).connect(shake.gain); am.start(when(t)); am.stop(when(T.land) + 0.05);
-    shake.connect(hit); nodes.push(am);
-    for (let i = 0; i < 8; i++) { const s = ctx.createOscillator(); s.type = 'sawtooth'; s.frequency.setValueAtTime(622.3 * 2 ** (i / 12) * 1.06, when(t)); s.frequency.exponentialRampToValueAtTime(622.3 * 2 ** (i / 12), when(t) + 0.09); const g = ctx.createGain(); g.gain.value = 0.105; s.connect(g).connect(shake); s.start(when(t)); s.stop(when(T.land) + 0.05); nodes.push(s); }
-    const n = ctx.createBufferSource(); n.buffer = made.noise; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1500; const g = ctx.createGain(); g.gain.setValueAtTime(0.42, when(t)); g.gain.exponentialRampToValueAtTime(0.002, when(t + 0.4)); n.connect(f).connect(g).connect(hit); n.start(when(t)); n.stop(when(t + 0.45)); nodes.push(n);
-    const sub = ctx.createOscillator(); sub.frequency.setValueAtTime(75, when(t)); sub.frequency.exponentialRampToValueAtTime(50, when(t + 0.4)); const sg = ctx.createGain(); sg.gain.value = 0.34; sub.connect(sg).connect(hit); sub.start(when(t)); sub.stop(when(T.land)); nodes.push(sub);
+  /* an eye opens: two high tones that rub against each other, very soft; then a breath, while he begins to smile */
+  tone('sine', 1244.5, T.eye, T.freeze, -41, { rise: 1.1 });
+  tone('sine', 1318.5, T.eye + 0.1, T.freeze, -42, { rise: 1.1 });
+  one('joint3', T.grin, -21, { pan: -0.35, rate: 0.6 });
+  if (from < T.grin) {
+    const s = ctx.createBufferSource(); s.buffer = made.noise;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(900, when(T.grin - 0.15)); f.frequency.linearRampToValueAtTime(2300, when(T.freeze - 0.05));
+    const g = ctx.createGain(); g.gain.value = 0; g.gain.setValueAtTime(0, when(T.grin - 0.15)); g.gain.linearRampToValueAtTime(db(-27), when(T.freeze - 0.12)); g.gain.linearRampToValueAtTime(0, when(T.freeze));
+    s.connect(f).connect(g).connect(early); s.start(when(T.grin - 0.15)); s.stop(when(T.freeze) + 0.05); nodes.push(s);
   }
-  /* his toes land on Enter: everything before it ends */
-  early.gain.setValueAtTime(1, Math.max(ctx.currentTime, when(T.land) - 0.004));
-  early.gain.linearRampToValueAtTime(0, when(T.land) + 0.004);
+  /* he hops: everything before it ends */
+  early.gain.setValueAtTime(1, Math.max(ctx.currentTime, when(T.hop) - 0.004));
+  early.gain.linearRampToValueAtTime(0, when(T.hop) + 0.012);
   const late = (name: Exclude<keyof Made, 'room' | 'noise'>, t: number, level: number, o: Parameters<typeof one>[3] = {}) => one(name, t, level, { to: out, ...o });
+  late('pop', T.hop, -15);
+  if (from < T.hop) {
+    /* up he goes, like a cork */
+    const s = ctx.createOscillator(); s.frequency.setValueAtTime(420, when(T.hop + 0.02)); s.frequency.exponentialRampToValueAtTime(1180, when(T.hop + 0.36));
+    const g = ctx.createGain(); g.gain.value = 0; g.gain.setValueAtTime(0, when(T.hop + 0.02)); g.gain.linearRampToValueAtTime(db(-25), when(T.hop + 0.07)); g.gain.linearRampToValueAtTime(0, when(T.hop + 0.40));
+    s.connect(g).connect(out); s.start(when(T.hop + 0.02)); s.stop(when(T.hop + 0.42)); nodes.push(s);
+  }
   late('enter', T.land, -13); late('splash', T.land + 0.02, -22);
   late('tick', T.colon, -23); late('tick', T.paren, -23, { rate: 1.12 });
   late('pop', T.spring, -14);
@@ -196,7 +198,7 @@ export const score = (ctx: BaseAudioContext, out: AudioNode, made: Made, base: n
   return () => { for (const s of nodes) try { s.stop(); } catch { /* it has not begun */ } };
 };
 
-export const makeAll = (ctx: BaseAudioContext): Made => ({ ...(Object.fromEntries(Object.entries(makers).map(([k, f]) => [k, buffer(ctx, f())])) as Omit<Made, 'room'>), room: room(ctx) });
+export const makeAll = (ctx: BaseAudioContext): Made => ({ ...(Object.fromEntries(Object.entries(makers).map(([k, f]) => [k, buffer(f())])) as Omit<Made, 'room'>), room: room(ctx) });
 
 export const createFright = () => {
   let audio: AudioContext | undefined;
@@ -217,12 +219,13 @@ export const createFright = () => {
     master.connect(limit).connect(level).connect(audio.destination);
     return audio;
   };
-  /** the sounds are made one after the other, so that nothing stutters */
-  const left = [...Object.keys(makers), 'room'] as (keyof Made)[];
-  const bite = (ctx: AudioContext) => { const k = left.shift(); if (k) made[k] = k === 'room' ? room(ctx) : buffer(ctx, makers[k]()); return left.length; };
+  /** the sounds are made one after the other, so that nothing stutters; the first ones are heard when the computer falls */
+  const left = Object.keys(makers).sort((a, b) => Number(['splash', 'thud'].includes(b)) - Number(['splash', 'thud'].includes(a))) as (keyof typeof makers)[];
+  const bite = () => { const k = left.shift(); if (k) made[k] = buffer(makers[k]()); return left.length; };
   const begin = (from: number) => {
     const ctx = audio!;
-    while (left.length) bite(ctx);
+    while (left.length) bite();
+    made.room ??= room(ctx);
     end?.();
     const bus = ctx.createGain();
     bus.connect(master);
@@ -230,15 +233,15 @@ export const createFright = () => {
     end = () => { bus.gain.setTargetAtTime(0, ctx.currentTime, 0.015); setTimeout(() => { stop(); bus.disconnect(); }, 120); };
   };
   return {
-    prepare() {
-      const step = () => { try { if (bite(open()) > 0) setTimeout(step, 60); } catch { /* no sound here */ } };
-      setTimeout(step, 900);
-    },
+    /** calculates the sounds; no browser needs to be asked for that */
+    make() { const step = () => { try { if (bite() > 0) setTimeout(step, 70); } catch { /* no sound here */ } }; setTimeout(step, 200); },
+    /** the hall depends on the machine's own rate */
+    prepare() { setTimeout(() => { try { made.room ??= room(open()); } catch { /* no sound here */ } }, 400); },
     /** the computer falls into the water; only if sound is allowed already */
     plop(on: boolean) {
       if (!on || !navigator.userActivation?.hasBeenActive) return;
       const ctx = open();
-      ctx.resume().then(() => { while (!made.splash || !made.thud) if (!bite(ctx)) break; const s = ctx.createBufferSource(); s.buffer = made.splash!; const g = ctx.createGain(); g.gain.value = db(-17); s.connect(g).connect(master); s.start(); }).catch(() => undefined);
+      ctx.resume().then(() => { while (!made.splash) if (!bite()) break; const s = ctx.createBufferSource(); s.buffer = made.splash!; const g = ctx.createGain(); g.gain.value = db(-17); s.connect(g).connect(master); s.start(); }).catch(() => undefined);
     },
     /** a finger on the key: from now on sound is allowed */
     wake() { try { void open().resume(); } catch { /* no sound here */ } },

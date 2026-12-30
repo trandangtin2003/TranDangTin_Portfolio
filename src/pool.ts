@@ -1,4 +1,5 @@
 /** The water under the pages: light on the ground of a clear pool, and koi that swim below everything that is written. Fish that pass below words dive, so that the words stay easy to read. */
+import { createPace } from './pace';
 import { createSchool, NUMBERS, scales, stars, swim, type Box, type Food, type Place, type School } from './school';
 
 export type Tone = { deep: string; mid: string; light: string; glow: string };
@@ -134,7 +135,7 @@ export const createPool = async (host: HTMLElement, o: PoolOptions) => {
   const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const size = { w: 0, h: 0, ratio: 1 };
   const coarse = matchMedia('(pointer: coarse)').matches;
-  let cap = 1;
+  const pace = createPace({ every: 50, least: 0.5, even: coarse });
   let school: School | undefined;
   let numbers = new Float32Array(0);
   let clock = chance() * 40;
@@ -151,7 +152,7 @@ export const createPool = async (host: HTMLElement, o: PoolOptions) => {
   const resize = () => {
     const [w, h] = [host.clientWidth, host.clientHeight];
     if (!w || !h) return;
-    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt((coarse ? 0.8e6 : 1.45e6) / (w * h))) * cap;
+    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt((coarse ? 0.8e6 : 1.45e6) / (w * h))) * pace.cap;
     if (w === size.w && h === size.h && ratio === size.ratio) return;
     const fresh = !school || Math.abs(w - size.w) > 200;
     Object.assign(size, { w, h, ratio });
@@ -305,12 +306,11 @@ export const createPool = async (host: HTMLElement, o: PoolOptions) => {
   let running = false;
   let last = 0;
   let id = 0;
-  const times: number[] = [];
   const loop = (now: number) => {
     if (!running) return;
     id = requestAnimationFrame(loop);
     const raw = (now - last) / 1000;
-    if (raw < (coarse ? 0.028 : 0.01)) return;
+    if (pace.skip(raw)) return;
     last = now;
     resize();
     flow();
@@ -321,12 +321,7 @@ export const createPool = async (host: HTMLElement, o: PoolOptions) => {
       sound();
     }
     paint();
-    if (raw < 0.25) times.push(raw);
-    if (times.length > 50) {
-      const late = times.filter((t) => t > (coarse ? 0.05 : 0.026)).length;
-      times.length = 0;
-      if (late > 9 && cap > 0.5) cap *= 0.82;
-    }
+    pace.tell(raw); /* a new size is taken with the next picture */
   };
   let wordsAge = 0;
   const once = () => {

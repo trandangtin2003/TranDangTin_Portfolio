@@ -4,7 +4,7 @@
   --display: 'Arima', 'Be Vietnam Pro', Georgia, serif;
   --text: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --paper: #fff6e3;
-  --lantern: #ffc76e;
+  --lantern: #ffc970;
   --line-dark: #2a1e34;
 }
 *,
@@ -14,7 +14,9 @@
 }
 html {
   background: #262a5e;
+  /* the page has its own light and dark places: a browser that darkens websites leaves it as it is */
   color-scheme: dark;
+  color-scheme: only dark;
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -1004,9 +1006,12 @@ html[data-view='row'] body > .pool {
   margin: 30px 1.6% 26px;
   padding: 30px clamp(18px, 2.8vw, 38px) 32px;
   border-inline: 2px solid #59372a;
-  background: linear-gradient(90deg, rgb(121 72 32 / 0.34), transparent 22px calc(100% - 22px), rgb(121 72 32 / 0.34)), url(/media/paper.webp) 0 0 / 460px, #f6e7c4;
+  background: linear-gradient(90deg, rgb(121 72 32 / 0.34), transparent 22px calc(100% - 22px), rgb(121 72 32 / 0.34)), url(/media/grain.webp) 0 0 / 460px, #f8e9c9;
+  /* the fibres are laid over a plain color. Some browsers darken websites whatever they wish: then paper and letters change together */
+  background-blend-mode: normal, multiply;
   color: var(--ink);
   color-scheme: light;
+  color-scheme: only light;
 }
 .scroll::before,
 .scroll::after {
@@ -1044,7 +1049,7 @@ html[data-view='row'] body > .pool {
 
 .sheet {
   display: grid;
-  /* in a low window the computer is smaller, so that the question under it is seen with it */
+  /* in a low window the computer is smaller, so that his name under it is seen with it */
   grid-template-columns: minmax(300px, min(480px, (100svh - 300px) * 0.96)) minmax(0, 1fr);
   gap: 20px clamp(26px, 4.4vw, 56px);
   align-items: center;
@@ -1054,8 +1059,7 @@ html[data-view='row'] body > .pool {
   margin-top: 0.8em;
 }
 .desk-enter,
-.boo,
-.desk-dare {
+.boo {
   display: none;
 }
 .desk-place {
@@ -1091,14 +1095,13 @@ html[data-view='row'] body > .pool {
 .is-awaited .desk-place::before {
   opacity: 1;
   transform: none;
-  transition: opacity 0.9s, transform 1.5s cubic-bezier(0.5, 0, 0.8, 0.6);
+  transition: opacity 0.2s, transform 0.5s cubic-bezier(0.5, 0, 0.8, 0.6);
 }
 :is(.is-live, .is-slow) .desk-place::before {
   opacity: 0;
   transition: opacity 0.25s;
 }
-.desk canvas,
-.haunt canvas {
+.desk canvas {
   position: absolute;
   z-index: 2;
   max-width: none;
@@ -1120,17 +1123,12 @@ html[data-view='row'] body > .pool {
   outline-offset: 3px;
 }
 .desk-foot {
-  container-type: inline-size;
+  /* the black water does not lie over his name */
+  position: relative;
+  z-index: 3;
   margin-top: 6px;
   padding: 0 4px;
   text-shadow: 0 1px 2px rgb(6 12 44 / 0.75), 0 0 14px rgb(6 12 44 / 0.45);
-}
-.is-expected .desk-foot {
-  display: grid;
-  grid-template-columns: auto minmax(0, 270px);
-  gap: 18px;
-  justify-content: space-between;
-  align-items: start;
 }
 .desk-foot p {
   margin: 0;
@@ -1144,42 +1142,13 @@ html[data-view='row'] body > .pool {
   color: var(--lantern);
   font-weight: 600;
 }
-.is-expected .desk-dare {
-  display: block;
-  text-align: right;
-  opacity: 0;
-  transition: opacity 0.6s 2.4s;
-}
-.is-live .desk-dare {
-  opacity: 1;
-}
-.desk-dare b {
-  color: var(--lantern);
-  font-size: min(1.44rem, 4.84cqi);
-}
-.desk-dare span {
-  display: block;
-  color: var(--soft);
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
 @media (max-width: 519px) {
   .desk-foot {
     text-align: center;
   }
-  .is-expected .desk-foot {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
-  }
-  .is-expected .desk-dare {
-    text-align: inherit;
-  }
-  .desk-dare b {
-    font-size: 1.44rem;
-  }
 }
 /* what he says when he is out: the tail points down to him */
-:is(.is-live, .haunt) .boo {
+.is-live .boo {
   position: absolute;
   z-index: 4;
   top: 0;
@@ -1223,49 +1192,84 @@ html[data-view='row'] body > .pool {
   height: 17px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 17'%3E%3Cpath d='M1 0c3 7 7 12 15 15.500C13 11 14 5 17 0z' fill='%23fff6e3'/%3E%3Cpath d='M1 0c3 7 7 12 15 15.500C13 11 14 5 17 0' fill='none' stroke='%232a1830' stroke-width='2.500'/%3E%3C/svg%3E") 0 0 / 100% 100%;
 }
-/* the scene after Enter covers the window */
-.haunt {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  background: none;
-  color: var(--paper);
-  outline: none;
-  touch-action: none;
-}
-.haunt::backdrop {
-  background: none;
-}
+/* the scene after Enter: the water of the page turns nearly black, and over the page lies a veil that is thin enough to read every word */
 .haunt-night {
+  position: fixed;
+  /* over the page, below the bar and the menu */
+  z-index: 14;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+:is(.haunt-night, .haunt-water) i,
+.haunt-water {
   position: absolute;
   inset: 0;
+}
+:is(.haunt-night, .haunt-water) i {
+  opacity: 0;
+}
+.haunt-water i {
+  background: radial-gradient(ellipse calc(var(--w) * 2.9) calc(var(--w) * 2) at var(--x) var(--y), rgb(1 5 12 / 0.9) 20%, rgb(2 8 18 / 0.78) 62%, rgb(3 10 22 / 0.7));
+}
+.haunt-night i:first-child {
+  background: radial-gradient(ellipse calc(var(--w) * 0.8) calc(var(--w) * 0.8) at var(--x) var(--y), rgb(2 9 22 / 0) 40%, rgb(2 9 22 / 0.17) 100%);
+}
+/* the light of the screen falls on what is near */
+.haunt-night i:last-child {
+  background: radial-gradient(circle calc(var(--w) * 1.7) at var(--x) var(--y), rgb(40 230 116 / 0.13), rgb(40 230 116 / 0.09) 38%, rgb(40 230 116 / 0.03) 70%, rgb(40 230 116 / 0));
 }
 .haunt-tools {
   position: absolute;
   z-index: 5;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
-  display: flex;
+  top: 9%;
+  right: -6px;
+  display: grid;
   gap: 8px;
-}
-.haunt.is-over .haunt-tools {
   visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s, visibility 0.12s;
 }
-.haunt-tools .tool {
-  background: rgb(40 44 58 / 0.72);
+.is-haunted .haunt-tools {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.5s 0.3s, visibility 0s;
 }
-.haunt-tools .tool:hover {
-  background: rgb(70 76 96 / 0.9);
+.haunt-tools button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1.5px solid rgb(214 226 240 / 0.5);
+  border-radius: 50%;
+  background: rgb(24 32 48 / 0.72);
+  color: #eef3f8;
+  cursor: pointer;
 }
-.haunt-quiet[aria-pressed='true'] {
+.haunt-tools button:hover {
+  background: rgb(58 70 92 / 0.92);
+}
+.haunt-tools [aria-pressed='true'] {
   background: var(--lantern);
+  color: #2a1830;
+}
+/* the title above the computer is a lamp with a loose wire */
+@keyframes loose-wire {
+  0%, 12%, 16%, 44%, 62%, 66%, 100% { opacity: 1; }
+  14% { opacity: 0.45; }
+  52% { opacity: 0.62; }
+  64% { opacity: 0.4; }
+}
+/* dark letters on wood: the wood gives back what the veil takes away */
+.tag {
+  transition: filter 1s;
+}
+.is-haunted-page .tag {
+  filter: brightness(1.24);
+}
+.is-haunted-page #about h2 {
+  animation: loose-wire 3.1s linear infinite;
 }
 .goal {
   margin-top: 46px;
@@ -1378,9 +1382,11 @@ html[data-view='row'] body > .pool {
   padding: 26px clamp(20px, 3vw, 38px);
   border: 2px solid #59372a;
   border-radius: 7px 9px 8px 10px;
-  background: url(/media/paper.webp) 0 0 / 460px, #f6e7c4;
+  background: url(/media/grain.webp) 0 0 / 460px, #f8e9c9;
+  background-blend-mode: multiply;
   color: #38221a;
   color-scheme: light;
+  color-scheme: only light;
 }
 .degree::before {
   content: '';
@@ -1546,7 +1552,8 @@ html[data-view='row'] body > .pool {
   overflow: hidden;
   border: 2px solid #2a1830;
   border-radius: 19px;
-  background: url(/media/paper.webp) 0 0 / 400px, #f6e7c4;
+  background: url(/media/grain.webp) 0 0 / 400px, #f8e9c9;
+  background-blend-mode: multiply;
   box-shadow: 0 16px 26px -12px rgb(3 6 30 / 0.85);
   transition: box-shadow 0.4s;
 }
@@ -1657,7 +1664,8 @@ html[data-view='row'] body > .pool {
   padding: 9px 40px 11px 12px;
   border: 3px solid var(--suit);
   border-radius: 9px 9px 12px 12px;
-  background: url(/media/paper.webp) 0 0 / 400px, #f6e7c4;
+  background: url(/media/grain.webp) 0 0 / 400px, #f8e9c9;
+  background-blend-mode: multiply;
   color: #38221a;
   text-align: left;
 }
@@ -2209,6 +2217,7 @@ html[data-view='row'] body > .pool {
   margin-bottom: 12px;
   color: #2f1826;
   color-scheme: light;
+  color-scheme: only light;
   transform-origin: 50% -16px;
 }
 .lantern::before,
@@ -2269,6 +2278,24 @@ html[data-view='row'] body > .pool {
 }
 .silk li + li {
   margin-top: 4px;
+}
+/* a lantern is a picture, so no browser darkens it. If one makes the dark letters on it light all the same, nobody could read them:
+   their ink is a picture as well */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .silk :is(h3 > span, li),
+  .turn .count {
+    background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mPQl1ADAADnAG4tfvP7AAAAAElFTkSuQmCC) 0 0 / 400px 400px;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  @media (forced-colors: active) {
+    .silk :is(h3 > span, li),
+    .turn .count {
+      background: none;
+      color: CanvasText;
+    }
+  }
 }
 .silk li:last-child {
   margin-bottom: -4%;
@@ -2333,9 +2360,11 @@ html[data-view='row'] body > .pool {
   overflow: hidden;
   border: 2px solid #59372a;
   border-radius: 9px 12px 10px 13px;
-  background: linear-gradient(rgb(255 238 222 / 0.62), rgb(255 238 222 / 0.62)), url(/media/paper.webp) 0 0 / 460px, #f6e7c4;
+  background: url(/media/grain.webp) 0 0 / 460px, #fdecd8;
+  background-blend-mode: multiply;
   color: var(--ink);
   color-scheme: light;
+  color-scheme: only light;
   box-shadow: 0 26px 40px -22px rgb(4 22 50 / 0.85);
   transform: rotate(-0.5deg);
 }

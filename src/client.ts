@@ -482,7 +482,7 @@ addEventListener('leafclosed', () => {
   };
   addEventListener('scroll', tell, { passive: true });
   addEventListener('leafopen', () => setTimeout(tell, 1300));
-  const THINGS = 'a, button, dialog.haunt, video, iframe, input, .desk, .scroll, .tags, .degree, .card, .hand, .turn, .engines, .lantern, .console, .cases, .features, .postcard, .stone-bar, .bar, .river, .start-text, .cinema';
+  const THINGS = 'a, button, video, iframe, input, .desk, .scroll, .tags, .degree, .card, .hand, .turn, .engines, .lantern, .console, .cases, .features, .postcard, .stone-bar, .bar, .river, .start-text, .cinema';
   document.addEventListener('click', (e) => {
     const at = e.target as HTMLElement;
     if (!pool || reduced.matches || !(stone.open || (reads() && scrollY + e.clientY > innerHeight)) || at.closest(THINGS) || getSelection()?.toString()) return;
@@ -496,14 +496,16 @@ addEventListener('leafclosed', () => {
 
 /* ---------- about: the old computer, and who lives in it ---------- */
 
+/** the first picture stands and nobody waits for anything: time to build what comes later */
+const idle = (f: () => void, after = 0) => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 2500 }) : f()), after);
+let build = () => {};
 {
   const desk = $('[data-desk]')!;
-  const scene = $<HTMLDialogElement>('[data-haunt-room]')!;
   let made: Promise<unknown> | undefined;
   const make = () =>
     (made ??= import('./haunt')
       .then((m) =>
-        m.createHaunt(desk, scene, {
+        m.createHaunt(desk, {
           loud: () => wanted,
           alive: () => !!music?.live,
           mute(on) {
@@ -518,6 +520,8 @@ addEventListener('leafclosed', () => {
             pool?.ring(x, y, power);
             pool?.scare(x, y);
           },
+          scare: (x, y) => pool?.scare(x, y),
+          water: () => basin,
         }),
       )
       .then((h) => import.meta.env.DEV && Object.assign(window, { haunt: h }))
@@ -525,16 +529,16 @@ addEventListener('leafclosed', () => {
       .catch((e) => (console.warn(e), desk.classList.remove('is-expected', 'is-awaited', 'is-slow', 'is-coming', 'is-live'))));
   if (!reduced.matches && 'WebGL2RenderingContext' in window && !!Element.prototype.animate) {
     desk.classList.add('is-expected');
-    /* the boat comes near: fetch the files, build nothing yet */
-    addEventListener('leafnear', (e) => (e as CustomEvent<string>).detail === 'about' && void import('./haunt').catch(() => undefined));
+    /* it is built before its part is opened, so that it falls at once */
+    build = () => void make();
     let late = 0;
     watch(desk, (seen) => {
       if (!seen || late) return;
+      make();
       desk.classList.add('is-awaited');
       late = window.setTimeout(() => desk.matches('.is-expected:not(.is-coming, .is-live)') && desk.classList.add('is-slow'), 7000);
-    }, { threshold: 0.35 });
-    /* a stone opens first, then the computer is built */
-    watch(desk, (seen) => seen && setTimeout(make, root.dataset.view === 'row' ? 950 : 0), { rootMargin: '260px' });
+    }, { threshold: 0.2 });
+    watch(desk, (seen) => seen && make(), { rootMargin: '260px' });
   }
 }
 
@@ -586,6 +590,7 @@ const dress = (view: View) => {
 const read = async (part = '') => {
   dress('read');
   fill();
+  idle(build, 600);
   music?.set(false);
   const place = () => (part ? document.getElementById(part)?.scrollIntoView({ behavior: 'instant' }) : scrollTo({ top: 0, behavior: 'instant' }));
   place();
@@ -610,6 +615,7 @@ const row = async (at = '', open = false, place = 0) => {
   ready = await trip;
   if (!ready || root.dataset.view !== 'row') return;
   ready.start(at, open, place);
+  idle(build, 1200);
   if (wanted) sound(true);
   show();
   if (eager) ready.row();
@@ -670,7 +676,10 @@ const place = Number(store('sessionStorage', 'place') ?? 0);
 store('sessionStorage', 'place', '0');
 aim = begun;
 dress(begun);
-if (begun === 'read') fill();
+if (begun === 'read') {
+  fill();
+  idle(build, 300);
+}
 if (begun === 'row') {
   const slow = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
   const begin = () => row(location.hash.slice(1), true, place);

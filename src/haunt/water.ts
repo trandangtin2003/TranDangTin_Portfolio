@@ -11,11 +11,11 @@ export const createSea = (mirror: Texture) => {
   const uFeet = { value: [new Vector4(0, 0.05, 0.45, 0.34), new Vector4(0, 0.8, 0.5, 0.17)] };
   const uFoam = { value: [0, 0] };
   const uKeyGlow = { value: new Vector4(0.4, 0.82, 0, 0) };
-  /** 0: the water of the page, seen from above; 1: a black mirror up to the horizon */
+  /** 0: the water of the page; 1: a black mirror around the computer, that ends before the picture does */
   const uBlack = { value: 0 };
   /** the ring of daylight on the picture, in pixels: centre, radius, softness */
   const uDay = { value: new Vector4(0, 0, 0, 1) };
-  /** where the picture in the page ends, in pixels: left, right, bottom, top. Rings fade out before it */
+  /** where the picture in the page ends, in pixels: left, right, bottom, top. Rings and the black water fade out before it */
   const uHem = { value: new Vector4(-1e6, 1e6, -1e6, 1e6) };
   const plane = new Mesh(
     new PlaneGeometry(90, 60).rotateX(-Math.PI / 2).translate(0, 0.001, -24),
@@ -30,11 +30,12 @@ void main() {
   /* the water behind the monitor is not seen through its glass */
   if (vP.z < ${GLASS.z.toFixed(3)}) { vec2 r = abs(uEye.xy + (vP.xy - uEye.xy) * ((${GLASS.z.toFixed(3)} - uEye.z) / (vP.z - uEye.z)) - vec2(0., ${GLASS.y.toFixed(3)} - uDrop)) - vec2(${(GLASS.w / 2 + 0.03).toFixed(3)}, ${(GLASS.h / 2 + 0.03).toFixed(3)}); if (max(r.x, r.y) < 0.) discard; }
   vec2 p = vP.xz; float t = uTime, night = uDawn.w < 0. ? uNight.w : uNight.w * smoothstep(uDawn.w - .30, uDawn.w + .04, length(vP - uDawn.xyz)), black = uDawn.w < 0. ? uBlack : uBlack * smoothstep(uDay.z - uDay.w, uDay.z, length(gl_FragCoord.xy - uDay.xy)); vec2 n = vec2(vn(p * 5. + t * .5), vn(p * 5. + 40. - t * .45)) - .5; float foam = 0., shade = 0.; vec2 push = vec2(0.);
+  if (black > 0.) { vec2 b = (gl_FragCoord.xy - vec2(mix(uHem.x, uHem.y, .475), mix(uHem.z, uHem.w, .410))) / (vec2(uHem.y - uHem.x, uHem.w - uHem.z) * vec2(.480, .425)); black *= smoothstep(1., .62, length(b) + n.x * .10); }
   for (int i = 0; i < ${RINGS}; i++) { vec4 r = uRings[i]; if (r.z > 3. || r.w < .01) continue; vec2 e = (p - r.xy) * vec2(1., 1.06); float l = length(e), at = .10 + r.z * (.72 + .3 * r.w), on = r.w * smoothstep(2.6, .0, r.z), w = (.016 + .020 * r.z) * (1. - .55 * black); foam = max(foam, on * smoothstep(w, w * .3, abs(l - at + n.x * .05))); foam = max(foam, on * .6 * smoothstep(w * .7, w * .2, abs(l - at + .11 + n.y * .05)) * step(.15, r.z)); push += e / (l + .01) * sin((l - at) * 46.) * exp(-abs(l - at) * 9.) * on; }
   vec4 o = vec4(0.);
   if (black < .999) {
     for (int i = 0; i < 2; i++) { vec4 f = uFeet[i]; float d = slab(p - f.xy + n * .03, f.zw, i == 0 ? .30 : .05); foam = max(foam, uFoam[i] * smoothstep(.026 + .012 * n.x, .010, abs(d - .006))); float k = fract(t * .30 + float(i) * .37); foam = max(foam, uFoam[i] * .55 * (1. - k) * smoothstep(.012, .004, abs(d - .03 - k * .13)) * smoothstep(.40, .55, vn(p * 7. + float(i) * 9.))); shade = max(shade, uFoam[i] * .34 * smoothstep(.20, -.04, d)); }
-    vec3 white = mix(vec3(.86, .92, 1.), uNight.rgb * 2.2, night); float a = clamp(foam, 0., 1.) * .88; o = vec4(vec3(.05, .08, .22) * shade, shade); o = o * (1. - a) + vec4(white * a, a);
+    vec3 white = mix(vec3(.86, .92, 1.), uNight.rgb * 1.7, night); float a = clamp(foam, 0., 1.) * .88; o = vec4(vec3(.05, .08, .22) * shade, shade); o = o * (1. - a) + vec4(white * a, a);
     float key = uKeyGlow.z * exp(-dot((p - uKeyGlow.xy) * vec2(1.7, 2.3), (p - uKeyGlow.xy) * vec2(1.7, 2.3)) * 2.2); o.rgb += vec3(1., .62, .20) * key * (.10 + .30 * smoothstep(.35, .7, vn(vec2(p.x * 6., p.y * 22. - t))));
     /* beside the computer there are words: no rings over them */ o *= smoothstep(1.5, .95, -p.x) * smoothstep(1.02, .72, p.x) * smoothstep(1.9, 1.3, abs(p.y - .5));
     vec2 hem = min(gl_FragCoord.xy - uHem.xz, uHem.yw - gl_FragCoord.xy) / (uHem.y - uHem.x); o *= smoothstep(0., .10, hem.x) * smoothstep(0., .06, hem.y);
@@ -42,7 +43,7 @@ void main() {
   if (black > .001) {
     /* the mirror: rows of the picture sway a little, more so near the eye; rings bend it */
     vec2 uv = gl_FragCoord.xy / uRes; float row = gl_FragCoord.y / uRes.y; vec2 s = vec2(((vn(vec2(row * 95., t * .9)) - .5) * .0088 + (vn(vec2(row * 31., t * .6 + 9.)) - .5) * .0062) * (uRes.x > uRes.y ? 1. : 1.7), (vn(vec2(uv.x * 26., row * 60. - t * .8)) - .5) * .008); s *= smoothstep(uDepthTop(), uDepthTop() - .16, row) * .8 + .2; vec4 m = texture(uMirror, uv + s + vec2(push.x, push.y * .5) * .016);
-    float far = length(vP - uEye); black *= 1. - smoothstep(24., 50., far); vec3 c = m.rgb * .55 + vec3(.002, .008, .010); c += (uBeam.rgb * uBeam.w * .55 + .03) * foam * .55 * exp(-far * .12); c *= mix(1., .82, smoothstep(.62, .5, vn(vec2(uv.x * 7., row * 80. - t * .5)))); o = mix(o, vec4(c, 1.), black);
+    float far = length(vP - uEye); vec3 c = m.rgb * .55 + vec3(.002, .008, .010); c += (uBeam.rgb * uBeam.w * .55 + .03) * foam * .55 * exp(-far * .12); c *= mix(1., .82, smoothstep(.62, .5, vn(vec2(uv.x * 7., row * 80. - t * .5)))); o = mix(o, vec4(c, 1.), black);
   }
   O = o; }`.replace(/uDepthTop\(\)/g, '.52'),
     }),

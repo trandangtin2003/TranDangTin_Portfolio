@@ -185,7 +185,8 @@ export const createBoat = (F: Forms) => {
   head.add(piece(F.head, 'face', ...SKIN), piece(F.hair, 'hair', '#26212d', '#15121c', '#70729a', '#0e0a14'), drawn([-1, 1].map((s) => part(ball(0.0034, 8), '#e8ecf6', [s * 0.1055, 0.1195, -0.002], [1, 1, 1], [0, 0, 0], 0.5)), { line: false }));
   /* the hat hangs on his back while he says hello, and sits on his head when he rows */
   const hat = new Group();
-  hat.add(straw(0.385, 0.262));
+  /* as in real life: a little wider than his shoulder is long, 44 cm across and 19 cm high */
+  hat.add(straw(0.220, 0.192));
   chest.add(hat);
 
   /* arms: two bones each; a hand is closed round the shaft or open */
@@ -334,9 +335,9 @@ export const createBoat = (F: Forms) => {
     head.updateMatrix();
     onHead.setFromAxisAngle(d.set(1, 0, 0), 0.1 + hop * 0.7 + Math.sin(clock * 2.3) * 0.012 + w * 0.02 * Math.sin(p * 6.28)).premultiply(head.quaternion);
     if (hop > 0) onHead.multiply(new Quaternion().setFromAxisAngle(UP, hop * 5.2));
-    c.set(0.05 * hop, 0.218 + 0.62 * hop, 0.016 + 0.22 * hop).applyMatrix4(head.matrix);
+    c.set(0.05 * hop, 0.207 + 0.62 * hop, 0.012 + 0.22 * hop).applyMatrix4(head.matrix);
     /* from his back it swings over his head */
-    d.set(0, 0.36, 0.175);
+    d.set(0, 0.385, 0.165);
     const q1 = (1 - wear) * (1 - wear), q2 = 2 * wear * (1 - wear), q3 = wear * wear;
     hat.position.set(d.x * q1 + 0.05 * q2 + c.x * q3, d.y * q1 + 1.18 * q2 + c.y * q3, d.z * q1 + 0.26 * q2 + c.z * q3);
     hat.quaternion.slerpQuaternions(onBack, onHead, wear);
@@ -359,7 +360,7 @@ export const createBoat = (F: Forms) => {
     let open = hello;
     const take = Math.max(S(hop * 7.5), state.greet ? 0 : S(worn / 0.12) * S((1 - worn) / 0.1));
     if (take > 0.01) {
-      brim.set(s * 0.27, -0.035, -0.12).applyQuaternion(hat.quaternion).add(hat.position).applyMatrix4(chest.matrix);
+      brim.set(s * 0.165, -0.022, -0.095).applyQuaternion(hat.quaternion).add(hat.position).applyMatrix4(chest.matrix);
       free.lerp(brim, take);
       up.lerp(d.set(-s * 0.35, 0.9, 0.1), take);
       face.lerp(d.set(-s * 0.4, 0.2, -1), take).normalize();

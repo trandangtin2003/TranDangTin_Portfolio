@@ -1,30 +1,33 @@
 import type { V3 } from '../bay/cel';
 import { ENTER } from './desk';
 import { between, type Foot, type Hand, type Pose } from './figure';
-import { GLASS } from './paint';
-import { REST, type Stage, type View } from './stage';
+import { REST, type Stage } from './stage';
 
 /**
  * What happens after Enter, told as a function of time: the same second always looks the same.
  *
  * He only wants to say hello. But the machine is broken and shows it in the wrong light, at the wrong speed, with the joints in the
- * wrong order. So a slow wave becomes a threat, a smile that lies on its side a nightmare, a jump for joy an attack. His toes land on
+ * wrong order. So a slow wave becomes a threat, and a smile that lies on its side a nightmare. Then he hops out, his toes land on
  * Enter, the fault is repaired, and one sees that he was smiling all along.
  *
- * Rules: he has ten poses in a second, everything else sixty. Each move has one picture in between, then he holds still. When it gets
- * dark, he has moved. Never more than two flashes in one second.
+ * It all happens at the place of the computer, in the middle of the page. The page gets as dark as a night with a moon, never black:
+ * every word stays readable and one may scroll on. Nobody jumps at the visitor and nothing is loud. What frightens is slow: a light that
+ * fails, water that turns black, an eye that follows the pointer.
+ *
+ * Rules: he has ten poses in a second, everything else sixty. Each move has one picture in between, then he holds still. When the light
+ * fails, he has moved. Never more than two flashes in one second.
  */
 export const T = {
-  off1: 1.0, on1: 1.2, off2: 1.8, on2: 2.0, line: 3.0, black: 3.1, green: 3.3,
-  off3: 4.1, far: 4.3, off4: 5.0, near: 5.2, off5: 5.7, nobody: 6.0, ring: 6.5,
-  fingers: 6.8, arm: 7.3, crown: 7.8, third: 8.3, slap: 8.8, turn: 9.3, hold: 9.8, tip: 9.9, side: 10.1, eye: 10.4, snap: 10.6, tilt: 10.7,
-  freeze: 10.8, leap: 11.4, lens: 11.6, cover: 11.8, land: 12.1, colon: 12.25, paren: 12.4, glance: 12.5, back: 12.75, blink: 12.9, spring: 13.0, smile: 13.15, wave: 13.2,
-  editor: 14.4, end: 15.3,
+  off1: 0.9, on1: 1.06, off2: 1.6, on2: 1.78, line: 2.7, black: 2.8, green: 3.0,
+  off3: 3.7, far: 3.88, off4: 4.6, near: 4.78, off5: 5.35, nobody: 5.6, ring: 6.0,
+  fingers: 6.3, arm: 6.8, crown: 7.3, third: 7.8, slap: 8.3, turn: 8.8, hold: 9.3, tip: 9.4, side: 9.6, eye: 9.9, grin: 10.7,
+  freeze: 11.3, hop: 11.6, land: 12.15, colon: 12.3, paren: 12.45, glance: 12.55, back: 12.8, blink: 12.95, spring: 13.05, smile: 13.2, wave: 13.25,
+  editor: 14.45, end: 15.3,
 };
 /** when he is outside already, Enter pulls him back in first: the clock starts below zero */
 export const AGAIN = 0.8;
-/** how far the computer sinks into the black water */
-const SUNK = 0.14;
+/** how far the computer sinks into the black water: only the keys still look out of it */
+const SUNK = 0.10;
 
 const S = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -65,16 +68,12 @@ const THIRD = from(CROWN, { waist: [0.01, 0.41, 0.14], up: [0, -0.02, 1], twist:
 const SLAP = from(THIRD, { waist: [-0.02, 0.40, 0.25], twist: 14, bend: [-14, 0], head: [-72, 0, -24], hands: [{ elbow: [-0.38, 0.66, 0.84], at: [-0.42, 0.33, 0.98], up: [-0.10, -1, 0.22], face: [0, -0.2, -1], reach: 1.15 }, {}] });
 const TURN = from(SLAP, { waist: [0.03, 0.40, 0.36], twist: -36, bend: [18, 0], head: [-66, 0, 34], hands: [{}, { elbow: [0.33, 0.70, 0.90], at: [0.38, 0.33, 1.06], up: [0.1, -1, 0.22] }] });
 const HOLD = from(TURN, { waist: [0, 0.40, 0.46], up: [0.02, -0.10, 0.995], twist: -26, bend: [0, 0], head: [-70, 0, 0], hands: [{ elbow: [-0.27, 0.69, 0.92], at: [-0.33, 0.43, 0.98], up: [-0.06, -1, 0.06], face: [0, -0.06, -1], shape: 'claw' }, { elbow: [0.225, 0.60, 0.89], at: [0.30, 0.325, 0.99], up: [0.05, -1, 0.16], face: [0, -0.16, -1] }] });
-const TIP = from(HOLD, { waist: [0.03, 0.40, 0.48], up: [0.14, -0.13, 0.98], head: [-40, 0, -45] });
-const SIDE = from(HOLD, { waist: [0.055, 0.40, 0.50], up: [0.25, -0.16, 0.95], head: [-10, 0, -90] });
+const TIP = from(HOLD, { waist: [0.01, 0.42, 0.47], up: [0.06, -0.06, 0.99], head: [-26, -14, -46] });
+/** his head lies on its side and is turned to whoever looks at the page */
+const SIDE = from(HOLD, { waist: [0.01, 0.44, 0.48], up: [0.08, -0.03, 0.99], head: [16, -25, -88] });
 /** a wave, upside down */
 const TILT = from(SIDE, { hands: [{ at: [-0.36, 0.435, 0.98], up: [-0.48, -0.88, 0.06] }, {}] });
-const LENS = from(SIDE, {
-  waist: [0.06, 0.255, 1.53], up: [0.19, 0, 0.98], twist: 0, bend: [0, 0], head: [0, 0, -90],
-  hands: [{ elbow: [-0.33, 0.36, 1.76], at: [-0.41, 0.60, 1.84], up: [-0.30, 0.94, 0.22], face: [0, -0.1, 1], shape: 'palm' }, { elbow: [0.57, 0.36, 1.76], at: [0.65, 0.60, 1.84], up: [0.30, 0.94, 0.22], face: [0, -0.1, 1], shape: 'palm' }],
-  feet: [{ at: [-0.1, 0.3, 0.75] }, { at: [0.2, 0.3, 0.75] }],
-});
-const KEYS: [arrives: number, pose: Pose][] = [[T.nobody, INSIDE], [T.fingers, FINGERS], [T.arm, ARM], [T.crown, CROWN], [T.third, THIRD], [T.slap, SLAP], [T.turn, TURN], [T.hold, HOLD], [T.tip, TIP], [T.side, SIDE], [T.tilt, TILT]];
+const KEYS: [arrives: number, pose: Pose][] = [[T.nobody, INSIDE], [T.fingers, FINGERS], [T.arm, ARM], [T.crown, CROWN], [T.third, THIRD], [T.slap, SLAP], [T.turn, TURN], [T.hold, HOLD], [T.tip, TIP], [T.side, SIDE], [T.grin, TILT]];
 const tenth = (t: number) => Math.floor(t * 10 + 1e-6) / 10;
 /** settle first, dead stop last: like a film of somebody who is sucked back in, played backwards */
 const crawl = (t: number): Pose => {
@@ -102,11 +101,11 @@ export const waving = (t: number, k: number, look: [number, number] = [0, 0]): P
   return { ...p, head: [p.head[0] + look[1] * 14, p.head[1] + look[0] * 26, p.head[2]] };
 };
 /** where he stands in the end: with his toes on Enter, turned to whoever looks at the page */
-export const SPOT = { at: [0.015 + ENTER.x, 0.112, 0.815] as V3, scale: 0.58, turn: -17 };
+export const SPOT = { at: [0.015 + ENTER.x, 0.112, 0.815] as V3, scale: 0.68, turn: -17 };
 /** from his eyes to the eye of the visitor: degrees, as he sees it */
 const US = (() => {
   const [a, e] = [REST.turn * RAD, REST.rise * RAD];
-  const d = [REST.aim[0] + Math.sin(a) * Math.cos(e) * REST.far - SPOT.at[0], REST.aim[1] + Math.sin(e) * REST.far - 0.93, REST.aim[2] + Math.cos(a) * Math.cos(e) * REST.far - SPOT.at[2]];
+  const d = [REST.aim[0] + Math.sin(a) * Math.cos(e) * REST.far - SPOT.at[0], REST.aim[1] + Math.sin(e) * REST.far - 1.60 * SPOT.scale, REST.aim[2] + Math.cos(a) * Math.cos(e) * REST.far - SPOT.at[2]];
   return { yaw: Math.atan2(d[0], d[2]) / RAD - SPOT.turn, pitch: Math.atan2(d[1], Math.hypot(d[0], d[2])) / RAD };
 })();
 const atUs = (p: Pose): Pose => ({ ...p, head: [p.head[0] + US.pitch, p.head[1] + US.yaw, p.head[2]] });
@@ -123,58 +122,17 @@ const outside = (t: number, wave: number, look: [number, number]): Pose => {
   return atUs({ ...p, head: arms >= 1 ? h.head : [h.head[0] * arms, h.head[1] * arms, roll + h.head[2] * arms], neck: t < T.smile ? 0.076 : undefined, small: mix(0.95, 1, over(t, T.spring, T.smile)) });
 };
 
-/* ---------- the camera ---------- */
-const MW = 1.156;
-/** level with the glass, a straight push; the lens opens while it comes nearer, so that the monitor keeps its size and he grows */
-const front = (t: number, w: number, h: number): View => {
-  const far = Math.max(1.6, 3.7 - 0.215 * t) * MW;
-  const low = mix(0.60, 0.214, over(t, 1.5, 9.8));
-  /* then closer to his eye, and quite still */
-  const wide = Math.min(h * 0.60, w * 0.92) * (1 + 0.32 * over(t, T.hold - 0.1, T.snap));
-  /* the line of the water lies a little below the middle */
-  const lens = (wide * far) / MW;
-  return { eye: [0, low, GLASS.z + far], aim: [0, low, GLASS.z], lens, x: w / 2 + 0.05 * (wide / MW) * over(t, T.hold - 0.1, T.snap), y: h * (0.515 + 0.025 * over(t, T.hold - 0.1, T.snap)) - ((low - SUNK) * lens) / far, roll: 0 };
-};
-/* the picture between two views: the size of things changes evenly, not the lens */
-const blend = (a: View, b: View, k: number): View => {
-  if (k <= 0) return a;
-  if (k >= 1) return b;
-  const eye = mix3(a.eye, b.eye, k);
-  const aim = mix3(a.aim, b.aim, k);
-  const far = (v: { eye: V3; aim: V3 }) => Math.hypot(v.eye[0] - v.aim[0], v.eye[1] - v.aim[1], v.eye[2] - v.aim[2]);
-  const size = Math.exp(mix(Math.log(a.lens / far(a)), Math.log(b.lens / far(b)), k));
-  return { eye, aim, lens: size * far({ eye, aim }), x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), roll: mix(a.roll, b.roll, k) };
-};
-/** where he lands the eye is closer, in the middle of the window; then the computer goes back to its place in the page */
-const close = (home: View, w: number, h: number): View => {
-  const far = Math.hypot(home.eye[0] - home.aim[0], home.eye[1] - home.aim[1], home.eye[2] - home.aim[2]);
-  const [bw, bh] = [(home.lens / far) * REST.wide, (home.lens / far) * REST.wide * REST.tall];
-  /* his open arms reach a little beyond the place of the computer */
-  const z = Math.min(1.5, (w - 12) / (bw * 1.17), (h - 24) / (bh * 1.05));
-  const [dx, dy, half] = [(0.565 - REST.x) * bw, (0.5 - REST.y) * bh, (bw * 1.17 * z) / 2 + 6];
-  const middle = Math.max(half, Math.min(w - half, mix(home.x + dx, w / 2, 0.5)));
-  return { ...home, lens: home.lens * z, x: middle - dx * z, y: h * 0.5 - dy * z };
-};
-export const viewAt = (t: number, home: View, w: number, h: number): View => {
-  if (t < 0) return home;
-  if (t >= T.cover) return blend(close(home, w, h), home, over(t, T.editor, T.end - 0.1));
-  const v = blend(home, front(Math.min(t, T.snap), w, h), over(t, 0, 3));
-  /* one shake, when he leaps; the eye goes up a little, away from the water */
-  const s = t - T.leap;
-  if (s <= 0) return v;
-  const up = 0.045 * over(t, T.leap, T.lens);
-  return { ...v, eye: [v.eye[0], v.eye[1] + up, v.eye[2]], aim: [v.aim[0], v.aim[1] + up, v.aim[2]], y: v.y - (h * 0.02 * up) / 0.045 + (s < 0.2 ? h * 0.01 * Math.sin((s / 0.1) * Math.PI * 2) : 0) };
-};
-
 /* ---------- the light ---------- */
-const lit = (t: number) => !(during(t, T.off1, T.on1) || during(t, T.off2, T.on2) || during(t, T.black, T.green) || during(t, T.off3, T.far) || during(t, T.off4, T.near) || during(t, T.off5, T.nobody) || during(t, T.cover, T.land));
-/** how dark the page is: in the middle, and at the edges, from where the dark comes in */
-export const nightAt = (t: number): { middle: number; edge: number } => (t >= T.land + 0.6 || t < 0 ? { middle: 0, edge: 0 } : t >= T.land ? { middle: 0.985, edge: 0.985 } : { edge: Math.min(0.985, over(t, 0, 0.9) * 0.9 + over(t, 0.8, 3.2) * 0.085), middle: Math.min(0.985, over(t, 0.25, 1.1) * 0.82 + over(t, 1, 3.2) * 0.165) });
+const lit = (t: number) => !(during(t, T.off1, T.on1) || during(t, T.off2, T.on2) || during(t, T.black, T.green) || during(t, T.off3, T.far) || during(t, T.off4, T.near) || during(t, T.off5, T.nobody));
+/** how much of the night lies on the page (1 is the most that keeps every word readable), and how much green light falls on it */
+export const nightAt = (t: number) => { const on = t < 0 || t >= T.land + 0.6 ? 0 : over(t, 0.05, 1.5); return { dark: on * (lit(t) ? 0.92 : 1), green: during(t, T.green, T.land) && lit(t) ? 1 - 0.12 * Math.max(0, Math.sin(t * 41)) * Math.max(0, Math.sin(t * 7.3)) : 0 }; };
 /** daylight comes back in a ring from Enter: metres; below zero there is no ring */
 export const dawnAt = (t: number) => (t < T.land ? -1 : ((t - T.land) / 0.6) ** 1.3 * 4.4 + 0.12);
 export const DAWN: V3 = [SPOT.at[0], 0.05, SPOT.at[2]];
-/** time stands still before he leaps */
-export const frozen = (t: number) => during(t, T.freeze, T.leap) || during(t, T.lens, T.cover);
+/** time stands still before he hops */
+export const frozen = (t: number) => during(t, T.freeze, T.hop);
+/** the keyboard gives way under each hand and under his feet: when, how deep, to which side */
+const DIPS: [number, number, number][] = [[T.third, 0.012, -0.030], [T.slap, 0.015, 0.032], [T.turn, 0.014, -0.034], [T.hold, 0.010, 0.012]];
 
 /** puts everything where it is `t` seconds after Enter */
 export const act = (s: Stage, t: number, floats: number, wave = 1, hover = 0, look: [number, number] = [0, 0]) => {
@@ -183,20 +141,19 @@ export const act = (s: Stage, t: number, floats: number, wave = 1, hover = 0, lo
   const day = t < 0 || t >= T.land + 0.6;
   const show = t >= 0 && t < T.land + 0.6;
   s.still(floats);
-  s.sink(show ? SUNK * over(t, 0.6, 3) * (t >= T.cover ? 0 : 1) : 0);
+  s.sink(show ? SUNK * over(t, 0.6, 3) * (1 - over(t, T.hop + 0.1, T.land + 0.25)) : 0);
 
-  /* Enter, and the keyboard: it goes under, and comes up again below his feet */
+  /* Enter, and the keyboard */
   const down = t < -0.4 ? t + AGAIN : t;
-  board.press(t < 0 && t > -0.4 ? 0 : t < T.cover ? (down < 0.16 ? S(down / 0.05) : 1 - S((down - 0.16) / 0.16)) : t < T.land ? 0 : 0.75);
-  board.group.visible = t < 1.5 || t >= T.cover;
-  if (t > 0.3 && t < T.land) sea.foam[1] = 1 - over(t, 0.5, 1.1);
-  if (t >= 0 && t < 1.5) { const k = over(t, 0.3, 1.4); s.lay(s.bob(floats + 1.3) * 0.8 - 0.42 * k, 0.12 * k, -0.05 * k); }
-  if (t >= T.cover) {
+  board.press(t < 0 && t > -0.4 ? 0 : t < T.hop ? (down < 0.16 ? S(down / 0.05) : 1 - S((down - 0.16) / 0.16)) : t < T.land ? 0 : 0.75);
+  if (show) {
+    let [y, roll] = [0, 0];
+    for (const [at, deep, side] of DIPS) { const a = t - at; if (a > 0 && t < T.land) { const k = Math.exp(-a * 3.4) * Math.cos(a * 9) * S(a / 0.05); y -= deep * k; roll += side * k; } }
     const a = t - T.land;
-    const y = a < 0 ? mix(-0.16, 0, S((t - T.cover) / (T.land - T.cover))) : -0.055 * Math.exp(-a * 3.2) * Math.cos(a * 8.5) * S(a / 0.05);
-    s.lay(y + s.bob(floats + 1.3) * 0.8, a < 0 ? 0 : 0.05 * Math.exp(-a * 2.6) * Math.sin(a * 7.4), a < 0 ? 0 : -0.10 * Math.exp(-a * 2.6) * Math.cos(a * 6.6) * S(a / 0.05));
-  }
-  const shine = t < 0 ? 1 : t < 0.12 ? 1.2 : t < T.cover ? Math.max(0, 1.2 - (t - 0.12) * 1.8) : t < T.land ? S((t - T.cover) / 0.2) * 1.15 : 1;
+    if (a > 0) { y -= 0.055 * Math.exp(-a * 3.2) * Math.cos(a * 8.5) * S(a / 0.05); roll -= 0.10 * Math.exp(-a * 2.6) * Math.cos(a * 6.6) * S(a / 0.05); }
+    s.lay(y + s.bob(floats + 1.3) * 0.8, a > 0 ? 0.05 * Math.exp(-a * 2.6) * Math.sin(a * 7.4) : 0, roll);
+  } else if (t >= T.land) { const a = t - T.land; s.lay(-0.055 * Math.exp(-a * 3.2) * Math.cos(a * 8.5) + s.bob(floats + 1.3) * 0.8, 0.05 * Math.exp(-a * 2.6) * Math.sin(a * 7.4), -0.10 * Math.exp(-a * 2.6) * Math.cos(a * 6.6)); }
+  const shine = t < 0 ? 1 : t < 0.12 ? 1.2 : t < T.hop ? Math.max(0, 1.2 - (t - 0.12) * 1.8) : t < T.land ? S((t - T.hop) / (T.land - T.hop)) * 1.15 : 1;
   const glow = shine * (day && t > 0 ? s.shine(floats) + hover * 0.25 : 1);
   board.glow(glow);
   sea.glow.set(0.42, 0.96, glow * 0.8, 0);
@@ -204,11 +161,11 @@ export const act = (s: Stage, t: number, floats: number, wave = 1, hover = 0, lo
   /* the editor */
   desk.boot = desk.open = 1;
   desk.hot = false;
-  desk.play = t >= 0.25 && t < T.cover;
+  desk.play = t >= 0.25 && t < T.land;
   desk.near = during(t, T.on1, T.off2) ? 1.25 : 1;
-  desk.here = !(t >= T.on2 && t < T.cover);
-  desk.fps = t >= T.on1 && t < T.cover ? 10 : 60;
-  desk.log = t < 0.25 ? 'ready' : t < T.on2 ? 'running' : t < T.cover ? 'lost' : t < T.editor + 7 ? 'fixed' : 'ready';
+  desk.here = !(t >= T.on2 && t < T.land);
+  desk.fps = t >= T.on1 && t < T.land ? 10 : 60;
+  desk.log = t < 0.25 ? 'ready' : t < T.on2 ? 'running' : t < T.land ? 'lost' : t < T.editor + 7 ? 'fixed' : 'ready';
   desk.sign = t >= T.land - 0.05 && t < T.editor ? (t < T.colon ? '' : t < T.paren ? ':' : ':)') : null;
 
   /* the picture */
@@ -216,9 +173,9 @@ export const act = (s: Stage, t: number, floats: number, wave = 1, hover = 0, lo
   const bright = lit(t) ? 1 : 0;
   dark.uFault.value = sick && bright ? (during(t, T.on2, T.black) ? 0.62 : 0.42) : during(t, 0.55, 0.68) ? 0.4 : 0;
   u.uSplit.value = sick ? 1 : 0;
-  u.uRoll.value = during(t, 2.35, T.line) ? ((t - 2.35) * 1.15) % 1 : 0;
-  u.uSnow.value = sick ? 0.10 + 0.10 * over(t, 2, 3) : 0;
-  u.uGreen.value = t >= T.green && t < T.cover ? 1 : 0;
+  u.uRoll.value = during(t, T.line - 0.6, T.line) ? ((t - T.line + 0.6) * 1.15) % 1 : 0;
+  u.uSnow.value = sick ? 0.10 + 0.10 * over(t, T.on2, T.black) : 0;
+  u.uGreen.value = t >= T.green && t < T.land ? 1 : 0;
   u.uBright.value = bright;
   u.uPower.value = during(t, T.line, T.black) ? mix(0.62, 0.12, (t - T.line) / (T.black - T.line)) : 1;
 
@@ -226,21 +183,19 @@ export const act = (s: Stage, t: number, floats: number, wave = 1, hover = 0, lo
   dark.uDawn.value.set(...DAWN, dawnAt(t));
   if (t >= T.land + 0.6) dark.uDawn.value.w = -1;
   const night = t < 0 ? 0 : t < T.land + 0.6 ? over(t, 0.05, 1.6) : 0;
-  const leap = over(t, T.leap, T.lens);
-  const amb = during(t, T.cover, T.land) ? 0.0 : 1 + leap * 0.15;
-  dark.uEyes.value = mix(0.45, 0.62, leap);
-  dark.uNight.value.set(0.075 * amb, 0.105 * amb, 0.12 * amb, night);
-  if (t < T.green) dark.uBeam.value.set(0.66, 0.74, 0.82, 0.8 * night * bright);
-  else dark.uBeam.value.set(0.10, 0.784, 0.353, (t < T.cover ? 1.15 : 0) * bright);
-  dark.uUnder.value.set(0.10, 0.60, 0.30, (t < T.green ? 0 : 0.42 - leap * 0.12) * bright);
-  dark.uTube.value = t < T.far || t >= T.cover ? 0 : t < T.nobody ? 1 : 2;
-  sea.black.value = show ? (t < T.cover ? over(t, 0.35, 2.4) : 1) : 0;
+  dark.uEyes.value = mix(0.5, 0.72, over(t, T.eye, T.eye + 0.4));
+  dark.uNight.value.set(0.30, 0.345, 0.40, night);
+  if (t < T.green) dark.uBeam.value.set(0.66, 0.74, 0.82, 0.55 * night * bright);
+  else dark.uBeam.value.set(0.10, 0.784, 0.353, (t < T.land ? 1.05 : 0) * bright);
+  dark.uUnder.value.set(0.10, 0.60, 0.30, (t < T.green || t >= T.land ? 0 : 0.30) * bright);
+  dark.uTube.value = t < T.far || t >= T.hop + 0.22 ? 0 : t < T.nobody ? 1 : 2;
+  sea.black.value = show ? over(t, 0.35, 2.4) : 0;
 
   /* he */
   const he0 = he.root;
   mood.uWink.value.set(0, 0);
   he0.rotation.set(0, 0, 0);
-  he0.visible = t < -0.05 || during(t, T.far, T.off4) || during(t, T.near, T.off5) || during(t, T.fingers - 0.1, T.cover) || t >= T.land;
+  he0.visible = t < -0.05 || during(t, T.far, T.off4) || during(t, T.near, T.off5) || t >= T.fingers - 0.1;
   if (t < 0) {
     /* pulled back into the screen */
     const f = Math.max(0, Math.min(1, (t + AGAIN - 0.12) / (AGAIN - 0.2)));
@@ -262,27 +217,44 @@ export const act = (s: Stage, t: number, floats: number, wave = 1, hover = 0, lo
     he0.updateMatrixWorld(true);
     he.sag(0, 0);
     he.parts(true, ['all', 'all']);
-  } else if (t < T.cover) {
+  } else if (t < T.hop) {
     he0.scale.setScalar(1);
     he0.position.set(0, 0, 0);
-    const k = (t - T.leap) / (T.lens - T.leap);
-    /* an upright window is narrow: there he stops a little farther away */
-    const away = (p: V3): V3 => [p[0] - 0.02 * s.narrow.value, p[1], p[2] - 0.36 * s.narrow.value];
-    const lens = from(LENS, { waist: away(LENS.waist), hands: LENS.hands.map((h) => ({ at: away(h.at), elbow: away(h.elbow!) })) as Change['hands'], feet: LENS.feet.map((h) => ({ at: away(h.at) })) as Change['feet'] });
-    const p = k <= 0 ? crawl(t) : between(TILT, lens, Math.min(1, k) ** 1.7);
-    he.set(p);
+    he.set(crawl(t));
     he0.updateMatrixWorld(true);
     /* the hair falls a little before the head turns */
-    he.sag(0.138, 0.03, k <= 0 ? crawl(t + 0.1).head : p.head);
+    he.sag(0.138, 0.03, crawl(t + 0.1).head);
     /* first only fingers, then an arm, then the rest of him */
     if (t < T.arm - 0.1) he.parts(false, ['none', 'hand']); else if (t < T.crown - 0.1) he.parts(false, ['all', 'hand']); else he.parts(true, ['all', t < T.third - 0.1 ? 'hand' : 'all']);
-    mood.uJoy.value = k > 0 ? 1 : 0;
     mood.uDread.value = 1;
     mood.uOpen.value = 0;
-    /* only the upper eye opens, and looks down at itself in the water; then at us */
+    /* only the upper eye opens; it looks for the visitor's pointer and follows it. Then the smile comes, much too slowly */
+    mood.uJoy.value = over(tenth(t), T.grin, T.grin + 0.5);
     mood.uBlink.value = t < T.eye ? 1 : 0;
-    mood.uWink.value.set(k > 0.3 ? 0 : 1, 0);
-    mood.uLook.value.set(t < T.snap ? -0.9 : 0, t < T.snap ? -0.2 : 0);
+    mood.uWink.value.set(1, 0);
+    const see = over(t, T.eye + 0.25, T.eye + 0.4);
+    mood.uLook.value.set(mix(-0.9, look[1], see), mix(-0.2, -look[0], see));
+  } else if (t < T.land) {
+    /* out he hops: his waist flies in an arc, he turns once around himself and gets as large as he is in the page */
+    const k = (t - T.hop) / (T.land - T.hop);
+    const p1 = atUs(lower(LANDED, 0.35));
+    const p = between(TILT, p1, S(k * 1.7));
+    const [size, e, a] = [mix(1, SPOT.scale, S(k * 1.3)), S(k), (360 + SPOT.turn) * S(k) * RAD];
+    const [c, d, sn] = [Math.cos(SPOT.turn * RAD), SPOT.scale, Math.sin(SPOT.turn * RAD)];
+    const to: V3 = [SPOT.at[0] + d * (p1.waist[0] * c + p1.waist[2] * sn), SPOT.at[1] - 0.045 + d * p1.waist[1], SPOT.at[2] + d * (p1.waist[2] * c - p1.waist[0] * sn)];
+    const w = mix3(TILT.waist, to, e);
+    he0.scale.setScalar(size);
+    he0.rotation.y = a;
+    he0.position.set(w[0] - size * (p.waist[0] * Math.cos(a) + p.waist[2] * Math.sin(a)), w[1] + 0.25 * Math.sin(Math.PI * k) - size * p.waist[1], w[2] + 0.22 * Math.sin(Math.PI * k) - size * (p.waist[2] * Math.cos(a) - p.waist[0] * Math.sin(a)));
+    he.set(p);
+    he.parts(true, ['all', 'all']);
+    he0.updateMatrixWorld(true);
+    he.sag(0.138 * (1 - S(k * 1.6)), 0.03);
+    mood.uJoy.value = 1;
+    mood.uDread.value = 1 - S(k * 2.5);
+    mood.uOpen.value = 0;
+    mood.uBlink.value = 0;
+    mood.uLook.value.set(0, 0);
   } else if (t >= T.land) {
     he0.scale.setScalar(SPOT.scale);
     he0.position.set(SPOT.at[0], SPOT.at[1] - 0.0 + board.group.position.y - 0.045, SPOT.at[2]);
@@ -318,6 +290,7 @@ export const act = (s: Stage, t: number, floats: number, wave = 1, hover = 0, lo
   once('s2', T.slap, () => { s.push(-0.05, 0.46, 0.8); });
   once('u', T.turn - 0.2, () => sea.ring(px + 0.05, 1.08, 0.8));
   once('u2', T.turn, () => s.push(0.05, 0.46, 0.8));
+  once('h', T.hop + 0.06, () => { s.push(0.03, 0.46, 1); });
   once('l', T.land, () => { sea.ring(SPOT.at[0], 0.86, 1); sea.ring(0.1, 0.82, 0.7); spray.splash(0.2, 0.9, 0.9, 22, 0.42); });
   once('p', T.spring + 0.12, () => spray.burst(SPOT.at[0], 1.06, 0.86, 60));
 };
