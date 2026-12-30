@@ -265,8 +265,8 @@ export async function createBay(host: HTMLElement, o: BayOptions) {
     const d = ray(x, y);
     const s = slabUnder();
     craft.head.getWorldPosition(head);
-    if (round.to ? near(head.setY(head.y + 0.4), d, 0.42) : false) return { what: 'hat', i: 0, far: 0 };
-    if (near(head.setY(round.to ? head.y - 0.8 : head.y + 0.2), d, round.to ? 0.62 : 0.34) || near(head.setY(head.y - 0.62), d, 0.5)) return { what: 'boy', i: 0, far: 0 };
+    if (round.to ? near(head.setY(head.y + 0.28), d, 0.26) : false) return { what: 'hat', i: 0, far: 0 };
+    if (near(head.setY(round.to ? head.y - 0.68 : head.y + 0.2), d, round.to ? 0.62 : 0.30) || near(head.setY(head.y - 0.62), d, 0.5)) return { what: 'boy', i: 0, far: 0 };
     const f = life.find(eye, d);
     if (s >= 0 && (!f || f.far > 9)) return { what: 'slab', i: s, far: 0 };
     if (f) return { what: f.kind, i: f.i, far: Math.min(1, f.far / 60) };

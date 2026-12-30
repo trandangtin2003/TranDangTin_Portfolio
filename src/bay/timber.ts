@@ -108,7 +108,7 @@ export const timber = (parts: BufferGeometry[], outline = true) => {
 };
 
 /** the straw hat: a cone with fine hoops; its tip points up, the origin lies in the plane of the brim */
-export const straw = (r: number, h: number, out = '#efd096', inner = '#c99a5c') => {
+export const straw = (r: number, h: number, out = '#f3dfb0', inner = '#dfba80') => {
   const cone = (k: number, y: number, color: string, flip: boolean) => sheet(48, 10, (u, v) => { const a = u * Math.PI * 2; const q = v * r * k; const f = v; return [Math.cos(a) * q, y + h * (1 - f) + 0.03 * h * Math.sin(f * Math.PI) - (f > 0.96 ? 0.004 : 0), Math.sin(a) * q]; }, color, (u, v) => [u, v, 0.4, STRAW], flip);
   const brim = Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [Math.cos(a) * r, 0, Math.sin(a) * r] as V3; });
   return timber([cone(1, 0, out, false), cone(0.985, -0.012, inner, true), beam(brim, [0, 1, 0], [0.007, 0.007], '#d9ac68', { n: 48, k: 6, square: 1 })]);

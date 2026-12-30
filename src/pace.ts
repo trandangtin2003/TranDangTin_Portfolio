@@ -6,6 +6,9 @@
 export type Pace = ReturnType<typeof createPace>;
 
 const STEP = 0.86;
+let until = 0;
+/** something else is being built: for so many milliseconds late pictures say nothing about the machine */
+export const pardon = (ms: number) => { until = Math.max(until, performance.now() + ms); };
 export const createPace = (o: { /** so many pictures are judged at a time */ every: number; /** the least and the most part of the usual size */ least: number; most?: () => number; /** always every second picture, for example on phones */ even?: boolean }) => {
   const most = () => Math.max(1, o.most?.() ?? 1);
   const times: number[] = [];
@@ -54,6 +57,7 @@ export const createPace = (o: { /** so many pictures are judged at a time */ eve
     skip: (raw: number) => raw < (even ? 0.026 : 0.01),
     /** true when the size has changed */
     tell(raw: number) {
+      if (performance.now() < until) { times.length = sum = 0; return false; }
       /* after more than a second the page was asleep */
       if (raw > 0 && raw < 1.2) { times.push(raw); sum += raw; }
       return (times.length >= o.every || (times.length > 4 && sum > 1.5)) && judge();

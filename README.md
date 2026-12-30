@@ -48,15 +48,20 @@ The home page is a boat trip: scrolling rows the boat, and at five whirlpools a 
 
 ## The old computer in "About me"
 
-`src/haunt/` holds the computer that falls into the water with his portrait on its screen, and the short horror scene that Enter starts. It is loaded only when "About me" comes near. Without WebGL 2, on machines without a graphics chip and for visitors who want no motion, a picture of the same computer (`public/media/desk.webp`) takes its place.
+`src/haunt/` holds the computer that falls into the water with his portrait on its screen, and the short horror scene that Enter starts. It is built in small steps soon after the page has opened, so that the computer falls the moment "About me" is opened. The scene plays at the place of the computer: the water of the page turns nearly black, over the words lies only a thin veil, and the page can be read and scrolled all the time. Without WebGL 2, on machines without a graphics chip and for visitors who want no motion, a picture of the same computer (`public/media/desk.webp`) takes its place.
 
-- `play.ts`: everything that happens after Enter, told as a function of time. The table `T` holds every moment in seconds; the poses, the camera and the light follow below it.
+- `play.ts`: everything that happens after Enter, told as a function of time. The table `T` holds every moment in seconds; the poses and the light follow below it.
 - `fright.ts`: the sound, made by code. It follows the same table.
-- `index.ts`: the arrival, Enter, skip, mute, replay, and the way back into the page.
+- `index.ts`: the arrival, Enter, skip, mute, replay, and when the scene ends by itself (scrolled away, stone closed, tab left).
+- `veil.ts`: the night over the page. Every word keeps a contrast of at least 4.5 to 1 below it.
 - `figure.ts` (he himself, free to stand and crawl), `desk.ts` (monitor and keyboard), `screen.ts` (the editor and the glass), `water.ts` (rings, drops, the black mirror), `paint.ts` (night, screen light, daylight), `stage.ts` (puts it together).
 - The texts are `about.desk` in `src/content.ts`.
 - `lab/haunt.html`: type `play(10.7)` in the console to see one moment. `lab/fright.html` plays the sound alone.
-- Rules worth keeping: never more than two flashes in one second, one loud moment only, and Esc must always work.
+- Rules worth keeping: never more than two flashes in one second, nothing loud, nobody jumps at the visitor, every word stays readable, and Esc always works.
+
+## Browsers that darken websites
+
+Some browsers and extensions repaint light pages. The page says that it is dark by design (`color-scheme: only dark`, `darkreader-lock`), and its papers say that they are light (`color-scheme: only light`), so letters and paper keep their colors. For browsers that do it all the same, a paper is a plain color with a gray grain over it (`public/media/grain.webp`), never a picture of paper: then letters and paper change together. Letters on the lanterns, which are pictures, get their ink from a picture too.
 
 ## Credits
 

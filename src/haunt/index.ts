@@ -1,13 +1,15 @@
-import { createPace } from '../pace';
+import { createPace, pardon } from '../pace';
 import { BOARD } from './desk';
 import { createFright } from './fright';
-import { act, AGAIN, dawnAt, frozen, nightAt, SPOT, T, viewAt } from './play';
+import { act, AGAIN, dawnAt, frozen, nightAt, SPOT, T } from './play';
 import type { Words } from './screen';
 import { BLEED, createStage, FALL, type Box } from './stage';
+import { createVeil } from './veil';
 
 /**
- * The old computer in "About me". It falls into the water, and his portrait lies in the editor on its screen.
- * Whoever presses Enter gets a short horror scene over the whole window; Esc leaves it at any time.
+ * The old computer in "About me". It is built while nobody looks, so that it falls into the water as soon as its part is opened; then his
+ * portrait lies in the editor on its screen. Whoever presses Enter gets a short horror scene. It plays at the place of the computer: the
+ * page gets dark like a night with a moon, stays readable and can be scrolled. Esc ends it at any time.
  */
 export type Host = {
   /** may the scene be heard? */
@@ -19,22 +21,29 @@ export type Host = {
   hush(on: boolean): void;
   /** something hits the water: where in the window, how hard */
   splash(x: number, y: number, power: number): void;
+  /** the fish leave this place */
+  scare(x: number, y: number): void;
+  /** the water below the page */
+  water(): Element;
 };
 type Mode = 'wait' | 'fall' | 'calm' | 'show' | 'after';
+/** lets the page paint before the next heavy step */
+const breathe = () => new Promise<void>((ok) => setTimeout(ok, 40));
 
-export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host: Host) => {
-  const get = <T extends HTMLElement>(q: string, root: ParentNode = el) => root.querySelector<T>(q)!;
+export const createHaunt = async (el: HTMLElement, host: Host) => {
+  const get = <T extends HTMLElement>(q: string) => el.querySelector<T>(q)!;
   const place = get('[data-place]');
   const button = get<HTMLButtonElement>('[data-enter]');
   const boo = get('[data-boo]');
-  const words = get('span', boo);
-  const dare = get('[data-dare]');
-  const [night, slot] = [get('[data-night]', room), get('[data-slot]', room)];
-  const quiet = get<HTMLButtonElement>('[data-quiet]', room);
+  const words = boo.querySelector('span')!;
+  const quiet = get<HTMLButtonElement>('[data-quiet]');
+  const label = button.getAttribute('aria-label')!;
   const photo = new Image();
   photo.src = el.dataset.photo!;
-  const s = await createStage({ photo, words: JSON.parse(el.dataset.words!) as Words, small: innerWidth < 700 });
+  pardon(1500);
+  const s = await createStage({ photo, words: JSON.parse(el.dataset.words!) as Words, small: innerWidth < 700, rest: () => (pardon(900), breathe()) });
   await s.own(() => s.warm());
+  await breathe();
   /* a machine that paints without a graphics chip keeps the still picture */
   {
     const [gl, one] = [s.renderer.getContext(), new Uint8Array(4)];
@@ -42,16 +51,21 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
     s.done.add('hit').add('hit2').add('up').add('through');
     let cost = 1e3;
     for (let i = 0; i < 4 && (i < 2 || cost > 40); i++) {
+      pardon(600);
       const a = performance.now();
       s.own(() => { s.arrive(6, 0); s.paint(s.rest({ left: 40, top: 60, width: 480, height: 499 })); });
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
       cost = Math.min(cost, performance.now() - a);
+      await breathe();
     }
     s.done.clear();
     if (import.meta.env.DEV) console.info('one picture of the computer:', Math.round(cost), 'ms');
-    if (cost > 90 && !(import.meta.env.DEV && location.search.includes('full'))) { s.free(); throw new Error(`too slow for the computer: ${Math.round(cost)} ms`); }
+    /* while the boat is under way the graphics chip is shared with the bay */
+    const shared = document.documentElement.dataset.view === 'row' && !document.querySelector('[data-stone][open]');
+    if (cost > (shared ? 150 : 90) && !(import.meta.env.DEV && location.search.includes('full'))) { s.free(); throw new Error(`too slow for the computer: ${Math.round(cost)} ms`); }
   }
   const sound = createFright();
+  const veil = createVeil();
   const canvas = s.canvas;
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', get<HTMLImageElement>('.desk-still').alt);
@@ -65,17 +79,18 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
   const coarse = matchMedia('(pointer: coarse)').matches;
   const ratio = (w: number, h: number, most: number) => Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / (w * h))) * pace.cap;
 
-  /* ---------- in the page: the canvas is larger than the place of the computer, so that drops and petals are not cut off ---------- */
+  /* ---------- the canvas is larger than the place of the computer, so that drops and petals are not cut off ---------- */
   let spot: Box = { left: 0, top: 0, width: 1, height: 1 };
+  let box: Box = spot;
+  const cover = () => { s.cover(box, ratio(box.width, box.height, coarse ? 1.1e6 : 2.2e6)); s.hem(spot); };
   const settle = (up = 0.2) => {
     const [w, h] = [place.clientWidth, place.clientHeight];
     if (!w || !h) return;
     spot = { left: 0, top: 0, width: w, height: h };
-    const box = { left: -Math.round(w * BLEED), top: -Math.round(w * up), width: Math.round(w * (1 + 2 * BLEED)), height: Math.round(h + w * (up + BLEED)) };
+    box = { left: -Math.round(w * BLEED), top: -Math.round(w * up), width: Math.round(w * (1 + 2 * BLEED)), height: Math.round(h + w * (up + BLEED)) };
     canvas.style.left = `${box.left}px`;
     canvas.style.top = `${box.top}px`;
-    s.cover(box, ratio(box.width, box.height, coarse ? 1.1e6 : 2.2e6));
-    s.hem(spot);
+    cover();
     s.look(s.rest(spot));
     /* the button lies over the keyboard */
     const xs: number[] = [];
@@ -95,11 +110,17 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
   button.addEventListener('focus', () => (over = button.matches(':focus-visible')));
   button.addEventListener('blur', () => (over = false));
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') Object.assign(hand, { x: e.clientX, y: e.clientY, on: true }); }, { passive: true });
+  /** his eyes go to the pointer; `at` is where his face is */
+  const watch = (dt: number, r: DOMRect, at: { x: number; y: number }, quick: number) => {
+    const far = (v: number) => Math.max(-1, Math.min(1, v / 420));
+    const to = hand.on ? [far(hand.x - r.left - at.x), far(r.top + at.y - hand.y)] : [0, 0];
+    eyes[0] += (to[0] - eyes[0]) * Math.min(1, dt * quick);
+    eyes[1] += (to[1] - eyes[1]) * Math.min(1, dt * quick);
+  };
   let greet = 0;
   el.addEventListener('pointerenter', () => mode === 'after' && (greet = Math.max(greet, 2.6)));
   let wave = 1;
   let lonely = 0;
-  let placed = false;
 
   let wide = 0;
   /** his words, beside his head */
@@ -108,43 +129,31 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
     if (!up) { boo.classList.remove('is-up'); return; }
     const p = s.where([SPOT.at[0] + 0.02, SPOT.at[1] + 1.70 * SPOT.scale, SPOT.at[2]]);
     boo.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
-    /* it stays inside the window, also while the view still moves; the tail points at him */
-    const right = mode === 'show' ? p.x : p.x + place.getBoundingClientRect().left;
+    /* it stays inside the window; the tail points at him */
     if (!boo.classList.contains('is-up')) wide = words.offsetWidth;
-    boo.style.setProperty('--back', `${Math.max(0, Math.round(right - 34 + wide - (innerWidth - 12)))}px`);
+    boo.style.setProperty('--back', `${Math.max(0, Math.round(p.x + place.getBoundingClientRect().left - 34 + wide - (innerWidth - 12)))}px`);
     boo.classList.add('is-up');
   };
 
-  /** the page gets dark from the edges, and light again in a ring that starts at Enter */
-  const shade = (r: DOMRect, w: number, h: number) => {
-    const { middle, edge } = nightAt(t);
-    const [x, y] = [r.left + r.width / 2, r.top + r.height * 0.45];
-    const far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
-    night.style.background = `radial-gradient(circle at ${x.toFixed()}px ${y.toFixed()}px, rgb(1 6 10 / ${middle.toFixed(3)}) 12%, rgb(1 6 10 / ${edge.toFixed(3)}) ${(far * 0.8).toFixed()}px)`;
-    if (dawnAt(t) < 0 || !middle) { night.style.maskImage = 'none'; return; }
-    const { x: cx, y: cy, r: px, soft } = s.ring();
-    night.style.maskImage = `radial-gradient(circle at ${cx.toFixed()}px ${cy.toFixed()}px, transparent ${Math.max(0, px - soft).toFixed()}px, #000 ${px.toFixed()}px)`;
-  };
-
+  let fled = 0;
   const picture = (dt0: number) => {
-    /* before he leaps the whole world stands still */
+    /* before he hops the whole world stands still */
     const dt = mode === 'show' && frozen(t) ? 0 : dt0;
     floats += dt;
     s.flow(dt);
-    hover += ((over ? 1 : 0) - hover) * Math.min(1, dt * 9);
+    hover += ((over && mode !== 'show' ? 1 : 0) - hover) * Math.min(1, dt * 9);
     if (mode === 'show') {
-      const [w, h] = [innerWidth, innerHeight];
-      s.cover({ left: 0, top: 0, width: w, height: h }, ratio(w, h, coarse ? 1.5e6 : 2.9e6));
-      canvas.style.left = canvas.style.top = '0';
-      /* while it is dark, the page below is moved so that the whole computer is in sight when the light comes back */
-      if (t > T.green && !placed) { placed = true; place.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+      cover();
       const r = place.getBoundingClientRect();
-      const home: Box = { left: r.left, top: r.top, width: r.width, height: r.height };
-      s.hem(home);
-      act(s, t, floats);
-      s.paint(viewAt(t, s.rest(home), w, h));
-      shade(r, w, h);
-      room.classList.toggle('is-over', t > T.land);
+      watch(dt0, r, s.where([0, 0.3, 1]), 7);
+      act(s, t, floats, 1, 0, eyes);
+      s.paint(s.rest(spot));
+      const dawn = dawnAt(t) >= 0 && t < T.land + 0.6 ? s.ring() : undefined;
+      veil.set(r, nightAt(t), dawn && { ...dawn, x: dawn.x + r.left, y: dawn.y + r.top });
+      el.classList.toggle('is-haunted', t < T.freeze);
+      document.documentElement.classList.toggle('is-haunted-page', t > 0.6 && t < T.land);
+      /* the fish keep away from the black water */
+      if (t < T.land && t > fled) { fled = t + 0.7; host.scare(r.left + r.width / 2, r.top + r.height * 0.6); }
       talk();
       return;
     }
@@ -156,12 +165,7 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
         sound.plop(host.alive());
       });
     } else if (mode === 'after') {
-      const r = place.getBoundingClientRect();
-      const p = s.where([SPOT.at[0], SPOT.at[1] + 1.4 * SPOT.scale, SPOT.at[2]]);
-      const far = (v: number) => Math.max(-1, Math.min(1, v / 420));
-      const to = hand.on ? [far(hand.x - r.left - p.x), far(r.top + p.y - hand.y)] : [0, 0];
-      eyes[0] += (to[0] - eyes[0]) * Math.min(1, dt * 5);
-      eyes[1] += (to[1] - eyes[1]) * Math.min(1, dt * 5);
+      watch(dt, place.getBoundingClientRect(), s.where([SPOT.at[0], SPOT.at[1] + 1.4 * SPOT.scale, SPOT.at[2]]), 5);
       greet = Math.max(0, greet - dt);
       lonely += dt;
       if (lonely > 13) { lonely = 0; greet = 2.4; }
@@ -190,6 +194,7 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
   let running = false;
   let last = 0;
   let id = 0;
+  let away = 0;
   const loop = (now: number) => {
     if (!running) return;
     id = requestAnimationFrame(loop);
@@ -202,9 +207,12 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
     if (mode === 'show') {
       t = (now - t0) / 1000;
       pace.tell(raw); /* a new size is taken with the next picture */
-    } else t += Math.min(0.12, raw);
+      /* scrolled away, or something else was opened above the page: the scene is over */
+      away = seen && !document.querySelector('dialog[open]:not([data-stone])') ? 0 : away + raw;
+      if (away > 0.8) { sound.stop(); leave(); return; }
+    } else t += Math.min(mode === 'fall' ? 0.05 : 0.12, raw);
     s.own(() => picture(dt));
-    if (mode === 'fall' && t > FALL) { mode = 'calm'; settle(); if (hasty) press(); }
+    if (mode === 'fall' && t > FALL) { mode = 'calm'; settle(); sound.prepare(); if (hasty) press(); }
     if (mode === 'show' && t > T.end) leave();
   };
   const go = () => {
@@ -212,6 +220,53 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
     if (want === running) return;
     running = want;
     if (want) { last = performance.now(); id = requestAnimationFrame(loop); } else cancelAnimationFrame(id);
+  };
+
+  /* ---------- it falls: at once, everything is ready ---------- */
+  const inStone = () => el.closest<HTMLDialogElement>('dialog');
+  /** how much water there is above it; an opening stone still grows, so this is not measured on the screen */
+  const above = () => {
+    const stone = inStone();
+    if (!stone) return place.getBoundingClientRect().top;
+    let y = -stone.scrollTop;
+    for (let x: HTMLElement | null = place; x && x !== stone; x = x.offsetParent as HTMLElement | null) y += x.offsetTop;
+    return y;
+  };
+  const drop = () => {
+    if (mode !== 'wait') return;
+    seen = true;
+    place.prepend(canvas);
+    s.done.clear();
+    s.spray.clear();
+    s.sea.calm();
+    if (el.classList.contains('is-slow')) {
+      /* its picture is there already: it only wakes up */
+      settle();
+      s.done.add('hit').add('hit2').add('up').add('through');
+      s.own(() => s.arrive(FALL + 1, 0));
+      el.classList.add('is-live');
+      mode = 'calm';
+      sound.prepare();
+    } else {
+      settle(Math.max(0.2, Math.min(2.6, above() / Math.max(1, place.clientWidth))));
+      el.classList.add('is-awaited', 'is-coming');
+      mode = 'fall';
+      t = -0.02;
+      s.own(() => picture(0));
+    }
+    go();
+  };
+  /** the stone is closed: next time it falls again */
+  const reset = () => {
+    if (mode === 'show') { sound.stop(); leave(); }
+    mode = 'wait';
+    hasty = false;
+    go();
+    canvas.remove();
+    boo.classList.remove('is-up');
+    s.he.root.visible = false;
+    button.setAttribute('aria-label', label);
+    el.classList.remove('is-live', 'is-awaited', 'is-coming');
   };
 
   /* ---------- Enter ---------- */
@@ -228,12 +283,9 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
     host.splash(place.getBoundingClientRect().left + place.clientWidth / 2, place.getBoundingClientRect().top + place.clientHeight * 0.7, 0.6);
     sound.start(again ? AGAIN : 0, host.loud());
     quiet.setAttribute('aria-pressed', String(!host.loud()));
-    slot.append(canvas);
-    room.append(boo);
-    room.showModal();
-    room.focus({ preventScroll: true });
+    veil.show(inStone() ?? document.body, host.water());
     mode = 'show';
-    placed = false;
+    away = fled = 0;
     greet = 2.2;
     wave = 1;
     lonely = 0;
@@ -241,42 +293,41 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
     t = again ? -AGAIN : 0;
     go();
   };
-  /** back into the page, he stays outside */
+  /** the scene is over, he stays outside */
   const leave = () => {
     if (mode !== 'show') return;
     mode = 'after';
     t = Math.max(t, T.end);
-    place.append(canvas, boo);
-    settle();
-    room.close();
-    night.style.background = 'none';
+    veil.hide();
+    el.classList.remove('is-haunted');
+    document.documentElement.classList.remove('is-haunted-page');
     host.hush(false);
     sound.rest();
-    dare.textContent = el.dataset.again!;
-    s.own(() => picture(0));
+    button.setAttribute('aria-label', el.dataset.again!);
+    s.own(() => { cover(); picture(0); });
     go();
   };
   const skip = () => {
     if (mode !== 'show' || t >= T.land) return;
     sound.skip();
-    placed = true;
     t0 = performance.now() - T.land * 1000;
     t = T.land;
   };
   button.addEventListener('click', press);
-  room.addEventListener('cancel', (e) => { e.preventDefault(); skip(); });
-  room.addEventListener('close', () => mode === 'show' && (sound.stop(), leave()));
-  /* keys that are pressed now are not for the page below */
-  room.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.repeat && e.key === 'Enter') e.preventDefault(); });
-  room.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
-  room.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-  get('[data-skip-show]', room).addEventListener('click', skip);
+  get('[data-skip-show]').addEventListener('click', () => { skip(); button.focus({ preventScroll: true }); });
   quiet.addEventListener('click', () => {
     const on = quiet.getAttribute('aria-pressed') !== 'true';
     quiet.setAttribute('aria-pressed', String(on));
     sound.mute(on);
     host.mute(on);
   });
+  /* Esc ends the scene first; only the next one closes the stone */
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || mode !== 'show' || t >= T.land) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    skip();
+  }, true);
   addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.repeat || !seen || e.defaultPrevented || !['fall', 'calm', 'after'].includes(mode)) return;
     const at = document.activeElement;
@@ -284,34 +335,21 @@ export const createHaunt = async (el: HTMLElement, room: HTMLDialogElement, host
     e.preventDefault();
     press();
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'show') { sound.stop(); skip(); } go(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'show') { sound.stop(); leave(); } go(); });
+  canvas.addEventListener('webglcontextlost', () => { if (mode === 'show') { sound.stop(); leave(); } mode = 'wait'; go(); canvas.remove(); el.classList.remove('is-live', 'is-expected', 'is-awaited', 'is-slow', 'is-coming'); gone = true; });
+  let gone = false;
+
+  addEventListener('leafopen', () => { if (!gone && inStone()) drop(); });
   /* the stone is closed while he crawls: everything ends at once */
   addEventListener('leafclose', () => { if (mode === 'show') { sound.stop(); leave(); } });
-  canvas.addEventListener('webglcontextlost', () => { if (mode === 'show') { sound.stop(); leave(); } mode = 'wait'; go(); canvas.remove(); el.classList.remove('is-live', 'is-expected', 'is-awaited', 'is-slow', 'is-coming'); });
-
+  addEventListener('leafclosed', () => { if (!gone) reset(); });
   new IntersectionObserver((list) => {
     const x = list[list.length - 1];
     seen = x.intersectionRatio > 0.12;
-    if (mode === 'wait' && x.intersectionRatio > 0.5) {
-      const r = place.getBoundingClientRect();
-      place.prepend(canvas);
-      sound.prepare();
-      if (el.classList.contains('is-slow')) {
-        /* its picture is there already: it only wakes up */
-        settle();
-        s.done.add('hit').add('hit2').add('up').add('through');
-        s.own(() => s.arrive(FALL + 1, 0));
-        el.classList.add('is-live');
-        mode = 'calm';
-      } else {
-        settle(Math.max(0.2, Math.min(2.6, r.top / Math.max(1, r.width))));
-        el.classList.add('is-coming');
-        mode = 'fall';
-        t = -0.4;
-      }
-    }
+    if (mode === 'wait' && !gone && x.intersectionRatio > 0.3) drop();
     go();
-  }, { threshold: [0, 0.13, 0.3, 0.51, 0.8] }).observe(place);
-  new ResizeObserver(() => { if (mode === 'calm' || mode === 'after') { s.own(() => { settle(); picture(0); }); } }).observe(place);
-  return { stage: s, press, skip, get mode() { return mode; }, get time() { return t; }, set time(v: number) { t = v; t0 = performance.now() - v * 1000; } };
+  }, { threshold: [0, 0.13, 0.31, 0.51, 0.8] }).observe(place);
+  new ResizeObserver(() => { if (mode === 'calm' || mode === 'after' || mode === 'show') { s.own(() => { settle(); if (mode !== 'show') picture(0); }); } }).observe(place);
+  sound.make();
+  return { stage: s, press, skip, drop, reset, get mode() { return mode; }, get time() { return t; }, set time(v: number) { t = v; t0 = performance.now() - v * 1000; } };
 };

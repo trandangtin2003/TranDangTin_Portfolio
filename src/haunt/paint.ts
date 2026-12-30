@@ -59,7 +59,7 @@ vec4 last(vec4 o, vec3 n, vec3 w) {
 #endif
   if (night > .001) {
     vec3 V = normalize(eye - p), l = uNight.rgb, d = vec3(clamp(p.x, -.3, .3), ${f(GLASS.y)} + clamp(g.y, -.2, .2), ${f(GLASS.z)}) - p; float q = dot(d, d); d /= sqrt(q + 1e-4); float near = 1. / (.22 + q), k = ink ? .2 : max(dot(n, d) * .8 + .2, 0.);
-    if (!ink) l += uNight.rgb * vec3(1.1, 1.4, 2.2) * pow(max(dot(n, vec3(-.55, .80, .24)) * .72 + .28, 0.), 1.7);
+    if (!ink) l += uNight.rgb * vec3(1.0, 1.12, 1.35) * pow(max(dot(n, vec3(-.55, .80, .24)) * .72 + .28, 0.), 1.7);
 #ifdef CASE
     { vec2 b = abs(g) - vec2(${f(GLASS.w / 2)}, ${f(GLASS.h / 2)}); float spill = p.z > ${f(GLASS.z - 0.09)} ? exp(-length(max(b, 0.)) * 21.) : 0.; l += uBeam.rgb * uBeam.w * spill * .55; }
     if (!ink) l += uUnder.rgb * uUnder.w * .35 * max(-n.y, 0.);
@@ -69,8 +69,10 @@ vec4 last(vec4 o, vec3 n, vec3 w) {
 #endif
     vec3 dim = c * l; if (!ink) { float rim = pow(1. - max(dot(n, V), 0.), 3.2) * max(dot(n, d) + .35, 0.); dim += uBeam.rgb * uBeam.w * rim * near * .09; } dim = mix(dim, o.rgb * vec3(.92, 1., .95) * uEyes, own); c = mix(c, dim, night);
   }
+#ifndef CASE
   /* the glass clings to him like water */
   if (uTube > .5) c = mix(c, uBeam.rgb * 1.05, smoothstep(.022, .0, out1) * .75);
+#endif
   float a = 1.; if (uSea > .5 && w.y < .012) { float k = smoothstep(.012, .0, w.y), deep = clamp(-w.y / .20, 0., 1.); vec3 sea = mix(mix(vec3(.20, .33, .60), vec3(.13, .21, .45), deep), vec3(.0, .02, .015), night); c = mix(c, sea, k * mix(.42 + .5 * deep, 1., night)); a = 1. - k * smoothstep(.0, 1., deep) ; }
   return vec4(c * a, a);
 }`;

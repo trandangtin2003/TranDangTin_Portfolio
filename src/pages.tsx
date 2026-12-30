@@ -301,15 +301,20 @@ const About = ({ t, lang }: { t: Content; lang: Lang }) => {
             <p className="boo" data-boo role="status">
               <span>{t.about.desk.boo}</span>
             </p>
+            {/* only there while the scene plays */}
+            <div className="haunt-tools">
+              <button type="button" data-skip-show aria-label={t.about.desk.skip} title={t.about.desk.skip}>
+                <Icon d={icons.cross} />
+              </button>
+              <button type="button" data-quiet aria-pressed="false" aria-label={t.about.desk.quiet} title={t.about.desk.quiet}>
+                <Icon d={icons.sound} />
+              </button>
+            </div>
           </div>
           <div className="desk-foot">
             <p className="desk-name">
               <b lang="vi">Trần Đăng Tín</b>
               <span lang="en">{t.hero.role}</span>
-            </p>
-            <p className="desk-dare">
-              <b data-dare>{t.about.desk.dare}</b>
-              <span>{t.about.desk.note}</span>
             </p>
           </div>
         </div>
@@ -841,20 +846,6 @@ const Home = ({ t, lang }: { t: Content; lang: Lang }) => (
         <Icon d={icons.cross} />
         {t.games.close}
       </button>
-    </dialog>
-    <dialog className="haunt" data-haunt-room aria-label={t.about.desk.room} tabIndex={-1}>
-      <div className="haunt-night" data-night />
-      <div className="haunt-slot" data-slot />
-      <div className="haunt-tools">
-        <button type="button" className="tool haunt-quiet" data-quiet aria-pressed="false">
-          <Icon d={icons.sound} />
-          {t.about.desk.quiet}
-        </button>
-        <button type="button" className="tool" data-skip-show>
-          <Icon d={icons.cross} />
-          {t.about.desk.skip}
-        </button>
-      </div>
     </dialog>
     <p className="feed-tip" data-feed-tip aria-hidden="true">
       {t.bay.feed}
