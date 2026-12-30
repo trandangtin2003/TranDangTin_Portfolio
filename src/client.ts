@@ -348,7 +348,7 @@ for (const a of $$<HTMLAnchorElement>('[data-cinema]')) {
     });
   }
   lamps.film.addEventListener('click', () => put(link('[data-film]')!.dataset.film!, 0, false));
-  lamps.code.addEventListener('click', () => (play('press'), open(link('[data-code]')!.href, '_blank', 'noopener')));
+  lamps.code?.addEventListener('click', () => (play('press'), open(link('[data-code]')!.href, '_blank', 'noopener')));
   lamps.play.addEventListener('click', () => (play('press'), open(link('[data-play]')!.href, '_blank', 'noopener')));
   lamps.talk.addEventListener('click', () => present(start[on]));
   lamps.play.disabled = !link('[data-play]');

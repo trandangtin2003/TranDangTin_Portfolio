@@ -7,6 +7,8 @@ export const links = {
   gitlab: 'https://gitlab.com/trandangtin2003',
   youtube: 'https://www.youtube.com/@TranDangTin',
 };
+/** His profile on Upwork: the only way to reach him from the edition for clients there. */
+export const upwork = 'https://www.upwork.com/freelancers/~01fedf98e42ac9aec9';
 export const cvFile = { en: '/Tran-Dang-Tin-CV.pdf', vi: '/Tran-Dang-Tin-CV-Tieng-Viet.pdf' };
 /** The presentation of his four personal games, 6:53, in English. */
 export const presentation = 'BYx4-ybK9c0';

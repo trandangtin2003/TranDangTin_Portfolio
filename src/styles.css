@@ -2422,6 +2422,38 @@ html[data-view='row'] body > .pool {
 .address a:hover {
   color: var(--accent);
 }
+/* the edition for clients on Upwork: how he works, in the place of the address; the postmark stays on the stamp, off the words */
+.hire .letter-lead {
+  text-wrap: balance;
+}
+.hire .postmark {
+  top: 50px;
+  left: -40px;
+}
+.how {
+  margin-right: 190px;
+  padding-bottom: 4px;
+  font: 700 1.6rem/1.2 var(--display);
+}
+.steps {
+  counter-reset: step;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 1.7em 1fr;
+  align-items: baseline;
+  padding: 11px 0 10px;
+  border-bottom: 2px solid var(--rule);
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  color: var(--accent);
+  font: 700 1.6rem/1 var(--display);
+}
+.steps li:nth-child(-n + 2) {
+  margin-right: 190px;
+}
 .stamp {
   position: absolute;
   z-index: 1;
@@ -2753,6 +2785,10 @@ html:not([data-view='row']) .river svg:not(.mark) {
     background: none;
     transform: translateX(-58%);
   }
+  /* its button on the right, "Upwork", is wider than "CV" */
+  html:not([data-view='row']) .river.for-clients {
+    transform: translateX(-67%);
+  }
   html:not([data-view='row']) .river ol {
     display: flex;
     gap: 6px;
@@ -3068,6 +3104,14 @@ html:not([data-view='row']) .river svg:not(.mark) {
   .address dl > div:nth-child(-n + 2) {
     margin-right: 122px;
   }
+  .hire .postmark {
+    top: 40px;
+    left: -30px;
+  }
+  .how,
+  .steps li:nth-child(-n + 2) {
+    margin-right: 144px;
+  }
   .address .mail {
     font-size: 1.02rem;
   }
@@ -3093,7 +3137,12 @@ html:not([data-view='row']) .river svg:not(.mark) {
   .postmark {
     left: -104px;
   }
-  .address dl > div:nth-child(-n + 2) {
+  .hire .postmark {
+    left: -104px;
+  }
+  .address dl > div:nth-child(-n + 2),
+  .how,
+  .steps li:nth-child(-n + 2) {
     margin-right: 0;
   }
 }

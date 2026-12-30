@@ -28,6 +28,15 @@ npm run build    # the finished site, in dist/
 Pages are written in React and turned into plain HTML at build time (`vite.config.ts`), so visitors download no framework.
 Pushing to `main` publishes the site. Any other branch gets its own preview from Vercel.
 
+## The edition for clients on Upwork
+
+Upwork allows no contact details in a portfolio, nor on a site that the portfolio links to. So there is a second edition without any: no email, phone, LinkedIn, GitLab, YouTube channel or CV, and no way to the full site. Its buttons lead to his profile on Upwork, and a few lines speak to clients instead of studios. Everything else comes from the same source, so a change reaches both.
+
+- It is a site of its own: a second Vercel project from this repository, named `dangtin-games`. The name tells the build what to make. Anywhere else set `EDITION=upwork`.
+- Previews of the full site also show it, at `/upwork/` and `/upwork/vi/`. The published full site does not have it.
+- Its own words are `clients` at the end of `src/content.ts`. Its share picture is `public/og-clients.jpg`, made from `lab/og.html?clients`.
+- The build stops when a contact detail is left anywhere in it (`clients()` in `vite.config.ts`).
+
 ## The bay
 
 The home page is a boat trip: scrolling rows the boat, and at five whirlpools a carved stone comes up that opens one part of the portfolio. "Quick view" shows the same five parts as one ordinary page, and the boat button there leads back to the stop of the part that is being read. In both views the parts float on water with koi in it. It is also what opens without WebGL 2 or with reduced motion. No model or picture was downloaded; everything is drawn by code.

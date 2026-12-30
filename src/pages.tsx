@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { cvFile, elementHop, email, links, phone, presentation, site } from './contact';
-import { content, itch, stops, type Content, type FactId, type Game, type JobId, type Lang, type SkillId, type Stop } from './content';
+import { cvFile, elementHop, email, links, phone, presentation, site, upwork } from './contact';
+import { clients, content, itch, REACH, stops, type Client, type Content, type FactId, type Game, type JobId, type Lang, type SkillId, type Stop } from './content';
 
 /* ---------- small parts ---------- */
 
@@ -113,7 +113,10 @@ const linked = (text: string) =>
 const away = { target: '_blank', rel: 'noopener' };
 /** long names may break after a slash or a dot */
 const breaking = (text: string) => text.split(/(?<=[/.])(?=\S)/).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
-const home = (lang: Lang) => (lang === 'vi' ? '/vi/' : '/');
+/** Which edition is written, set by render(): for clients on Upwork, or (none) the full one; and the folder that it lies in. */
+let client: Client | undefined;
+let root = '/';
+const home = (lang: Lang) => (lang === 'vi' ? `${root}vi/` : root);
 
 const Loop = ({ name, size, className, label }: { name: string; size: [number, number]; className?: string; label?: string }) => (
   <video
@@ -169,15 +172,22 @@ const Bar = ({ t, lang }: { t: Content; lang: Lang }) => (
           <span>{t.bay.read}</span>
         </button>
       </div>
-      <a className="tool cv" href={cvFile[lang]} download aria-label={t.hero.cv}>
-        <Icon d={icons.down} />
-        <span>CV</span>
-      </a>
+      {client ? (
+        <a className="tool cv" href={upwork} {...away} aria-label={t.contact.write}>
+          <Icon d={icons.mail} />
+          <span>Upwork</span>
+        </a>
+      ) : (
+        <a className="tool cv" href={cvFile[lang]} download aria-label={t.hero.cv}>
+          <Icon d={icons.down} />
+          <span>CV</span>
+        </a>
+      )}
       <span className="lang">
-        <a href="/" hrefLang="en" lang="en" aria-label="EN, English" aria-current={lang === 'en' ? 'true' : undefined} data-lang>
+        <a href={home('en')} hrefLang="en" lang="en" aria-label="EN, English" aria-current={lang === 'en' ? 'true' : undefined} data-lang>
           EN
         </a>
-        <a href="/vi/" hrefLang="vi" lang="vi" aria-label="VI, Tiếng Việt" aria-current={lang === 'vi' ? 'true' : undefined} data-lang>
+        <a href={home('vi')} hrefLang="vi" lang="vi" aria-label="VI, Tiếng Việt" aria-current={lang === 'vi' ? 'true' : undefined} data-lang>
           VI
         </a>
       </span>
@@ -231,10 +241,17 @@ const Start = ({ t, lang }: { t: Content; lang: Lang }) => (
         </span>
       </p>
       <div className="go on-read">
-        <a className="button big" href={cvFile[lang]} download>
-          <Icon d={icons.down} />
-          {t.hero.cv}
-        </a>
+        {client ? (
+          <a className="button big" href={upwork} {...away}>
+            <Icon d={icons.mail} />
+            {t.contact.write}
+          </a>
+        ) : (
+          <a className="button big" href={cvFile[lang]} download>
+            <Icon d={icons.down} />
+            {t.hero.cv}
+          </a>
+        )}
         <button type="button" className="button big ivory needs-js" data-view="row">
           <Icon d={icons.boat} />
           {t.bay.aboard}
@@ -332,7 +349,7 @@ const About = ({ t, lang }: { t: Content; lang: Lang }) => {
       </div>
       <h3 className="over-tags">{t.about.facts.title}</h3>
       <dl className="tags">
-        {t.about.facts.list.map(([id, k, v]) => (
+        {t.about.facts.list.filter(([id]) => !client || !REACH.includes(id)).map(([id, k, v]) => (
           <div key={id} className={`tag tag-${id}`}>
             <dt>
               <Icon d={icons[id]} />
@@ -513,11 +530,13 @@ const Fact = ({ t, game, on }: { t: Content; game: Game; on: boolean }) => (
               {t.games.play}
             </a>
           )}
-          <a className="button small line" href={game.code} data-code {...away}>
-            <Icon d={icons.code} />
-            {t.games.code}
-            <span className="sr">, {game.name}</span>
-          </a>
+          {!client && (
+            <a className="button small line" href={game.code} data-code {...away}>
+              <Icon d={icons.code} />
+              {t.games.code}
+              <span className="sr">, {game.name}</span>
+            </a>
+          )}
         </p>
       </div>
     </div>
@@ -559,9 +578,15 @@ const Games = ({ t }: { t: Content }) => (
         <button type="button" className="key lamp lamp-film needs-js" data-lamp="film" aria-label={t.games.video} title={t.games.video}>
           <Icon d={icons.play} />
         </button>
-        <button type="button" className="key lamp lamp-code needs-js" data-lamp="code" aria-label={t.games.code} title={t.games.code}>
-          <Icon d={icons.code} />
-        </button>
+        {client ? (
+          <a className="key lamp lamp-code" href={upwork} {...away} aria-label={t.contact.write} title={t.contact.write}>
+            <Icon d={icons.mail} />
+          </a>
+        ) : (
+          <button type="button" className="key lamp lamp-code needs-js" data-lamp="code" aria-label={t.games.code} title={t.games.code}>
+            <Icon d={icons.code} />
+          </button>
+        )}
         <button type="button" className="key lamp lamp-play needs-js" data-lamp="play" aria-label={t.games.play} title={t.games.play}>
           <Icon d={icons.pad} />
         </button>
@@ -658,6 +683,30 @@ const Skills = ({ t }: { t: Content }) => (
 
 /* ---------- contact: a postcard at sunrise ---------- */
 
+const Stamp = ({ t }: { t: Content }) => (
+  <div className="stamp" aria-hidden="true">
+    <img src="/media/stamp.webp" width="260" height="320" alt="" loading="lazy" />
+    <b>{t.contact.stamp}</b>
+    <svg className="postmark" viewBox="0 0 220 120">
+      <circle cx="62" cy="60" r="50" />
+      <circle cx="62" cy="60" r="34" />
+      <text x="62" y="58">2026</text>
+      <text x="62" y="74" className="small">
+        UTC+7
+      </text>
+      <path d="M118 34q12-9 24 0t24 0 24 0 24 0M120 52q12-9 24 0t24 0 24 0 24 0M120 70q12-9 24 0t24 0 24 0 24 0M118 88q12-9 24 0t24 0 24 0 24 0" />
+    </svg>
+  </div>
+);
+const paperBoat = (
+  <svg className="paper-boat" viewBox="0 0 120 76" aria-hidden="true">
+    <path d="M60 4 32 44h28z" fill="#fff8e6" />
+    <path d="M60 4 88 44H60z" fill="#e8d3b4" />
+    <path d="M6 38l22 34h64l22-34-26 10-28-6-28 6z" fill="#fff8e6" />
+    <path d="M60 42v30h32l22-34-26 10z" fill="#ead6b8" />
+  </svg>
+);
+
 const Contact = ({ t, lang }: { t: Content; lang: Lang }) => (
   <Leaf id="contact" t={t} title={t.contact.title}>
     <div className="postcard" data-postcard>
@@ -683,19 +732,7 @@ const Contact = ({ t, lang }: { t: Content; lang: Lang }) => (
         </p>
       </div>
       <div className="address">
-        <div className="stamp" aria-hidden="true">
-          <img src="/media/stamp.webp" width="260" height="320" alt="" loading="lazy" />
-          <b>{t.contact.stamp}</b>
-          <svg className="postmark" viewBox="0 0 220 120">
-            <circle cx="62" cy="60" r="50" />
-            <circle cx="62" cy="60" r="34" />
-            <text x="62" y="58">2026</text>
-            <text x="62" y="74" className="small">
-              UTC+7
-            </text>
-            <path d="M118 34q12-9 24 0t24 0 24 0 24 0M120 52q12-9 24 0t24 0 24 0 24 0M120 70q12-9 24 0t24 0 24 0 24 0M118 88q12-9 24 0t24 0 24 0 24 0" />
-          </svg>
-        </div>
+        <Stamp t={t} />
         <dl>
           <div>
             <dt>
@@ -748,12 +785,38 @@ const Contact = ({ t, lang }: { t: Content; lang: Lang }) => (
           </div>
         </dl>
       </div>
-      <svg className="paper-boat" viewBox="0 0 120 76" aria-hidden="true">
-        <path d="M60 4 32 44h28z" fill="#fff8e6" />
-        <path d="M60 4 88 44H60z" fill="#e8d3b4" />
-        <path d="M6 38l22 34h64l22-34-26 10-28-6-28 6z" fill="#fff8e6" />
-        <path d="M60 42v30h32l22-34-26 10z" fill="#ead6b8" />
-      </svg>
+      {paperBoat}
+    </div>
+  </Leaf>
+);
+
+/** For clients on Upwork: no address, only the way back to Upwork, and how he works. */
+const Hire = ({ t, on }: { t: Content; on: Client }) => (
+  <Leaf id="contact" t={t} title={t.contact.title}>
+    <div className="postcard hire">
+      <div className="letter">
+        <p className="letter-lead">{t.contact.lead}</p>
+        <p>{t.contact.seek}</p>
+        <p className="letter-buttons">
+          <a className="button" href={upwork} {...away}>
+            <Icon d={icons.mail} />
+            {t.contact.write}
+          </a>
+        </p>
+        <p className="sign" lang="vi">
+          Trần Đăng Tín
+        </p>
+      </div>
+      <div className="address">
+        <Stamp t={t} />
+        <h3 className="how">{on.how}</h3>
+        <ol className="steps">
+          {on.steps.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ol>
+      </div>
+      {paperBoat}
     </div>
   </Leaf>
 );
@@ -775,11 +838,11 @@ const Home = ({ t, lang }: { t: Content; lang: Lang }) => (
         <Experience t={t} />
         <Games t={t} />
         <Skills t={t} />
-        <Contact t={t} lang={lang} />
+        {client ? <Hire t={t} on={client} /> : <Contact t={t} lang={lang} />}
       </div>
     </main>
     {/* on the trip: where the boat is, and the way to every stone */}
-    <nav className="river" aria-label={t.nav.label}>
+    <nav className={client ? 'river for-clients' : 'river'} aria-label={t.nav.label}>
       <svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 20c50-16 100-16 150 0s100 16 150 0 100-16 150 0 100 16 150 0 100-16 150 0 100 16 150 0 50-8 100 0" />
       </svg>
@@ -951,7 +1014,44 @@ const Cv = ({ t, lang }: { t: Content; lang: Lang }) => {
 
 /* ---------- documents ---------- */
 
-export function render(page: 'home' | 'cv', lang: Lang) {
+/** No contact details here, not even in what only machines read, and no way to the full site. Search engines list the full site only. */
+function forClients(lang: Lang, on: Client, origin?: string) {
+  const full = content[lang];
+  const t: Content = {
+    ...full,
+    description: on.description,
+    hero: { ...full.hero, ...on.hero },
+    bay: { ...full.bay, stops: { ...full.bay.stops, contact: on.stop } },
+    about: { ...full.about, ...on.about },
+    contact: { ...full.contact, ...on.contact },
+  };
+  const head = renderToStaticMarkup(
+    <>
+      <title>{t.title}</title>
+      <meta name="description" content={t.description} />
+      <meta name="robots" content="noindex" />
+      <meta property="og:type" content="website" />
+      <meta property="og:title" content={t.title} />
+      <meta property="og:description" content={t.description} />
+      {origin && (
+        <>
+          <meta property="og:url" content={origin + home(lang)} />
+          <meta property="og:image" content={`${origin}/og-clients.jpg`} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      )}
+    </>,
+  );
+  return { head, body: renderToStaticMarkup(<Home t={t} lang={lang} />) };
+}
+
+/** `folder`: where the edition for clients on Upwork lies; `origin`: the address of its own site, if it has one. */
+export function render(page: 'home' | 'cv', lang: Lang, folder?: string, origin?: string) {
+  client = folder ? clients[lang] : undefined;
+  root = folder ?? '/';
+  if (client) return forClients(lang, client, origin);
   const t = content[lang];
   const path = (l: Lang) => `${site}${home(l)}${page === 'cv' ? 'cv/' : ''}`;
   const person = {

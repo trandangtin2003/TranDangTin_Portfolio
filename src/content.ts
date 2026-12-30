@@ -895,3 +895,52 @@ const vi: Content = {
 };
 
 export const content: Record<Lang, Content> = { en, vi };
+
+/**
+ * The edition for clients on Upwork. Upwork allows no contact details in a portfolio, nor on a site that the portfolio links to. So this
+ * edition has none and leads back to Upwork, and it speaks to clients instead of studios. The words come from his profile there.
+ */
+export type Client = {
+  description: string;
+  hero: Pick<Content['hero'], 'line' | 'open' | 'place'>;
+  /** the last stone: title and line below it */
+  stop: [string, string];
+  about: Pick<Content['about'], 'text' | 'goal'>;
+  contact: Pick<Content['contact'], 'title' | 'lead' | 'seek' | 'write'>;
+  how: string;
+  steps: string[];
+};
+/** these say how to reach him */
+export const REACH: FactId[] = ['phone', 'mail', 'linkedin'];
+export const clients: Record<Lang, Client> = {
+  en: {
+    description: 'Portfolio of Trần Đăng Tín, a Unity game developer in Da Nang, Vietnam: work experience, four personal games with a video walkthrough, and skills.',
+    hero: { line: 'Give me your idea and an empty project. I’ll give you back a finished game.', open: 'Available for new projects', place: 'Da Nang, Vietnam (UTC+7), working remotely' },
+    stop: ['Hire me', 'Message me on Upwork'],
+    about: {
+      text: 'I think like an engineer and see like an artist. Idea, code, optimization, release: I have walked the whole road of a game on my own, and I can take your idea all the way to a game that is ready to release.',
+      goal: {
+        title: 'What you get',
+        text: 'A full game, or any part of one: gameplay, UI, levels, game economy, ads, in-app purchases, online multiplayer, testing, bug fixing, and builds ready to release. Any genre, for mobile, PC or web.',
+      },
+    },
+    contact: { title: 'Let’s build your game', lead: 'Got a game idea? Even a rough one is enough to start.', seek: 'Tell me the game you have in mind, and I will plan it, build it and test it with you.', write: 'Message me on Upwork' },
+    how: 'How I work',
+    steps: ['I confirm the requirements with you in writing before I build.', 'I send a short plan and a first playable build early.', 'I test before every delivery and send clear notes about what changed.'],
+  },
+  vi: {
+    description: 'Portfolio của Trần Đăng Tín, Unity Game Developer tại Đà Nẵng: kinh nghiệm làm việc, bốn game cá nhân kèm video thuyết trình và kỹ năng.',
+    hero: { line: 'Đưa mình ý tưởng và một project trống, mình trả lại một game hoàn chỉnh.', open: 'Đang nhận dự án mới', place: 'Đà Nẵng, Việt Nam (UTC+7), làm từ xa' },
+    stop: ['Hợp tác', 'Nhắn mình trên Upwork'],
+    about: {
+      text: 'Mình nghĩ như kỹ sư và nhìn như họa sĩ. Ý tưởng, code, tối ưu, phát hành: mình đã tự đi hết con đường của một game, và có thể đưa ý tưởng của bạn tới một game sẵn sàng phát hành.',
+      goal: {
+        title: 'Bạn nhận được gì',
+        text: 'Trọn một game hoặc bất kỳ phần nào của game: gameplay, UI, màn chơi, economy trong game, quảng cáo, mua hàng trong ứng dụng, multiplayer online, kiểm thử, sửa lỗi, và bản build sẵn sàng phát hành. Thể loại nào cũng được, cho mobile, PC hoặc web.',
+      },
+    },
+    contact: { title: 'Cùng làm game của bạn', lead: 'Bạn có ý tưởng game? Mới ở dạng thô cũng đủ để bắt đầu.', seek: 'Kể mình nghe game bạn muốn làm, mình sẽ lên kế hoạch, làm và test cùng bạn.', write: 'Nhắn mình trên Upwork' },
+    how: 'Cách mình làm việc',
+    steps: ['Xác nhận yêu cầu với bạn bằng văn bản trước khi làm.', 'Gửi sớm một kế hoạch ngắn và bản chơi được đầu tiên.', 'Test trước mỗi lần giao, kèm ghi chú rõ ràng về những gì đã thay đổi.'],
+  },
+};
